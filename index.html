@@ -4109,23 +4109,54 @@ function presGraficoPNG({ titulo, sub, filas, tipo, colA, colB, leyA, leyB }){
   g.textAlign = 'left';
   return { url:cv.toDataURL('image/png'), w:W, h:H };
 }
-async function renderInformePresidentes(){
-  CUR = { type:'informe-pres', code:null };
-  app.innerHTML = topbar({ back:'#/informes', title:'Presidentes de estaca', sub:'Informes · Seminarios e Institutos' }) + `<main class="wrap wide full"><div id="prBody">${loadingHTML('Cargando el informe…')}</div></main>`;
+// Enlace para compartir (?ip=…): solo lectura, sin nombres, siempre con la última cuenta guardada.
+let PRES_PUB_TIMER = null, PRES_PUB_REVISAR = null, PRES_PUB_VIS = false;
+const presClaveDe = s => (String(s || '').match(/([0-9a-f]{16})$/i) || [])[1] || '';
+async function renderInformePresidentes(opts = {}){
+  const clave = opts.enlace ? presClaveDe(opts.enlace) : '';
+  const pub = !!opts.enlace;
+  clearInterval(PRES_PUB_TIMER); PRES_PUB_TIMER = null;
+  CUR = { type: pub ? 'informe-pub' : 'informe-pres', code: pub ? clave : null };
+  app.innerHTML = (pub ? topbar() : topbar({ back:'#/informes', title:'Presidentes de estaca', sub:'Informes · Seminarios e Institutos' })) + `<main class="wrap wide full"><div id="prBody">${loadingHTML('Cargando el informe…')}</div></main>`;
   bindTop();
   const body = $('#prBody');
-  let rows;
+  let rows, enlace = null;
   try{
-    await SB.ensureSession();
-    const { data, error } = await SB.client.from('informe_estacas').select('estaca,datos,cabecera,actualizado_en');
-    if(error) throw error;
-    rows = data || [];
+    if(pub){
+      enlace = clave ? await SB.rpc('informe_publico', { clave_enlace:clave }) : null;
+      if(!enlace){ body.innerHTML = `<div class="empty">Este enlace del informe ya no es válido. Pide el enlace nuevo a quien te lo envió.</div>`; return; }
+      rows = enlace.filas || [];
+      // Estacas y periodos del programa del enlace (para la nota y la tabla de "Todas").
+      const e = ENT.porId(enlace.entorno);
+      if(e){ ENT.usarEstacas(e); ENT.usarCalendario(e); }
+    } else {
+      await SB.ensureSession();
+      const { data, error } = await SB.client.from('informe_estacas').select('estaca,datos,cabecera,actualizado_en');
+      if(error) throw error;
+      rows = data || [];
+    }
   }catch(e){
     console.error(e);
-    body.innerHTML = `<div class="warn-box">${/informe_estacas|schema cache|does not exist|42P01/i.test(String(e && (e.message || e.code))) ? 'Falta actualizar la base de datos (migración 0034).' : esc(errMsg(e))}</div>`;
+    body.innerHTML = `<div class="warn-box">${pub ? (/informe_publico|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Este enlace todavía no está disponible.' : esc(errMsg(e))) : /informe_estacas|schema cache|does not exist|42P01/i.test(String(e && (e.message || e.code))) ? 'Falta actualizar la base de datos (migración 0034).' : esc(errMsg(e))}</div>`;
     return;
   }
-  const F = { k: ST.presEst || '' };
+  // En el enlace de una estaca solo se ve esa estaca; en el del programa, todas (y se puede elegir una).
+  const fija = pub && enlace.estaca !== '*' ? enlace.estaca : '';
+  const F = { k: pub ? (fija || opts.k || '') : (ST.presEst || '') };
+  const ultimaAct = () => rows.reduce((m, r) => String(r.actualizado_en || '') > m ? String(r.actualizado_en) : m, '');
+  if(pub){
+    // Se pone al día solo: cada 2 minutos (y al volver a la pestaña) revisa si hay una cuenta nueva.
+    const sello = ultimaAct();
+    const revisar = async () => {
+      if(CUR.type !== 'informe-pub' || CUR.code !== clave){ clearInterval(PRES_PUB_TIMER); return; }
+      if(document.hidden) return;
+      try{ const r = await SB.rpc('informe_publico', { clave_enlace:clave }); const n = r && (r.filas || []).reduce((m, x) => String(x.actualizado_en || '') > m ? String(x.actualizado_en) : m, '');
+        if(!r || n !== sello){ renderInformePresidentes({ enlace:opts.enlace, k:F.k }); if(r) toast('Informe actualizado con los datos nuevos', 'ok'); } }catch(e){ /* sin conexión: se intenta de nuevo */ }
+    };
+    PRES_PUB_TIMER = setInterval(revisar, 120000);
+    PRES_PUB_REVISAR = revisar;
+    if(!PRES_PUB_VIS){ PRES_PUB_VIS = true; document.addEventListener('visibilitychange', () => { if(!document.hidden && CUR.type === 'informe-pub' && PRES_PUB_REVISAR) PRES_PUB_REVISAR(); }); }
+  }
   const ref = rows.find(r => r.datos && r.datos.fecha);
   const D = ref ? ref.datos : null;
   const cabDe = k => ((rows.find(r => r.estaca === k) || {}).cabecera) || {};
@@ -4371,7 +4402,9 @@ async function renderInformePresidentes(){
     sinColumna:'Nombres: falta la migración 0035',
     error:'Nombres: no se pudo revisar' })[NOM_EST] || '';
   const metaTxt = () => D ? `Datos de Wise: Potenciales del ${esc(fmtDMY(D.pot.slice(0, 10)))} y Programados del ${esc(fmtDMY(D.prog.slice(0, 10)))} · contado el ${esc(fmtDMY(D.fecha))} · periodo actual en Programados: Seminario ${D.term.S}, Instituto ${D.term.I}` : '';
-  const informeHTML = () => {
+  // En el enlace no hay nombres: los números no se pueden tocar.
+  const informeHTML = () => pub ? informeHTML0().replace(/ data-v="[^"]*"/g, '') : informeHTML0();
+  const informeHTML0 = () => {
     const c = cabFinal(F.k);
     return `<section class="card pr-card">
         <div class="pr-cab">${kv('Estaca', F.k ? stakeShort(F.k) : 'Todas', '')}${F.k ? kv('Presidente de estaca', c.presidente, 'sin escribir') : kv('Setenta de Área', c.setenta, 'sin escribir')}${kv('Fecha de informe', fmtDMY(todayISO()), '')}${kv('Nota', c.nota || notaDef(), '')}</div>
@@ -4458,14 +4491,57 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
       }
     });
   };
+  // Enlaces para compartir: uno por estaca y uno de todo el programa. Siempre el mismo enlace,
+  // con la última cuenta. Sin nombres de jóvenes.
+  const enlacesSheet = async (renovar) => {
+    let r;
+    try{ r = await SB.rpc('enlaces_informe', { renovar: renovar || null }); }
+    catch(e){ console.error(e); toast(/enlaces_informe|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0040).' : errMsg(e), 'error', { ms:6000 }); return; }
+    const L = r.enlaces || {}, prog = r.programa || 'Programa';
+    const slug = s => norm(s).replace(/\s+/g, '-');
+    const url = k => L[k] ? appLink('ip', slug(k === TODAS ? prog : stakeShort(k)) + '-' + L[k]) : '';
+    const nombre = k => k === TODAS ? `${prog} · todas las estacas` : stakeShort(k);
+    const lista = [TODAS, ...PROG_STAKES].filter(k => L[k]);
+    sheet(`${sheetHead('Enlaces del informe', 'Uno por estaca y uno de todo el programa')}
+      <p class="hint" style="margin-top:0">Cada enlace es <b>siempre el mismo</b> y muestra los datos más recientes: cuando tocas <b>Actualizar</b>, quien lo tenga abierto ve los números nuevos. Solo muestra el informe, <b>sin nombres</b> de jóvenes.</p>
+      <div class="section" style="margin-top:6px">${lista.map(k => `<div class="item" style="margin:8px 0 0;cursor:default"><span class="ico ${k === TODAS ? 't' : 'g'}">${ICON.link}</span><span class="ii"><b>${esc(nombre(k))}</b><small style="word-break:break-all">${esc(url(k))}</small><small><button class="link-btn" data-ren="${esc(k)}">Cambiar enlace</button></small></span>
+        <button class="btn sm" data-cp="${esc(k)}" aria-label="Copiar">${ICON.copy}</button><button class="btn sm gold" data-wa="${esc(k)}" aria-label="WhatsApp">${ICON.chat}</button></div>`).join('')}</div>`, {
+      wide:true,
+      onMount(el, close){
+        $$('[data-cp]', el).forEach(b => b.onclick = () => copyText(url(b.dataset.cp), 'Enlace copiado'));
+        $$('[data-wa]', el).forEach(b => b.onclick = () => { const k = b.dataset.wa; waOpen(`Informe de Seminarios e Institutos para líderes del sacerdocio · *${k === TODAS ? prog : 'Estaca ' + stakeShort(k)}*\nSe actualiza solo con los datos más recientes:\n${url(k)}`); });
+        $$('[data-ren]', el).forEach(b => b.onclick = async () => {
+          const k = b.dataset.ren;
+          if(!(await confirmBox(`El enlace actual de <b>${esc(nombre(k))}</b> dejará de funcionar y se creará uno nuevo. Úsalo si el enlace llegó a quien no debía.`, { title:'¿Cambiar el enlace?', ok:'Cambiar', danger:true }))) return;
+          close(); enlacesSheet(k);
+        });
+      }
+    });
+  };
   const paint = () => {
+    if(pub){
+      body.innerHTML = `<section class="card">
+          <div class="inf-top"><div><h2 style="margin:0">Informe para presidentes de estaca · ${esc(fija ? stakeShort(fija) : enlace.programa)}</h2>
+            <p class="meta" style="margin:2px 0 0">${D ? metaTxt() : 'Todavía no hay datos en este informe.'}</p>
+            <p class="meta" style="margin:2px 0 0"><span class="live-dot"></span> Se actualiza solo cuando hay datos nuevos.</p></div></div>
+          <div class="inf-f pr-f">
+            ${fija ? '' : `<label>Estaca<select class="inp" id="prEst"><option value="">Todas</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${F.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>`}
+            <div class="btn-row" style="margin:0"><button class="btn" id="prXls" ${D ? '' : 'disabled'}>${ICON.download} Excel</button><button class="btn" id="prHtml" ${D ? '' : 'disabled'}>${ICON.download} HTML</button></div>
+          </div>
+        </section>
+        ${D ? informeHTML() : ''}`;
+      const se = $('#prEst'); if(se) se.onchange = e => { F.k = e.target.value; paint(); };
+      $('#prXls').onclick = () => excel(null);
+      $('#prHtml').onclick = () => descargarHTML(null);
+      return;
+    }
     body.innerHTML = `<section class="card">
         <div class="inf-top"><div><h2 style="margin:0">Informe para presidentes de estaca</h2>
           <p class="meta" style="margin:2px 0 0">${D ? metaTxt() : 'Todavía no se ha contado. Toca <b>Actualizar</b>.'}</p>
           ${D ? `<p class="meta" id="prNomEst" style="margin:2px 0 0">${estNombres()}</p>` : ''}</div></div>
         <div class="inf-f pr-f">
           <label>Estaca<select class="inp" id="prEst"><option value="">Todas</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${F.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>
-          <div class="btn-row" style="margin:0"><button class="btn primary" id="prAct">${ICON.refresh} Actualizar</button><button class="btn" id="prArch">${ICON.upload} Elegir archivos</button><button class="btn" id="prCab">${ICON.edit} Encabezado</button><button class="btn" id="prXls" ${D ? '' : 'disabled'}>${ICON.download} Excel</button><button class="btn" id="prHtml" ${D ? '' : 'disabled'}>${ICON.share} HTML</button></div>
+          <div class="btn-row" style="margin:0"><button class="btn primary" id="prAct">${ICON.refresh} Actualizar</button><button class="btn" id="prArch">${ICON.upload} Elegir archivos</button><button class="btn" id="prCab">${ICON.edit} Encabezado</button><button class="btn" id="prXls" ${D ? '' : 'disabled'}>${ICON.download} Excel</button><button class="btn" id="prHtml" ${D ? '' : 'disabled'}>${ICON.share} HTML</button><button class="btn" id="prLink" ${D ? '' : 'disabled'}>${ICON.link} Enlaces</button></div>
           <input type="file" id="prFiles" accept=".xlsx" multiple hidden>
         </div>
         <p class="hint" style="margin:10px 0 0"><b>Actualizar</b> lee <b>Potenciales.xlsx</b> y <b>Programados.xlsx</b> de la carpeta DEL DÍA (también se actualiza solo cuando cambian). Las edades y fechas se usan solo en este navegador para contar y se descartan: en la nube quedan los totales por barrio y las listas de nombres de cada cifra (sin edades ni fechas; solo las ve el administrador). <b>Toca un número o una barra</b> para ver los nombres, también desde el celular.</p>
@@ -4478,6 +4554,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
     const pc = $('#prCab'); if(pc) pc.onclick = () => editarCab(F.k);
     $('#prXls').onclick = () => elegirDescarga('excel');
     $('#prHtml').onclick = () => elegirDescarga('html');
+    $('#prLink').onclick = () => enlacesSheet();
   };
   // Nombres: se leen en ese momento de los Excel (solo en memoria). pedido = lo que se quería hacer
   // cuando hubo que elegir los archivos a mano: { v } ver una lista, o { tipo } descargar con nombres.
@@ -4521,6 +4598,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
     if(fs.length) hacer(p, fs);
   }, true);
   paint();
+  if(pub) return;
   if(ST.presAbrir && PRES_DET){ const p = ST.presAbrir; ST.presAbrir = null; hacer(p); }
   // ¿Están guardadas en la nube las listas de nombres de esta cuenta? Si faltan y esta PC ya tiene
   // permiso para la carpeta DEL DÍA, se guardan solas en segundo plano (sin pedir nada).
@@ -4997,6 +5075,7 @@ function route(){
   if(parts[0] === 'qrc' && parts[1]) return renderQrClase(parts[1]);
   if(parts[0] === 'insc' && parts[1]) return renderInscripcionPublica(parts[1]);
   if(parts[0] === 'ficha' && parts[1]) return renderFichaPublica(parts[1]);
+  if(parts[0] === 'ip' && parts[1]) return renderInformePresidentes({ enlace:parts[1] });
   if(parts[0] === 'terminos' || parts[0] === 'privacidad') return renderLegal(parts[0]);
   if(parts[0] === 'entrar') return renderEntrar();
   if(parts[0] === 'supervisor') return renderSupervisor();
@@ -9351,6 +9430,9 @@ if(inscTok){ history.replaceState(null, '', location.pathname + '#/insc/' + insc
 // Ficha del alumno nuevo: ?f=TOKEN abre su formulario de inscripción (enlace personal que envía el maestro).
 const fichaTok = (params.get('f') || '').replace(/[^A-Za-z0-9_-]/g, '');
 if(fichaTok){ history.replaceState(null, '', location.pathname + '#/ficha/' + fichaTok); }
+// Informe para presidentes compartido: ?ip=estaca-CLAVE abre solo ese informe (lectura, sin nombres).
+const ipTok = (params.get('ip') || '').replace(/[^A-Za-z0-9_-]/g, '');
+if(ipTok){ history.replaceState(null, '', location.pathname + '#/ip/' + ipTok); }
 SB.init();
 route();
 // El enlace se abre cuando la conexión ya está lista: al terminar de conectarse la app vuelve a
