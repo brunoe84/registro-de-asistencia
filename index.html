@@ -3889,7 +3889,7 @@ function calcPresidentes(pot, prog, hoy){
   const nom = new Map(), ins = new Map(), cls = new Map();
   const out = {};
   const E = k => out[k] = out[k] || { barrios:{}, mp:new Set(), mpCls:new Set(), maeI:new Set() };
-  const COLS_SET = ['semPot', 'semEnr', 'i1Pot', 'i1Enr', 'i2Pot', 'i2Enr', 'nc1', 'nc1Enr', 'nc2', 'nc2Enr', 'rm', 'rmEnr', 'maeS'];
+  const COLS_SET = ['semPot', 'semEnr', 'i1Pot', 'i1Enr', 'i2Pot', 'i2Enr', 'nc1', 'nc1Enr', 'nc2', 'nc2Enr', 'rm', 'rmEnr', 'maeS', 'mpEnr', 'mpCls'];
   const B = (e, w) => e.barrios[w] = e.barrios[w] || Object.fromEntries(COLS_SET.map(c => [c, new Set()]));
   const si = v => /^(yes|si|sí|1|true)$/i.test(String(v).trim());
   // Programados: alumnos enrolados en el año escolar, sin los que se retiraron.
@@ -3897,7 +3897,8 @@ function calcPresidentes(pot, prog, hoy){
     .filter(x => x.tipo && (r => r.enrolled === undefined || si(r.enrolled))(x.r) && !si(x.r.dropped));
   // Periodo actual de cada programa: el último que trae Programados.
   const term = { S:Math.max(0, ...filas.filter(x => x.tipo === 'S').map(x => x.t)), I:Math.max(0, ...filas.filter(x => x.tipo === 'I').map(x => x.t)) };
-  const actuales = new Set(), maeSem = new Map();
+  // clsMP: cada clase de Preparación misional con su estaca, sus alumnos y cuántos tiene de cada barrio.
+  const actuales = new Set(), maeSem = new Map(), clsMP = new Map();
   filas.forEach(x => {
     const cur = x.t === term[x.tipo];
     if(x.ek){
@@ -3916,6 +3917,9 @@ function calcPresidentes(pot, prog, hoy){
       if(/missionary prep|preparaci.n misional/i.test(String(x.r.course || ''))){
         const per = persona(x.n, pk), c = [mae, norm(x.r.course), norm(x.r.section)].join('|');
         nom.set(per, x.n); E(pk).mp.add(per); E(pk).mpCls.add(c);
+        const ci = clsMP.get(c) || { k:pk, w:new Map(), per:new Set() }; ci.per.add(per);
+        if(x.ek === pk && x.w) ci.w.set(x.w, (ci.w.get(x.w) || 0) + 1);
+        clsMP.set(c, ci);
         cls.set(c, [String(x.r.course || '').trim(), String(x.r.section || '').trim(), String(x.r.instructor || '').trim()].filter(Boolean).join(' · '));
       }
     } else if(mae && x.ek === pk && x.w){
@@ -3924,6 +3928,13 @@ function calcPresidentes(pot, prog, hoy){
     }
   });
   maeSem.forEach((m, key) => { const i = key.indexOf('|'), k = key.slice(0, i), w = [...m.entries()].sort((a, b) => b[1] - a[1])[0][0]; B(E(k), w).maeS.add(key.slice(i + 1)); });
+  // Programados no trae el lugar de la clase: cada clase de Preparación misional cuenta en el barrio
+  // donde tiene más alumnos (como los maestros de Seminario), con todos sus alumnos.
+  clsMP.forEach((ci, c) => {
+    const top = [...ci.w.entries()].sort((a, b) => b[1] - a[1])[0]; if(!top) return;
+    const b = B(E(ci.k), top[0]); b.mpCls.add(c); ci.per.forEach(p => b.mpEnr.add(p));
+    cls.set(c, (cls.get(c) || '') + ' · Barrio ' + top[0]);
+  });
   // Potenciales: potencial por edad, nuevos conversos y misioneros retornados de los últimos 12 meses.
   const d = parseISO(hoy); d.setFullYear(d.getFullYear() - 1); const desde = iso(d);
   const vistos = new Set();
@@ -3958,7 +3969,7 @@ function presEmpacar(det, k){
   const idx = (map, arr, id, lab) => { if(!map.has(id)){ map.set(id, arr.length); arr.push(lab); } return map.get(id); };
   const pn = id => idx(iN, N, id, det.nom.get(id) || ''), pi = id => idx(iI, I, id, det.ins.get(id) || ''), pc = id => idx(iC, C, id, det.cls.get(id) || '');
   const b = {};
-  Object.entries(x.barrios).forEach(([w, s]) => { b[w] = {}; Object.entries(s).forEach(([col, set]) => { if(set.size) b[w][col] = [...set].map(col === 'maeS' ? pi : pn); }); });
+  Object.entries(x.barrios).forEach(([w, s]) => { b[w] = {}; Object.entries(s).forEach(([col, set]) => { if(set.size) b[w][col] = [...set].map(col === 'maeS' ? pi : col === 'mpCls' ? pc : pn); }); });
   return { n:N, i:I, c:C, b, mp:[...x.mp].map(pn), mpCls:[...x.mpCls].map(pc), maeI:[...x.maeI].map(pi) };
 }
 function presDesempacar(rows){
@@ -3969,7 +3980,7 @@ function presDesempacar(rows){
     const Q = i => { const id = k + '|i' + i; det.ins.set(id, z.i[i]); return id; };
     const L = i => { const id = k + '|c' + i; det.cls.set(id, z.c[i]); return id; };
     const barrios = {};
-    Object.entries(z.b || {}).forEach(([w, cols]) => { barrios[w] = {}; Object.entries(cols).forEach(([col, arr]) => { barrios[w][col] = new Set(arr.map(col === 'maeS' ? Q : P)); }); });
+    Object.entries(z.b || {}).forEach(([w, cols]) => { barrios[w] = {}; Object.entries(cols).forEach(([col, arr]) => { barrios[w][col] = new Set(arr.map(col === 'maeS' ? Q : col === 'mpCls' ? L : P)); }); });
     det.est[k] = { barrios, mp:new Set((z.mp || []).map(P)), mpCls:new Set((z.mpCls || []).map(L)), maeI:new Set((z.maeI || []).map(Q)) };
   });
   return det;
@@ -4014,6 +4025,10 @@ const PRES_COLS = ['semPot', 'semEnr', 'i1Pot', 'i1Enr', 'i2Pot', 'i2Enr', 'mpEn
 const PRES_SUB = ['Potencial', 'Enrolados en el año', 'Potencial 18 a 25', 'Enrolados 18 a 25 en el año', 'Potencial 26 a 35', 'Enrolados 26 a 35 en el año', 'Enrolados en el periodo actual', 'Número de clases',
   'Últimos 12 meses', 'Enrolados en el periodo actual', 'Últimos 12 meses', 'Enrolados en el periodo actual', 'Últimos 12 meses', 'Enrolados en el periodo actual', 'Seminarios', 'Institutos'];
 const PRES_ESTACA = ['mpEnr', 'mpCls', 'maeI']; // se cuentan por estaca (celda unida en la tabla de una estaca)
+// Columnas en una sola celda por estaca: Maestros de Instituto siempre; Preparación misional solo si todas
+// sus clases están en un mismo barrio. Con clases en varios barrios, cada barrio muestra lo suyo.
+// (Las cuentas anteriores no traen Preparación misional por barrio: siguen unidas.)
+const presUnidas = filas => filas.some(f => 'mpCls' in f) && filas.filter(f => +f.mpCls > 0).length > 1 ? ['maeI'] : PRES_ESTACA;
 const sumaCols = filas => Object.fromEntries(PRES_COLS.map(c => [c, filas.reduce((s, f) => s + (+f[c] || 0), 0)]));
 // Filas de la tabla: los barrios de una estaca, o las estacas (en "Todas").
 function presFilas(rows, k){
@@ -4034,7 +4049,8 @@ function presQuienes(det, col, k, w){
   const ids = new Set(); let tipo = 'per';
   (k ? [k] : PROG_STAKES).forEach(e => {
     const x = det.est[e]; if(!x) return;
-    if(col === 'mpEnr') x.mp.forEach(i => ids.add(i));
+    if((col === 'mpEnr' || col === 'mpCls') && w){ if(col === 'mpCls') tipo = 'cls'; ((x.barrios[w] || {})[col] || []).forEach(i => ids.add(i)); }
+    else if(col === 'mpEnr') x.mp.forEach(i => ids.add(i));
     else if(col === 'mpCls'){ tipo = 'cls'; x.mpCls.forEach(i => ids.add(i)); }
     else if(col === 'maeI'){ tipo = 'ins'; x.maeI.forEach(i => ids.add(i)); }
     else Object.entries(x.barrios).forEach(([bw, b]) => { if(!w || bw === w) (b[col] || []).forEach(i => ids.add(i)); });
@@ -4233,9 +4249,9 @@ async function renderInformePresidentes(opts = {}){
   const tabla = () => {
     const { filas, est } = presFilas(rows, F.k), T = sumaCols(filas);
     if(est) Object.assign(T, est);
-    const n = filas.length;
+    const n = filas.length, unidas = presUnidas(filas);
     const celdas = (f, i) => PRES_COLS.map(c => {
-      if(est && PRES_ESTACA.includes(c)) return i === 0 ? `<td class="u" rowspan="${n}"${presDV(c, F.k, '', est[c])}>${est[c]}</td>` : '';
+      if(est && unidas.includes(c)) return i === 0 ? `<td class="u" rowspan="${n}"${presDV(c, F.k, '', est[c])}>${est[c]}</td>` : '';
       return `<td${presDV(c, f.k, f.w, f[c])}>${f[c] || 0}</td>`;
     }).join('');
     return `<div class="inf-scroll"><table class="pr-t">
@@ -4327,17 +4343,17 @@ async function renderInformePresidentes(opts = {}){
           });
           r++;
         };
-        const x = det.est[k] || { barrios:{} };
-        Object.keys(x.barrios).sort((a, b) => a.localeCompare(b, 'es')).forEach(w => PRES_COLS.filter(c => !PRES_ESTACA.includes(c)).forEach(col => {
+        const x = det.est[k] || { barrios:{} }, unidas = presUnidas(presFilas(rows, k).filas);
+        Object.keys(x.barrios).sort((a, b) => a.localeCompare(b, 'es')).forEach(w => PRES_COLS.filter(c => !unidas.includes(c)).forEach(col => {
           const l = presQuienes(det, col, k, w); if(!l.length) return;
           const par = PRES_PAR[col]; seccion(col + '|' + w, col, w, l, par ? new Set(presQuienes(det, par, k, w).map(z => z.id)) : null);
         }));
-        PRES_ESTACA.forEach(col => { const l = presQuienes(det, col, k, ''); if(l.length) seccion(col + '|', col, '', l, null); });
+        unidas.forEach(col => { const l = presQuienes(det, col, k, ''); if(l.length) seccion(col + '|', col, '', l, null); });
         return { nombre:ws2.name, pos };
       };
       const hoja = k => {
         const { filas, est } = presFilas(rows, k), T = sumaCols(filas); if(est) Object.assign(T, est);
-        const c = cabFinal(k);
+        const c = cabFinal(k), unidas = presUnidas(filas);
         const ws = wb.addWorksheet(k ? stakeShort(k) : 'Todas las estacas', { views:[{ showGridLines:false }], pageSetup:{ orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0 } });
         ws.columns = [{ width:26 }, ...PRES_COLS.map(() => ({ width:11.5 }))];
         const put = (ref, v, s={}) => { const x = ws.getCell(ref); x.value = v; return estilo(x, s); };
@@ -4358,19 +4374,19 @@ async function renderInformePresidentes(opts = {}){
         const r0 = 9;
         const letra = col => ws.getColumn(PRES_COLS.indexOf(col) + 2).letter;
         const filaDe = new Map(filas.map((f, i) => [f.w, r0 + i]));
-        const N = det && k ? hojaNombres(k, ws.name, (col, w) => `${letra(col)}${PRES_ESTACA.includes(col) ? r0 : filaDe.get(w) || r0}`) : null;
+        const N = det && k ? hojaNombres(k, ws.name, (col, w) => `${letra(col)}${unidas.includes(col) ? r0 : filaDe.get(w) || r0}`) : null;
         filas.forEach((f, i) => {
           const row = ws.getRow(r0 + i); row.height = 22;
           put(row.getCell(1).address, f.n.toUpperCase(), { h:'left', size:12, border:borde });
           PRES_COLS.forEach((col, j) => {
-            const deEstaca = est && PRES_ESTACA.includes(col);
+            const deEstaca = est && unidas.includes(col);
             if(deEstaca && i > 0) return;
             const v = deEstaca ? est[col] : (f[col] || 0);
             const fila = N && N.pos.get(col + '|' + (deEstaca ? '' : f.w));
             put(row.getCell(j + 2).address, fila ? { text:String(v), hyperlink:`#'${N.nombre}'!A${fila}` } : v, { size:12, border:borde, u:!!fila, color:fila ? 'FF1B4A63' : undefined, b:!!fila });
           });
         });
-        if(est && filas.length > 1) PRES_ESTACA.forEach(col => { const L = letra(col); ws.mergeCells(`${L}${r0}:${L}${r0 + filas.length - 1}`); });
+        if(est && filas.length > 1) unidas.forEach(col => { const L = letra(col); ws.mergeCells(`${L}${r0}:${L}${r0 + filas.length - 1}`); });
         const rt = r0 + filas.length, tot = ws.getRow(rt); tot.height = 22;
         put(tot.getCell(1).address, 'TOTAL', { fill:AZ, color:W, b:true });
         PRES_COLS.forEach((col, j) => put(tot.getCell(j + 2).address, T[col] || 0, { fill:AZ, color:W, b:true, size:12 }));
@@ -4423,7 +4439,7 @@ async function renderInformePresidentes(opts = {}){
       <details class="card" style="margin-top:14px"><summary><b>Cómo se cuenta cada columna</b></summary><ul class="hint" style="margin:8px 0 0;padding-left:18px;line-height:1.6">
         <li><b>Potencial</b>: jóvenes de Potenciales en ese rango de edad (Seminario 14 a 17; Instituto 18 a 25 y 26 a 35), por su barrio.</li>
         <li><b>Enrolados en el año</b>: alumnos distintos de Programados en el año escolar (sin los retirados). Seminario cuenta a todos sus alumnos; Instituto, por edad.</li>
-        <li><b>Preparación misional</b>: alumnos de los cursos "Missionary Preparation" del periodo actual de Instituto y cuántas clases (maestro + sección) hay. Se cuenta por estaca.</li>
+        <li><b>Preparación misional</b>: alumnos de los cursos "Missionary Preparation" del periodo actual de Instituto y cuántas clases (maestro + sección) hay. Cada clase cuenta en el barrio donde tiene más alumnos (Wise no trae el lugar de la clase). Si todas las clases de la estaca están en un mismo barrio, va en una sola celda; si hay clases en varios barrios, cada barrio muestra sus clases y sus alumnos. Toca el número de clases para ver en qué barrio está cada una.</li>
         <li><b>Nuevos conversos</b>: en Potenciales, con fecha de confirmación en los últimos 12 meses (14 a 17 → Seminarios; 18 a 35 → Institutos). <b>Enrolados</b>: los que están en Programados en el periodo actual.</li>
         <li><b>Misioneros retornados</b>: en Potenciales, con fecha de regreso de la misión en los últimos 12 meses; enrolados igual que arriba.</li>
         <li><b>Maestros llamados</b>: maestros distintos del periodo actual en Programados. Seminario: en el barrio donde tiene más alumnos. Instituto: por estaca.</li>
