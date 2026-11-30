@@ -2354,6 +2354,14 @@ function identHTML(){
       <div class="ident-opts">${Object.entries(ROLES).map(([k, r]) => `<button class="ident-op" data-rol="${k}"><span class="io-ico">${ICON[r.ico]}</span><span><b>${r.t}</b><small>${r.s}</small></span><span class="io-go">${ICON.next}</span></button>`).join('')}</div>
     </section>`;
 }
+/* Nuevo periodo: todas sus clases quedaron en periodos cerrados. El maestro busca y adopta la clase del
+   periodo nuevo (la búsqueda ya trae su nombre); el supervisor pide acceso a las clases nuevas. */
+const clasesAbiertas = () => (SB.mis || []).filter(c => !periodoCerradoDeClase(c.programa, c.inicio, c.fin));
+function nuevoPeriodoHTML(){
+  const progs = [...new Set((SB.mis || []).map(c => c.programa))], per = progs.map(p => currentPeriod(p)).find(Boolean);
+  const sup = miRol() === 'supervisor';
+  return `<section class="section"><button class="late-box anio-box" data-go="${sup ? '#/supervisor' : '#/entrar'}"><span class="late-ico">🗓️</span><span class="ii"><b>${per ? `Empezó el ${esc(per.n)}` : 'Empezó un nuevo periodo'}</b><small>${sup ? 'Las clases que supervisabas quedaron cerradas. Pide acceso a las clases de este periodo.' : 'Tu clase anterior quedó cerrada (solo para consultar). Busca tu clase de este periodo y tócala en «Es mi clase» para adoptarla.'}</small></span><span class="btn sm gold">${sup ? 'Pedir acceso' : 'Buscar mi clase'}</span></button></section>`;
+}
 /* Ya se identificó pero todavía no tiene clases: lo que le toca hacer según su rol. */
 function rolHeroHTML(){
   const rol = miRol();
@@ -2526,6 +2534,7 @@ function homeOnlineHTML(){
       <p>La primera vez escribe tu nombre y elige tu clase. Después la encontrarás aquí mismo.</p>
       <button class="btn gold lg enter-btn" id="enterBtn">${ICON.book} Entrar a mi clase</button>
     </section>` : rolHeroHTML()}
+    ${!SB.admin && mis.length && !clasesAbiertas().length ? nuevoPeriodoHTML() : ''}
     ${mis.filter(retrasoDe).map(c => { const r = retrasoDe(c); return `<section class="section"><button class="late-box" data-go="#/clase/${c.codigo}"><span class="late-ico">🔔</span><span class="ii"><b>Tienes asistencia atrasada</b><small>${esc(prettyName(c.maestro))} · ${esc(c.horario)}: ${r.sesiones} sesión${r.sesiones===1?'':'es'} sin marcar desde el ${esc(fmtDate(r.desde))}.</small></span><span class="btn sm gold">Marcar ahora</span></button></section>`; }).join('')}
     ${mis.length ? `<section class="section"><div class="section-h"><h2>Mis clases</h2><button class="btn sm ghost" data-go="#/entrar">Buscar otra</button></div>
       ${mis.map(c => ({ c, pc:periodoCerradoDeClase(c.programa, c.inicio, c.fin) })).sort((a, b) => !!a.pc - !!b.pc).map(({ c, pc }) => `<button class="item${pc ? ' cerrada' : ''}" data-go="#/clase/${c.codigo}"><span class="ico g">${ICON.book}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b>${pc ? cerradaTag(pc) : ''}<small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}${c.tipo === 'colaborador' ? ' · Colaborador' + (c.vence_en ? ' hasta el '+fmtShort(fechaLocal(c.vence_en)) : '') : ''}</small></span><span class="num-badge">${c.alumnos} alum.</span></button>`).join('')}</section>` : ''}
@@ -2556,7 +2565,8 @@ function bindHomeOnline(){
   const rc = $('#rolChg'); if(rc) rc.onclick = elegirOtroRol;
   const tc = $('#toColab'); if(tc) tc.onclick = () => resaltar('#colabZona');
   const b = $('#enterBtn');
-  if(b) b.onclick = () => (SB.mis||[]).length === 1 ? go('#/clase/'+SB.mis[0].codigo) : go('#/entrar');
+  // Con una sola clase abierta entra directo; si todas quedaron en periodos cerrados, a buscar la nueva.
+  if(b) b.onclick = () => { const ab = clasesAbiertas(); ab.length === 1 ? go('#/clase/'+ab[0].codigo) : go('#/entrar'); };
   const lo = $('#adminLink');
   paintPush().catch(() => {});
   if(lo) lo.onclick = () => SB.admin ? SB.signOut().then(() => { toast('Sesión cerrada'); renderHome(); }) : askAdmin();
