@@ -4064,7 +4064,9 @@ function presVerNombres(det, col, k, w, { pub = false } = {}){
       const aplicar = () => { const t = q ? norm(q.value) : ''; $$('li[data-n]', L).forEach(li => { li.hidden = (filtro === 'si' && li.dataset.ok !== '1') || (filtro === 'no' && li.dataset.ok === '1') || (t && !li.dataset.n.includes(t)); }); };
       $$('.pn-chip', el).forEach(b => b.onclick = () => { filtro = b.dataset.f; $$('.pn-chip', el).forEach(x => x.classList.toggle('on', x === b)); aplicar(); });
       if(q) q.oninput = aplicar;
-      $('#pnCopy', el).onclick = () => copyText([`${PRES_TIT[col] || col} · ${[w, k ? stakeShort(k) : 'Todas las estacas'].filter(Boolean).join(' · ')}`, ...$$('li[data-n]', L).filter(li => !li.hidden).map((li, i) => `${i + 1}. ${li.querySelector('.pn-n').textContent}${li.dataset.ok === '1' ? ' ✓' : ''}`)].join('\n'), 'Lista copiada');
+      // ✅ como en WhatsApp; si hay enrolados, al final se explica qué significa.
+      $('#pnCopy', el).onclick = () => { const vis = $$('li[data-n]', L).filter(li => !li.hidden), hay = vis.some(li => li.dataset.ok === '1');
+        copyText([`${PRES_TIT[col] || col} · ${[w, k ? stakeShort(k) : 'Todas las estacas'].filter(Boolean).join(' · ')}`, ...vis.map((li, i) => `${i + 1}. ${li.querySelector('.pn-n').textContent}${li.dataset.ok === '1' ? ' ✅' : ''}`), ...(hay ? ['', '✅ = enrolado'] : [])].join('\n'), 'Lista copiada'); };
     }
   });
 }
