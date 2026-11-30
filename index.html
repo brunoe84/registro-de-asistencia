@@ -3301,8 +3301,12 @@ async function leerClassRoll({ interactive=false, force=false, archivos=null, on
     leidos.forEach(x => { vistos[x.path] = x.file.lastModified; }); LS.set('ca_roll_files', vistos);
     est('Vinculando con las clases de la app…');
     const vinc = await conTiempo(autoVincularWise(), 120e3, 'el servidor no respondió al vincular');
+    // Wise manda: las clases nuevas se crean solas y los alumnos nuevos de Wise se suman a su clase de la app.
+    est('Creando las clases nuevas y sumando alumnos nuevos…');
+    let auto = { creadas:0, alumnos:0, dudosas:vinc.pendientes };
+    try{ auto = await conTiempo(autoWise(), 300e3, 'el servidor no respondió al crear las clases'); }catch(e){ console.warn('Class Roll: crear y sumar', e); }
     LS.set('ca_roll_ultima', Date.now());
-    return { leidos:leidos.length, total:lista.length, clases:filas.length, avisos, vinculadas:vinc.n, pendientes:vinc.pendientes, audit:nAudit, base, fallidos };
+    return { leidos:leidos.length, total:lista.length, clases:filas.length, avisos, vinculadas:vinc.n, pendientes:auto.dudosas, creadas:auto.creadas, sumados:auto.alumnos, audit:nAudit, base, fallidos };
   } finally { if(run === ROLL_RUN) ROLL_BUSY = false; }
 }
 // Empareja cada clase de Wise sin vínculo con la clase de la app más parecida (mismo programa y estaca;
@@ -3327,6 +3331,54 @@ async function autoVincularWise(){
     try{ await SB.rpc('vincular_wise_clase', { wise:p.w.clave, clase:p.c.id, modo:'auto', ignorar:false }); p.w.clase_id = p.c.id; n++; }catch(e){ console.warn(e); }
   }
   return { n, pendientes: libres.filter(w => !w.clase_id).length };
+}
+/* Después de leer el Class Roll (Wise manda):
+   1. Las clases de Wise del periodo actual sin pareja en la app y que no se parecen a ninguna clase de la app
+      (mismo programa y estaca, maestro con 2+ palabras en común) se crean solas. Las que se parecen a alguna
+      quedan para decidir a mano (crear o vincular), para no duplicar.
+   2. A cada clase de la app vinculada con su Class Roll se le suman los alumnos que Wise trae y la app no
+      tiene (por las palabras del nombre, en cualquier orden). No se retira a nadie. */
+function wiseDelPeriodo(ws){
+  const out = [];
+  ['S', 'I'].forEach(prog => {
+    const per = currentPeriod(prog), del = ws.filter(w => w.programa === prog);
+    if(!per) return;
+    const conFecha = del.filter(w => (w.fechas || []).some(f => f >= per.s && f <= per.e));
+    const terms = new Set(conFecha.map(w => w.periodo).filter(Boolean));
+    out.push(...del.filter(w => conFecha.includes(w) || (w.periodo && terms.has(w.periodo))));
+  });
+  return out;
+}
+const mismoAlumno = (a, b) => { const A = wiseTokens(rollANombre(a)), B = wiseTokens(rollANombre(b)), c = wiseComunes(A, B); return c >= 2 && c >= Math.min(A.length, B.length) - 1; };
+async function autoWise(){
+  const wises = await SB.rpc('wise_clases_admin') || [];
+  const apps = await SB.rpc('resumen_clases') || [];
+  const act = wiseDelPeriodo(wises);
+  const tomadas = new Set(wises.filter(w => w.clase_id).map(w => w.clase_id));
+  // 1) Crear las que no se parecen a ninguna clase de la app.
+  const libres = act.filter(w => !w.clase_id && !w.ignorada);
+  let creadas = 0, dudosas = 0;
+  for(const w of libres){
+    const parecida = apps.some(c => c.programa === w.programa && c.estaca === w.estaca && !tomadas.has(c.id) && puntajeWiseApp(w, c));
+    if(parecida){ dudosas++; continue; }
+    try{ const r = await crearDesdeWise(w); w.clase_id = r.clase; w.recienCreada = true; creadas++; }catch(e){ console.warn('Crear desde Wise', w.maestro, e); dudosas++; }
+  }
+  // 2) Sumar alumnos nuevos de Wise a las clases vinculadas.
+  const vinculadas = act.filter(w => w.clase_id && !w.recienCreada && (w.alumnos || []).length);
+  const ids = [...new Set(vinculadas.map(w => w.clase_id))], enApp = new Map();
+  for(let i = 0; i < ids.length; i += 80){
+    const t = ids.slice(i, i + 80);
+    (await traerTodo(() => SB.client.from('clase_alumnos').select('clase_id,nombre').in('clase_id', t).order('id'))).forEach(a => { const l = enApp.get(a.clase_id) || []; l.push(a.nombre); enApp.set(a.clase_id, l); });
+  }
+  let alumnos = 0;
+  for(const w of vinculadas){
+    const ya = enApp.get(w.clase_id) || [];
+    const faltan = (w.alumnos || []).map(a => a.n).filter(n => n && !ya.some(x => mismoAlumno(n, x)));
+    if(!faltan.length) continue;
+    try{ alumnos += await SB.rpc('sumar_alumnos_wise', { clase:w.clase_id, nombres:faltan }) || 0; }
+    catch(e){ if(/sumar_alumnos_wise|schema cache|PGRST202/i.test(String(e && e.message))){ console.warn('Falta la migración 0045'); break; } console.warn('Sumar alumnos de Wise', w.maestro, e); }
+  }
+  return { creadas, alumnos, dudosas };
 }
 function puntajeWiseApp(w, c){
   if(norm(c.maestro) === norm(w.maestro) && norm(c.horario) === norm(w.horario) && norm(c.curso) === norm(w.curso)) return 100;
@@ -3633,7 +3685,7 @@ async function rollAuto(){
     if(r.sinCambios) LS.set('ca_roll_ultima', Date.now());
     if(r.fallidos && r.fallidos.length && !r.leidos && !r.sinCambios) console.warn('Class Roll automático: archivos sin leer', r.fallidos);
     if(r.base && !r.base.error && !r.leidos) toast(`Base de personas actualizada desde Potenciales · ${r.base.nuevas} nuevas · ${r.base.resueltas} alertas resueltas`, 'ok', { ms:4500 });
-    if(r.leidos) toast(`Class Roll de Wise actualizado · ${r.clases} clases${r.pendientes ? ` · ${r.pendientes} por crear o vincular` : ''}`, r.pendientes ? 'warn' : 'ok', { ms:4500, action: r.pendientes ? 'Ver' : undefined, onAction: () => go('#/wiseroll') });
+    if(r.leidos) toast(`Class Roll de Wise actualizado · ${r.clases} clases${r.creadas ? ` · ${r.creadas} clase${r.creadas === 1 ? '' : 's'} nueva${r.creadas === 1 ? '' : 's'}` : ''}${r.sumados ? ` · ${r.sumados} alumno${r.sumados === 1 ? '' : 's'} nuevo${r.sumados === 1 ? '' : 's'}` : ''}${r.pendientes ? ` · ${r.pendientes} por revisar (crear o vincular)` : ''}`, r.pendientes ? 'warn' : 'ok', { ms:4500, action: r.pendientes ? 'Ver' : undefined, onAction: () => go('#/wiseroll') });
   }catch(e){ console.warn('Class Roll automático', e); }
 }
 // Toque del administrador: pide el permiso de la carpeta y lee (o abre la pantalla, si ya está ahí).
@@ -3645,7 +3697,7 @@ async function rollPermitir(){
     rollAuto.avisado = false;
     toast('Leyendo el Class Roll de Wise…');
     const r = await leerClassRoll({ interactive:true });
-    if(r.leidos) toast(`Class Roll de Wise actualizado · ${r.clases} clases`, 'ok', { ms:4500 });
+    if(r.leidos) toast(`Class Roll de Wise actualizado · ${r.clases} clases${r.creadas ? ` · ${r.creadas} nueva${r.creadas === 1 ? '' : 's'}` : ''}${r.sumados ? ` · ${r.sumados} alumno${r.sumados === 1 ? '' : 's'} nuevo${r.sumados === 1 ? '' : 's'}` : ''}`, 'ok', { ms:4500 });
     else if(r.sinCambios) toast('Class Roll de Wise: todo al día', 'ok');
     if(r.fallidos && r.fallidos.length) toast(`${r.fallidos.length} archivo${r.fallidos.length === 1 ? '' : 's'} sin leer · se reintentará`, 'warn', { ms:5000, action:'Ver', onAction: () => go('#/wiseroll') });
   }catch(e){ console.error(e); go('#/wiseroll'); }
@@ -3684,7 +3736,7 @@ async function renderWiseRoll(){
       const fx = r.fallidos && r.fallidos.length ? `<details style="margin-top:6px" open><summary><b>${r.fallidos.length} archivo${r.fallidos.length === 1 ? "" : "s"} sin leer</b> · se reintentará solo</summary>${r.fallidos.slice(0, 30).map(esc).join("<br>")}</details>` : "";
       if(r.sinCambios) pintarEst(`Todo al día: ${r.total} Excel sin cambios (el más reciente es del ${esc(fmtShort(fechaLocal(r.ultimo)))} ${esc(fmtTime(r.ultimo))}).${fx}`, fx ? "warn" : "");
       else if(!r.leidos && fx && r.audit == null && !r.base) pintarEst(`No se pudo leer ningún Excel nuevo.${fx}`, "warn");
-      else pintarEst(`✓ ${r.leidos} Excel leídos · ${r.clases} clases de Wise guardadas · ${r.vinculadas} vinculadas solas${r.audit != null ? ` · Audit: ${r.audit} clases con retraso` : ''}${r.base ? (r.base.error ? ` · <b>Base de personas: no se pudo actualizar</b> (${esc(r.base.error)})` : ` · Base de personas: ${Number(r.base.total || 0).toLocaleString('es-PE')} en Potenciales, ${r.base.nuevas} nuevas, ${r.base.resueltas} alertas resueltas`) : ''}${r.avisos.length ? `<details style="margin-top:6px"><summary>${r.avisos.length} aviso${r.avisos.length === 1 ? '' : 's'}</summary>${r.avisos.slice(0, 30).map(esc).join('<br>')}</details>` : ''}${fx}`);
+      else pintarEst(`✓ ${r.leidos} Excel leídos · ${r.clases} clases de Wise guardadas · ${r.vinculadas} vinculadas solas${r.creadas ? ` · ${r.creadas} clase${r.creadas === 1 ? '' : 's'} nueva${r.creadas === 1 ? '' : 's'} creada${r.creadas === 1 ? '' : 's'}` : ''}${r.sumados ? ` · ${r.sumados} alumno${r.sumados === 1 ? '' : 's'} nuevo${r.sumados === 1 ? '' : 's'} sumado${r.sumados === 1 ? '' : 's'} a sus clases` : ''}${r.pendientes ? ` · <b>${r.pendientes} por revisar</b> (se parecen a otra clase: crear o vincular abajo)` : ''}${r.audit != null ? ` · Audit: ${r.audit} clases con retraso` : ''}${r.base ? (r.base.error ? ` · <b>Base de personas: no se pudo actualizar</b> (${esc(r.base.error)})` : ` · Base de personas: ${Number(r.base.total || 0).toLocaleString('es-PE')} en Potenciales, ${r.base.nuevas} nuevas, ${r.base.resueltas} alertas resueltas`) : ''}${r.avisos.length ? `<details style="margin-top:6px"><summary>${r.avisos.length} aviso${r.avisos.length === 1 ? '' : 's'}</summary>${r.avisos.slice(0, 30).map(esc).join('<br>')}</details>` : ''}${fx}`);
     }catch(e){ console.error(e); pintarEst((/wise_clases|cargar_class_roll|PGRST202|function/i.test(e.message || '') ? 'Falta aplicar la migración 0030 en Supabase.' : esc(errMsg(e))), 'warn'); }
     pintarLista();
   };
