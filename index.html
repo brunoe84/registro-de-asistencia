@@ -3915,7 +3915,9 @@ function calcPresidentes(pot, prog, hoy){
     if(!pk || !cur) return;
     if(mae) ins.set(mae, String(x.r.instructor).trim());
     if(x.tipo === 'I'){
-      if(mae) E(pk).maeI.add(mae);
+      // Maestros de Instituto: por sus palabras en cualquier orden (así se juntan con los del Class Roll y las clases en línea).
+      const maeK = presMaeClave(x.r.instructor);
+      if(maeK){ ins.set(maeK, String(x.r.instructor).trim()); E(pk).maeI.add(maeK); }
       if(/missionary prep|preparaci.n misional/i.test(String(x.r.course || ''))){
         const per = persona(x.n, pk), c = [mae, norm(x.r.course), norm(x.r.section)].join('|');
         nom.set(per, x.n); E(pk).mp.add(per); E(pk).mpCls.add(c);
@@ -3987,31 +3989,59 @@ async function presGuardarEstacas(filas){
   if(r.error && /no unique or exclusion constraint|entorno_id/i.test(String(r.error.message))) r = await SB.client.from('informe_estacas').upsert(filas, { onConflict:'estaca' });
   return r;
 }
-/* Preparación misional sale del Class Roll de Wise (lo que se lee de la carpeta DEL DÍA): cuántas clases hay
-   en cada estaca y sus alumnos. Solo las clases del periodo actual de Instituto. Sin Class Roll de este
-   periodo (null), se cuenta con Programados como antes. */
-async function presMPClassRoll(){
-  const ws = ((await SB.rpc('wise_clases_admin')) || []).filter(w => w.programa === 'I');
-  const per = currentPeriod('I'), ult = w => (w.fechas || []).reduce((m, f) => f > m ? f : m, '');
-  let act = per ? ws.filter(w => (w.fechas || []).some(f => f >= per.s && f <= per.e)) : [];
-  if(!act.length && ws.length){ const top = ws.reduce((m, w) => ult(w) > ult(m) ? w : m, ws[0]); act = ws.filter(w => w.periodo === top.periodo); }
-  if(!act.length) return null;
-  return act.filter(w => /missionary prep|preparaci[oó]n misional/i.test(w.curso + ' ' + w.titulo));
-}
 // "Apellidos, Nombres" (Class Roll) → "Nombres Apellidos".
 const rollANombre = n => { const p = String(n || '').split(','); return p.length > 1 ? (p.slice(1).join(' ').trim() + ' ' + p[0].trim()).trim() : String(n || '').trim(); };
-function presAplicarMP(R, clases){
+const presMaeClave = n => wiseTokens(rollANombre(n)).slice().sort().join(' ');
+const esPrepMisional = s => /missionary prep|preparaci[oó]n misional/i.test(String(s || ''));
+/* Clases de Instituto del periodo actual: las clases en línea (aunque todavía no tengan alumnos) y las del
+   Class Roll de Wise (carpeta DEL DÍA) que no estén vinculadas a una clase en línea. De ahí salen:
+   - Preparación misional: cuántas clases hay en cada estaca y sus alumnos (los de la lista del Class Roll;
+     si la clase no tiene Class Roll, los de la clase en línea).
+   - Maestros llamados de Instituto: se suman los maestros de estas clases, aunque no tengan alumnos.
+   null si no hay ninguna (entonces todo se cuenta con Programados, como antes). */
+async function presClasesInstituto(){
+  const [ws0, apps0] = await Promise.all([SB.rpc('wise_clases_admin').catch(e => { console.warn('wise_clases_admin', e); return []; }), SB.rpc('resumen_clases').catch(e => { console.warn('resumen_clases', e); return []; })]);
+  const ws = (ws0 || []).filter(w => w.programa === 'I'), apps = (apps0 || []).filter(c => c.programa === 'I');
+  const per = currentPeriod('I'), hoy = todayISO();
+  // Clases en línea del periodo actual (sin fechas: se toman).
+  const appsAct = apps.filter(c => per ? ((!c.inicio || c.inicio <= per.e) && (!c.fin || c.fin >= per.s)) : (!c.fin || c.fin >= hoy));
+  const idsApp = new Set(appsAct.map(c => c.id));
+  // Class Roll del periodo actual: con fechas dentro del periodo, o del mismo "Término" que esas, o vinculado a una clase actual.
+  const ult = w => (w.fechas || []).reduce((m, f) => f > m ? f : m, '');
+  let conFecha = per ? ws.filter(w => (w.fechas || []).some(f => f >= per.s && f <= per.e)) : [];
+  if(!conFecha.length && ws.length){ const top = ws.reduce((m, w) => ult(w) > ult(m) ? w : m, ws[0]); conFecha = ws.filter(w => w.periodo === top.periodo && ult(w)); }
+  const terminos = new Set(conFecha.map(w => w.periodo).filter(Boolean));
+  const wsAct = ws.filter(w => conFecha.includes(w) || (w.periodo && terminos.has(w.periodo)) || (w.clase_id && idsApp.has(w.clase_id)));
+  if(!appsAct.length && !wsAct.length) return null;
+  const wiseDe = new Map(wsAct.filter(w => w.clase_id).map(w => [w.clase_id, w]));
+  const clases = [];
+  appsAct.forEach(c => { const w = wiseDe.get(c.id); clases.push({ id:'app|' + c.id, appId:c.id, k:estacaCanon(c.estaca), maestro:c.maestro || (w && rollANombre(w.maestro)) || '', horario:(w && w.horario) || c.horario || '', curso:c.curso || (w && w.curso) || c.titulo || '', mp:esPrepMisional([c.curso, c.titulo, w && w.curso].join(' ')), wise:w || null, nAlumnos:+c.alumnos || 0 }); });
+  wsAct.filter(w => !(w.clase_id && idsApp.has(w.clase_id))).forEach(w => clases.push({ id:'roll|' + w.clave, k:estacaCanon(w.estaca || w.unidad), maestro:rollANombre(w.maestro), horario:w.horario, curso:w.curso, mp:esPrepMisional(w.curso + ' ' + w.titulo), wise:w }));
+  // Alumnos de las clases de Preparación misional en línea que no tienen Class Roll.
+  const sinRoll = clases.filter(c => c.mp && !c.wise && c.appId && c.nAlumnos);
+  const alumnosApp = new Map();
+  if(sinRoll.length){
+    const { data, error } = await SB.client.from('clase_alumnos').select('clase_id,nombre').in('clase_id', sinRoll.map(c => c.appId)).is('retirado_en', null);
+    if(error) console.warn('clase_alumnos', error); else (data || []).forEach(a => { const l = alumnosApp.get(a.clase_id) || []; l.push(a.nombre); alumnosApp.set(a.clase_id, l); });
+  }
+  clases.forEach(c => { c.alumnos = c.wise ? (c.wise.alumnos || []).map(a => rollANombre(a.n)) : (alumnosApp.get(c.appId) || []).map(rollANombre); });
+  return clases.filter(c => c.k);
+}
+function presAplicarClases(R, clases){
   const det = R.det;
+  const E = k => det.est[k] = det.est[k] || { barrios:{}, mp:new Set(), mpCls:new Set(), maeI:new Set(), mpDe:new Map() };
   Object.values(det.est).forEach(x => { x.mp = new Set(); x.mpCls = new Set(); x.mpDe = new Map(); });
-  clases.forEach(w => {
-    const k = estacaCanon(w.estaca || w.unidad); if(!k) return;
-    const x = det.est[k] = det.est[k] || { barrios:{}, mp:new Set(), mpCls:new Set(), maeI:new Set(), mpDe:new Map() };
-    const c = 'roll|' + w.clave, set = new Set();
-    det.cls.set(c, [rollANombre(w.maestro), w.horario, w.curso].filter(Boolean).join(' · '));
-    (w.alumnos || []).forEach(a => { const nm = rollANombre(a.n); if(!nm) return; const per = wiseTokens(nm).slice().sort().join(' ') + '|' + k; det.nom.set(per, nm); x.mp.add(per); set.add(per); });
-    x.mpCls.add(c); x.mpDe.set(c, set);
+  clases.forEach(c => {
+    const x = E(c.k);
+    const mk = presMaeClave(c.maestro);
+    if(mk){ x.maeI.add(mk); if(!det.ins.has(mk)) det.ins.set(mk, c.maestro); }
+    if(!c.mp) return;
+    const set = new Set();
+    det.cls.set(c.id, [c.maestro, c.horario, c.curso].filter(Boolean).join(' · '));
+    c.alumnos.forEach(nm => { if(!nm) return; const per = wiseTokens(nm).slice().sort().join(' ') + '|' + c.k; if(!det.nom.has(per)) det.nom.set(per, nm); x.mp.add(per); set.add(per); });
+    x.mpCls.add(c.id); x.mpDe.set(c.id, set);
   });
-  Object.entries(det.est).forEach(([k, x]) => { const p = R.porEstaca[k] = R.porEstaca[k] || { barrios:[], mpEnr:0, mpCls:0, maeI:x.maeI.size }; p.mpEnr = x.mp.size; p.mpCls = x.mpCls.size; });
+  Object.entries(det.est).forEach(([k, x]) => { const p = R.porEstaca[k] = R.porEstaca[k] || { barrios:[], mpEnr:0, mpCls:0, maeI:0 }; p.mpEnr = x.mp.size; p.mpCls = x.mpCls.size; p.maeI = x.maeI.size; });
 }
 async function armarInformePresidentes(potFile, progFile, { guardarNombres=false }={}){
   await loadScript(SHEETJS_URL);
@@ -4020,10 +4050,10 @@ async function armarInformePresidentes(potFile, progFile, { guardarNombres=false
   const hoy = todayISO();
   const R = calcPresidentes(pot, prog, hoy);
   pot = prog = null; // las edades y fechas no se guardan: se sueltan apenas se cuenta
-  let mpRoll = null;
-  try{ mpRoll = await presMPClassRoll(); }catch(e){ console.warn('Preparación misional: Class Roll', e); }
-  if(mpRoll) presAplicarMP(R, mpRoll);
-  const meta = { fecha:hoy, pot:new Date(potFile.lastModified).toISOString(), prog:new Date(progFile.lastModified).toISOString(), term:R.term, mpFuente: mpRoll ? 'roll' : 'prog' };
+  let clasesI = null;
+  try{ clasesI = await presClasesInstituto(); }catch(e){ console.warn('Preparación misional: clases en línea y Class Roll', e); }
+  if(clasesI) presAplicarClases(R, clasesI);
+  const meta = { fecha:hoy, pot:new Date(potFile.lastModified).toISOString(), prog:new Date(progFile.lastModified).toISOString(), term:R.term, mpFuente: clasesI ? 'clases' : 'prog' };
   PRES_DET = guardarNombres ? { ...R.det, sello:meta.pot + '|' + meta.prog } : null;
   const ahora = new Date().toISOString();
   const sello = meta.pot + '|' + meta.prog;
@@ -4471,10 +4501,10 @@ async function renderInformePresidentes(opts = {}){
       <details class="card" style="margin-top:14px"><summary><b>Cómo se cuenta cada columna</b></summary><ul class="hint" style="margin:8px 0 0;padding-left:18px;line-height:1.6">
         <li><b>Potencial</b>: jóvenes de Potenciales en ese rango de edad (Seminario 14 a 17; Instituto 18 a 25 y 26 a 35), por su barrio.</li>
         <li><b>Enrolados en el año</b>: alumnos distintos de Programados en el año escolar (sin los retirados). Seminario cuenta a todos sus alumnos; Instituto, por edad.</li>
-        <li><b>Preparación misional</b>: clases "Missionary Preparation" del periodo actual de Instituto en el Class Roll de Wise y los alumnos de su lista, por estaca (si todavía no hay Class Roll de este periodo, se cuenta con Programados). Toca un número para ver los alumnos; arriba salen las clases y al tocar una se ven solo sus alumnos.</li>
+        <li><b>Preparación misional</b>: clases "Missionary Preparation" del periodo actual de Instituto, por estaca: las clases en línea (aunque todavía no tengan alumnos) y las del Class Roll de Wise. Enrolados: los alumnos de la lista del Class Roll (si la clase no tiene Class Roll, los de la clase en línea). Toca un número para ver los alumnos; arriba salen las clases y al tocar una se ven solo sus alumnos.</li>
         <li><b>Nuevos conversos</b>: en Potenciales, con fecha de confirmación en los últimos 12 meses (14 a 17 → Seminarios; 18 a 35 → Institutos). <b>Enrolados</b>: los que están en Programados en el periodo actual.</li>
         <li><b>Misioneros retornados</b>: en Potenciales, con fecha de regreso de la misión en los últimos 12 meses; enrolados igual que arriba.</li>
-        <li><b>Maestros llamados</b>: maestros distintos del periodo actual en Programados. Seminario: en el barrio donde tiene más alumnos. Instituto: por estaca.</li>
+        <li><b>Maestros llamados</b>: maestros distintos del periodo actual en Programados. Seminario: en el barrio donde tiene más alumnos. Instituto: por estaca, sumando los maestros de las clases en línea y del Class Roll de este periodo aunque todavía no tengan alumnos.</li>
         <li>Los alumnos de Programados se emparejan con Potenciales por nombre (en cualquier orden) dentro de la estaca.</li></ul></details>`;
   };
   // Archivo HTML: se abre en cualquier navegador, sin la app. Con nombres, cada número y barra abre su lista.
