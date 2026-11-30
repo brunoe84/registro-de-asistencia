@@ -196,6 +196,30 @@ button.ent-chip:hover{background:var(--blue-100)}
 .pend-act{display:flex;gap:8px;flex-wrap:wrap}
 .per-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;align-items:end}
 .late-box.anio-box{background:#EEF4FB;border-color:#C9D9EE}
+.pg-f{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.pg-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}
+@media(max-width:820px){.pg-f{grid-template-columns:1fr 1fr}}
+.pg-sel select{min-width:190px}
+.pg-rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pg-rank li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.pg-rank li:nth-child(-n+3){background:var(--gold-50);border-color:rgba(227,163,58,.45)}
+.pg-med{font-size:22px;width:30px;text-align:center;flex-shrink:0}
+.pg-n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font:800 12px 'Manrope'}
+.pg-rank .ii{flex:1;min-width:0}.pg-rank .ii b{display:block}.pg-rank .ii small{color:var(--muted);font-size:12.5px}
+.pg-up{font:800 18px 'Manrope';color:var(--green);white-space:nowrap}
+.pg-t{border-collapse:collapse;width:100%;font-size:13.5px}
+.pg-t th{background:#1B4A63;color:#fff;font-weight:700;padding:8px 10px;text-align:center;white-space:nowrap}
+.pg-t th small{display:block;font-weight:500;opacity:.8;font-size:11px}
+.pg-t td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:center;white-space:nowrap}
+.pg-t td small{display:block;font-size:11.5px;font-weight:700}
+.pg-t .l{text-align:left;position:sticky;left:0;background:var(--card,#fff);z-index:1}
+.pg-t th.l{background:#1B4A63}
+.pg-t td.l small{font-weight:500;color:var(--muted)}
+.pg-t tbody tr{cursor:pointer}.pg-t tbody tr:hover td{background:var(--soft)}
+.pg-t .up{color:var(--green)}.pg-t .down{color:var(--red)}
+.pg-t td.tot{font:800 14px 'Manrope'}
+.pg-desde{display:block;color:var(--muted);font-size:12px;font-weight:500}
+.per-anio{margin:14px 0 2px;font:800 12px 'Manrope';letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px}
 .per-cerr{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .badge.b-cerr{background:#EEF0F4;color:#4B5563;border:1px solid #D5DAE3;font-weight:700}
 .item.cerrada{opacity:.55;filter:grayscale(.6)}
@@ -1634,22 +1658,27 @@ function blockedReason(ds){
   return h ? 'Feriado: ' + h : '';
 }
 function periodsOf(prog){ return ((SETTINGS.periods||{})[prog] || []).map((p, i) => Object.assign({ key: prog+i }, p)).filter(p => p.s && p.e); }
+// Año de un periodo en la pantalla de periodos: el de su inicio; sin fechas, los agregados son del año siguiente.
+const perAnio = (pg, p, i, Y) => p.s ? p.s.slice(0, 4) : String(i >= PERIOD_DEFS[pg].length ? Y + 1 : Y);
+const ORDINAL_PER = ['1er', '2do', '3er', '4to', '5to', '6to'];
 /* Periodos cerrados por el administrador (p.c = fecha del cierre): sus fechas quedan solo para consultar. */
 const periodoCerradoDe = (prog, ds) => periodsOf(prog).find(p => p.c && ds >= p.s && ds <= p.e) || null;
 // La clase quedó en el periodo anterior: todos los periodos que toca ya están cerrados (devuelve el último).
 function periodoCerradoDeClase(prog, inicio, fin){
   if(!inicio) return null;
   const ps = periodsOf(prog);
-  // Sin fecha de fin, la clase puede seguir todo el año: cuenta hasta el último periodo.
-  const hasta = fin || (ps.length ? ps[ps.length - 1].e : inicio);
+  // Sin fecha de fin, la clase puede seguir todo su año: cuenta hasta el último periodo de ese año.
+  const delAnio = ps.filter(p => p.s.slice(0, 4) === inicio.slice(0, 4)).map(p => p.e).sort();
+  const hasta = fin || delAnio.pop() || inicio;
   const toca = ps.filter(p => p.s <= hasta && p.e >= inicio);
   return toca.length && toca.every(p => p.c) ? toca[toca.length - 1] : null;
 }
 const cerradaTag = p => `<span class="badge b-cerr" title="El administrador cerró este periodo: la clase queda solo para consultar">🔒 ${esc(p.n)} cerrado</span>`;
 let AVISO_CERR = 0;
 function currentPeriod(prog){
-  const t = todayISO(), list = periodsOf(prog);
-  return list.find(p => p.s <= t && t <= p.e) || list.find(p => p.s > t) || list[list.length-1] || null;
+  const t = todayISO(), y = t.slice(0, 4), list = periodsOf(prog).slice().sort((a, b) => a.s.localeCompare(b.s));
+  return list.find(p => p.s <= t && t <= p.e) || list.find(p => p.s > t && p.s.slice(0, 4) === y)
+    || list.filter(p => p.e < t).pop() || list.find(p => p.s > t) || null;
 }
 function periodLabel(p){ return `${p.n} · ${fmtDMY(p.s)} al ${fmtDMY(p.e)}`; }
 /* Rango de la clase: si está ligada a un periodo, usa las fechas vigentes que configuró el administrador. */
@@ -2230,7 +2259,7 @@ async function renderLimpiarAnio(){
   const paint = () => {
     body.innerHTML = `<section class="card"><h2>${ICON.cal} El año ${anio} terminó</h2>
         <p class="hint" style="margin-top:0">Para empezar ${anio + 1} desde el 1er Periodo con los datos limpios: primero descarga el Excel con todo el año y guárdalo; luego borra los datos de ${anio} del servidor.</p>
-        <ul class="steps"><li><b>${R.clases}</b> clase${R.clases === 1 ? "" : "s"} de ${anio} (con sus alumnos, su asistencia, sus maestros y colaboradores).</li><li><b>${R.wise}</b> clase${R.wise === 1 ? "" : "s"} del Class Roll de Wise de ${anio}.</li><li>Las fechas de los periodos quedan en blanco para escribir las de ${anio + 1}.</li></ul>
+        <ul class="steps"><li><b>${R.clases}</b> clase${R.clases === 1 ? "" : "s"} de ${anio} (con sus alumnos, su asistencia, sus maestros y colaboradores).</li><li><b>${R.wise}</b> clase${R.wise === 1 ? "" : "s"} del Class Roll de Wise de ${anio}.</li><li>Los periodos de ${anio} se quitan; los que ya creaste para ${anio + 1} se conservan (si no hay, quedan en blanco para escribirlos).</li></ul>
         <p class="hint">No se borran la base de personas, los eventos, los administradores ni el informe para presidentes.</p></section>
       <section class="card"><h2>1. Descarga el Excel del año</h2>
         <p class="hint" style="margin-top:0">Hojas: Clases, Asistencia (app) y Class Roll (Wise).</p>
@@ -3699,6 +3728,7 @@ async function renderWiseRoll(){
    Cada informe es una entrada de INFORMES con su pantalla #/informes/<id>. */
 const INFORMES = [
   { id:'jas', t:'Asistencia de Centros JAS', s:'Institutos · jóvenes que asistieron, por estaca y por semana del periodo', ico:'users' },
+  { id:'progreso', t:'Progreso de maestro', s:'Class Roll de Wise · alumnos enrolados y asistiendo por semana o mes, y tabla de mérito de los maestros que más crecen', ico:'users' },
   { id:'presidentes', t:'Presidentes de estaca', s:'Seminarios e Institutos por barrio · potencial, enrolados, preparación misional, nuevos conversos, misioneros retornados y maestros', ico:'grid' },
   { id:'regional', t:'Resumen regional', s:'Todos los programas lado a lado · inscripción, Audit (% de retraso) y Centros JAS, con detalle por estaca', ico:'eye', general:true }
 ];
@@ -3721,6 +3751,136 @@ function renderInformes(){
       .catch(e => { sel.disabled = false; console.error(e); toast(errMsg(e), 'error'); });
   };
 }
+/* ---------- Progreso de maestro ----------
+   Con el Class Roll de Wise, que se lee cada día y conserva las fechas anteriores: por semana o por mes del
+   periodo actual, cuántos alumnos tiene cada maestro (enrolados) y cuántos asistieron. Así se ve quién está
+   invitando e inscribiendo, además de enseñar.
+   - Enrolado desde: la primera fecha en que el alumno tiene una marca en el Class Roll. Si todavía no tiene
+     ninguna, cuenta desde la última semana (o mes).
+   - Asistiendo: alumnos con al menos un "presente" en esa semana (o mes).
+   - Un maestro con varias clases suma a sus alumnos sin repetirlos. */
+const PG = { prog:'I', k:'', vista:'sem', medida:'enr', modo:'num', b:'' };
+function progresoDatos(ws){
+  const per = currentPeriod(PG.prog);
+  if(!per) return { err:`Escribe las fechas de los periodos de ${PG.prog === 'S' ? 'Seminario' : 'Instituto'} en Base de personas y periodos.` };
+  const hoy = todayISO(), hasta = per.e < hoy ? per.e : hoy;
+  if(per.s > hoy) return { err:`El ${per.n} de ${PG.prog === 'S' ? 'Seminario' : 'Instituto'} empieza el ${fmtDMY(per.s)}.` };
+  // Clases del Class Roll de este periodo: con fechas dentro del periodo, o del mismo "Término" que esas.
+  let filas = (ws || []).filter(w => w.programa === PG.prog && !w.ignorada && (!PG.k || estacaCanon(w.estaca || w.unidad) === PG.k));
+  const conFecha = filas.filter(w => (w.fechas || []).some(f => f >= per.s && f <= per.e));
+  const terms = new Set(conFecha.map(w => w.periodo).filter(Boolean));
+  filas = filas.filter(w => conFecha.includes(w) || (w.periodo && terms.has(w.periodo)));
+  // Semanas (lunes a domingo) o meses del periodo, hasta hoy.
+  let cub;
+  if(PG.vista === 'sem') cub = semanasDelRango(per.s, hasta).map((w, i) => ({ s:w.desde, e:w.hasta, t:`Sem ${i + 1}`, sub:`${fmtShort(w.desde)}–${fmtShort(w.hasta)}` }));
+  else {
+    cub = [];
+    for(let d = parseISO(per.s.slice(0, 7) + '-01'); iso(d) <= hasta; d.setMonth(d.getMonth() + 1)){
+      const ini = iso(d), finM = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+      cub.push({ s: ini < per.s ? per.s : ini, e: finM > hasta ? hasta : finM, t: MES_L[d.getMonth()].replace(/^./, c => c.toUpperCase()), sub: String(d.getFullYear()) });
+    }
+  }
+  const last = cub.length - 1;
+  const M = new Map();
+  filas.forEach(w => {
+    const k = estacaCanon(w.estaca || w.unidad) || w.estaca || '';
+    const key = k + '|' + presMaeClave(w.maestro);
+    const m = M.get(key) || { key, n:rollANombre(w.maestro), k, clases:[], al:new Map() };
+    m.clases.push(w);
+    (w.alumnos || []).forEach(a => {
+      const nm = rollANombre(a.n); if(!nm) return;
+      const id = wiseTokens(nm).slice().sort().join(' ');
+      const x = m.al.get(id) || { n:nm, desde:'', pres:new Set() };
+      Object.entries(a.m || {}).forEach(([f, v]) => { if(!v) return; if(!x.desde || f < x.desde) x.desde = f; if(ATT_OK(v)) x.pres.add(f); });
+      m.al.set(id, x);
+    });
+    M.set(key, m);
+  });
+  const maestros = [...M.values()].map(m => {
+    const al = [...m.al.values()];
+    const enr = cub.map((c, i) => al.filter(x => x.desde ? x.desde <= c.e : i === last).length);
+    const asi = cub.map(c => al.filter(x => [...x.pres].some(f => f >= c.s && f <= c.e)).length);
+    return Object.assign(m, { enr, asi });
+  });
+  return { per, cub, maestros };
+}
+// Crecimiento entre dos cubetas: número y porcentaje (sin porcentaje si antes había 0).
+const pgCrec = (a, b) => ({ d: b - a, p: a > 0 ? Math.round((b - a) / a * 100) : null });
+const pgFmt = (c, modo) => modo === 'pct' ? (c.p == null ? (c.d > 0 ? 'nuevo' : '—') : (c.p > 0 ? '+' : '') + c.p + ' %') : (c.d > 0 ? '+' : '') + c.d;
+async function renderInformeProgreso(){
+  CUR = { type:'informe-prog', code:null };
+  app.innerHTML = topbar({ back:'#/informes', title:'Progreso de maestro', sub:'Informes · Class Roll de Wise' }) + `<main class="wrap wide"><div id="pgBody">${loadingHTML('Leyendo el Class Roll…')}</div></main>`;
+  bindTop();
+  const body = $('#pgBody');
+  let ws;
+  try{ ws = (await SB.rpc('wise_clases_admin')) || []; }
+  catch(e){ console.error(e); body.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; return; }
+  const sel = (id, val, ops) => `<select class="inp" id="${id}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const paint = () => {
+    const D = progresoDatos(ws);
+    const filtros = `<section class="card"><div class="inf-top"><div><h2 style="margin:0">Progreso de maestro</h2>
+        <p class="meta" style="margin:2px 0 0">${D.per ? `${esc(D.per.n)} · ${fmtDMY(D.per.s)} al ${fmtDMY(D.per.e)} · Class Roll de Wise` : 'Class Roll de Wise'}</p></div></div>
+      <div class="pg-f">
+        <label>Programa${sel('pgProg', PG.prog, [['I', 'Instituto'], ['S', 'Seminario']])}</label>
+        <label>Estaca${sel('pgEst', PG.k, [['', 'Todas'], ...PROG_STAKES.map(k => [k, stakeShort(k)])])}</label>
+        <label>Ver por${sel('pgVista', PG.vista, [['sem', 'Semana'], ['mes', 'Mes']])}</label>
+        <label>Medir${sel('pgMed', PG.medida, [['enr', 'Alumnos enrolados'], ['asi', 'Alumnos asistiendo']])}</label>
+        <label>Crecimiento en${sel('pgModo', PG.modo, [['num', 'Número de alumnos'], ['pct', 'Porcentaje']])}</label>
+      </div></section>`;
+    if(D.err){ body.innerHTML = filtros + `<div class="empty">${esc(D.err)}</div>`; bindF(); return; }
+    const { cub, maestros } = D, last = cub.length - 1, val = m => PG.medida === 'asi' ? m.asi : m.enr;
+    const que = PG.medida === 'asi' ? 'asistiendo' : 'enrolados', unidad = PG.vista === 'sem' ? 'semana' : 'mes';
+    // Tabla de mérito: crecimiento de una semana/mes respecto a la anterior, o de todo el periodo.
+    if(PG.b === '' || (PG.b !== 'todo' && (+PG.b < 1 || +PG.b > last))) PG.b = last >= 1 ? String(last) : 'todo';
+    const iB = PG.b === 'todo' ? last : +PG.b, iA = PG.b === 'todo' ? 0 : iB - 1;
+    const rank = maestros.map(m => ({ m, a: val(m)[iA] || 0, b: val(m)[iB] || 0 })).map(x => Object.assign(x, pgCrec(x.a, x.b)))
+      .filter(x => x.d > 0 && (PG.modo === 'num' || x.p != null))
+      .sort((x, y) => PG.modo === 'pct' ? (y.p - x.p) || (y.d - x.d) : (y.d - x.d) || ((y.p ?? 1e9) - (x.p ?? 1e9)) || (y.b - x.b)).slice(0, 10);
+    const opcB = [...cub.map((c, i) => i ? [String(i), `${c.t} · ${c.sub}`] : null).filter(Boolean).reverse(), ['todo', 'Todo el periodo']];
+    const medalla = i => ['🥇', '🥈', '🥉'][i] || `<span class="pg-n">${i + 1}</span>`;
+    const merito = `<section class="card"><div class="inf-top"><h2 style="margin:0">🏆 Tabla de mérito · Top 10</h2>
+        <label class="pg-sel">${sel('pgB', PG.b, opcB)}</label></div>
+      <p class="hint" style="margin:4px 0 10px">Los maestros cuyos alumnos ${que} más crecieron ${PG.b === 'todo' ? 'desde el inicio del periodo' : `respecto a ${PG.vista === 'sem' ? 'la semana' : 'el mes'} anterior`}${PG.modo === 'pct' ? ', en porcentaje (sin los que empezaron en 0)' : ''}.</p>
+      ${rank.length ? `<ol class="pg-rank">${rank.map((x, i) => `<li><span class="pg-med">${medalla(i)}</span><span class="ii"><b>${esc(prettyName(x.m.n))}</b><small>${esc(stakeShort(x.m.k))} · ${x.m.clases.length} clase${x.m.clases.length === 1 ? '' : 's'} · de ${x.a} a ${x.b} ${que}</small></span><span class="pg-up">${pgFmt(x, PG.modo)}</span></li>`).join('')}</ol>`
+        : `<div class="empty">Ningún maestro creció en ${PG.b === 'todo' ? 'el periodo' : `esta ${unidad}`}.</div>`}</section>`;
+    // Progreso por maestro: valor de cada semana/mes y su cambio.
+    const orden = maestros.slice().sort((x, y) => ((val(y)[last] || 0) - (val(y)[0] || 0)) - ((val(x)[last] || 0) - (val(x)[0] || 0)) || (val(y)[last] || 0) - (val(x)[last] || 0) || x.n.localeCompare(y.n, 'es'));
+    const celda = (v, i) => { if(!i) return `<td><b>${v[0] || 0}</b></td>`; const c = pgCrec(v[i - 1] || 0, v[i] || 0); return `<td><b>${v[i] || 0}</b>${c.d ? `<small class="${c.d > 0 ? 'up' : 'down'}">${pgFmt(c, PG.modo)}</small>` : ''}</td>`; };
+    const tabla = `<section class="card"><div class="inf-top"><h2 style="margin:0">Alumnos ${que} por ${unidad}</h2><span class="hint">${maestros.length} maestro${maestros.length === 1 ? '' : 's'} · toca uno para ver sus alumnos</span></div>
+      ${maestros.length ? `<div class="inf-scroll"><table class="pg-t"><thead><tr><th class="l">Maestro</th>${cub.map(c => `<th>${esc(c.t)}<small>${esc(c.sub)}</small></th>`).join('')}<th>Crecimiento</th></tr></thead>
+        <tbody>${orden.map(m => { const v = val(m), c = pgCrec(v[0] || 0, v[last] || 0); return `<tr data-m="${esc(m.key)}"><td class="l"><b>${esc(prettyName(m.n))}</b><small>${esc(stakeShort(m.k))} · ${m.clases.length} clase${m.clases.length === 1 ? '' : 's'}</small></td>${cub.map((_, i) => celda(v, i)).join('')}<td class="tot ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : ''}">${pgFmt(c, PG.modo)}</td></tr>`; }).join('')}</tbody></table></div>`
+        : '<div class="empty">No hay clases del Class Roll en este periodo. Se leen de la carpeta DEL DÍA en Class Roll de Wise.</div>'}</section>
+      <details class="card" style="margin-top:14px"><summary><b>Cómo se cuenta</b></summary><ul class="hint" style="margin:8px 0 0;padding-left:18px;line-height:1.6">
+        <li><b>Enrolados</b>: alumnos de las clases del maestro en el Class Roll de Wise. Cada alumno cuenta desde la primera fecha en que tiene una marca (asistió o falta); si todavía no tiene ninguna, desde la última ${unidad}.</li>
+        <li><b>Asistiendo</b>: alumnos con al menos un presente en esa ${unidad}.</li>
+        <li><b>Crecimiento</b>: diferencia con ${PG.vista === 'sem' ? 'la semana anterior' : 'el mes anterior'}; en la última columna, desde el inicio del periodo. En porcentaje, “nuevo” es una clase que empezó en 0.</li>
+        <li>Un maestro con varias clases suma a sus alumnos sin repetirlos. Los alumnos que Wise ya no lista en la clase (por ejemplo, los retirados) no se cuentan.</li>
+        <li>El Class Roll trae alrededor de un mes de fechas; la app conserva las anteriores cada vez que lo lee, así que el progreso se completa a medida que se lee cada día.</li></ul></details>`;
+    body.innerHTML = filtros + merito + tabla;
+    bindF();
+    $$('#pgBody tr[data-m]').forEach(tr => tr.onclick = () => { const m = maestros.find(x => x.key === tr.dataset.m); if(m) pgAlumnos(m, D); });
+    const sb = $('#pgB'); if(sb) sb.onchange = () => { PG.b = sb.value; paint(); };
+  };
+  const bindF = () => {
+    $('#pgProg').onchange = e => { PG.prog = e.target.value; PG.b = ''; paint(); };
+    $('#pgEst').onchange = e => { PG.k = e.target.value; paint(); };
+    $('#pgVista').onchange = e => { PG.vista = e.target.value; PG.b = ''; paint(); };
+    $('#pgMed').onchange = e => { PG.medida = e.target.value; paint(); };
+    $('#pgModo').onchange = e => { PG.modo = e.target.value; paint(); };
+  };
+  paint();
+}
+// Alumnos de un maestro: desde cuándo están y cuántas veces asistieron en el periodo.
+function pgAlumnos(m, D){
+  const al = [...m.al.values()].sort((a, b) => (b.desde || '9999').localeCompare(a.desde || '9999') || a.n.localeCompare(b.n, 'es'));
+  const enPer = x => [...x.pres].filter(f => f >= D.per.s && f <= D.per.e).length;
+  sheet(`${sheetHead(esc(prettyName(m.n)), esc([stakeShort(m.k), m.clases.map(c => [c.horario, c.curso].filter(Boolean).join(' · ')).join(' / ')].filter(Boolean).join(' · ')))}
+    <div class="pn-sum"><span class="pn-tot"><b>${al.length}</b> alumnos</span></div>
+    <ol class="pn-list">${al.map(x => `<li><span class="pn-av">${esc(initials(x.n))}</span><span class="pn-n">${esc(prettyName(x.n))}<small class="pg-desde">${x.desde ? 'desde el ' + fmtDMY(x.desde) : 'sin marcas todavía'} · ${enPer(x)} asistencia${enPer(x) === 1 ? '' : 's'}</small></span></li>`).join('') || '<li class="pn-vacio">Sin alumnos en el Class Roll.</li>'}</ol>
+    <p class="hint" style="margin:10px 0 0">Los más recientes primero: así se ve a quién invitó e inscribió en las últimas semanas.</p>
+    <div class="sh-foot"><button class="btn primary" data-close>Cerrar</button></div>`, { wide:true });
+}
+
 /* ---------- Resumen regional (solo el administrador general) ----------
    Cada programa (entorno) lado a lado, calculado con las mismas funciones de sus propios informes:
    inscripción (informe para presidentes), Audit (clases con retraso) y Centros JAS (jóvenes por semana).
@@ -5287,7 +5447,7 @@ function route(){
   if(parts[0] === 'supervisor') return renderSupervisor();
   if(parts[0] === 'administradores'){ if(SB.admin && SB.entorno && SB.entorno.general) return renderAdministradores(); go('#/'); return; }
   if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio'].includes(parts[0])){
-    if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : renderInformes();
+    if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : renderInformes();
     if(!SB.admin){ go('#/'); return; }
     if(parts[0] === 'wiseroll') return renderWiseRoll();
     if(parts[0] === 'retrasos') return renderRetrasos();
@@ -9294,10 +9454,12 @@ function renderAdmin(){
     </section>
     <section class="card" id="perCard"><h2>${ICON.cal} Periodos y feriados</h2>
       <p class="hint" style="margin-top:0">Al crear una clase se usa automáticamente el periodo vigente: los maestros verán todos los días de clase desde el inicio para marcar los pendientes. Domingos y feriados quedan bloqueados.</p>
+      <p class="hint">Puedes ir creando los periodos del año siguiente con <b>Agregar periodo</b>: la app los empieza a usar recién en su fecha, y al limpiar el año que terminó se conservan.</p>
       <p class="hint">Al terminar un periodo, toca <b>Cerrar periodo</b>: sus clases siguen visibles para los maestros y para ti, opacas y solo para consultar, y ya no se puede marcar asistencia en sus fechas. Si una clase sigue en el periodo siguiente, sus fechas nuevas se marcan normalmente. <b>Reabrir</b> permite corregir algo.</p>
-      ${['S','I'].map(pg => `<div style="margin-bottom:14px"><b style="color:var(--navy)">${pg === 'S' ? 'Seminario (2 periodos)' : 'Instituto (3 periodos)'}</b>
-        ${(SETTINGS.periods[pg] || []).map((p, i) => `<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label>
-          ${p.s && p.e ? `<div class="per-cerr">${p.c ? `<span class="badge b-cerr">🔒 Cerrado el ${esc(fmtDMY(String(p.c).slice(0, 10)))}</span><button class="btn sm ghost" data-reabrir="${pg}${i}">Reabrir</button>` : `<button class="btn sm" data-cerrar="${pg}${i}">${ICON.lock} Cerrar periodo</button>`}</div>` : ''}</div>`).join('')}</div>`).join('')}
+      ${['S','I'].map(pg => { const Y = new Date().getFullYear(); let antes = ''; return `<div style="margin-bottom:14px"><b style="color:var(--navy)">${pg === 'S' ? 'Seminario' : 'Instituto'}</b>
+        ${(SETTINGS.periods[pg] || []).map((p, i) => { const anio = perAnio(pg, p, i, Y), cab = anio !== antes ? `<div class="per-anio">${anio}</div>` : ''; antes = anio; return `${cab}<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label>
+          ${p.s && p.e && (p.c || p.s <= todayISO()) ? `<div class="per-cerr">${p.c ? `<span class="badge b-cerr">🔒 Cerrado el ${esc(fmtDMY(String(p.c).slice(0, 10)))}</span><button class="btn sm ghost" data-reabrir="${pg}${i}">Reabrir</button>` : `<button class="btn sm" data-cerrar="${pg}${i}">${ICON.lock} Cerrar periodo</button>`}</div>` : ''}${i >= PERIOD_DEFS[pg].length && !(p.s && p.s <= todayISO()) ? `<div class="per-cerr"><button class="btn sm ghost danger" data-quitar="${pg}${i}">${ICON.trash} Quitar</button></div>` : ''}</div>`; }).join('')}
+        <button class="btn sm" data-agregar="${pg}" style="margin-top:10px">${ICON.plus} Agregar periodo de ${Y + 1}</button></div>`; }).join('')}
       <b style="color:var(--navy)">Feriados ${new Date().getFullYear()} (Perú)</b>
       <div class="hol-list" id="holList"></div>
       <div class="per-row" style="grid-template-columns:150px 1fr auto"><input class="inp" type="date" id="hD"><input class="inp" id="hN" placeholder="Día no laborable o feriado local (ej. Semana de exámenes)"><button class="btn sm" id="hAdd">${ICON.plus} Agregar</button></div>
@@ -9367,6 +9529,20 @@ function renderAdmin(){
     draft.holidays = (draft.holidays||[]).filter(h => h.d !== d).concat([{ d, n: n || 'Día no laborable' }]).sort((a,b) => a.d.localeCompare(b.d));
     $('#hD').value = ''; $('#hN').value = ''; paintHol();
   };
+  // Periodos del año siguiente: se agregan al final (con lo que esté escrito) y se escriben sus fechas.
+  $$('[data-agregar]').forEach(b => b.onclick = () => {
+    const pg = b.dataset.agregar, Y = new Date().getFullYear();
+    const n = (draft.periods[pg] || []).filter((p, i) => perAnio(pg, p, i, Y) === String(Y + 1)).length;
+    (draft.periods[pg] = draft.periods[pg] || []).push({ n:`${ORDINAL_PER[n] || (n + 1) + '.º'} Periodo`, s:'', e:'' });
+    $('#perSave').click();
+    setTimeout(() => { const rows = $$(`#perCard .per-row[data-pg="${pg}"]`), r = rows[rows.length - 1]; if(r){ r.scrollIntoView({ block:'center', behavior:'smooth' }); $('.per-s', r).focus(); } }, 400);
+  });
+  $$('[data-quitar]').forEach(b => b.onclick = async () => {
+    const pg = b.dataset.quitar[0], i = +b.dataset.quitar.slice(1), p = draft.periods[pg][i];
+    if(!(await confirmBox(`Se quitará <b>${esc(p.n)}</b>${p.s ? ` (${fmtDMY(p.s)} al ${fmtDMY(p.e)})` : ''} de ${pg === 'S' ? 'Seminario' : 'Instituto'}.`, { title:'¿Quitar el periodo?', ok:'Quitar', danger:true }))) return;
+    p._quitar = true;
+    $('#perSave').click();
+  });
   // Cerrar o reabrir un periodo: se guarda al instante (con lo que esté escrito en Periodos y feriados).
   $$('[data-cerrar],[data-reabrir]').forEach(b => b.onclick = async () => {
     const cerrar = !!b.dataset.cerrar, key = b.dataset.cerrar || b.dataset.reabrir, pg = key[0], i = +key.slice(1);
@@ -9389,6 +9565,7 @@ function renderAdmin(){
       if((p.s && !p.e) || (!p.s && p.e) || (p.s && p.e && p.e < p.s)) bad = p.n;
     });
     if(bad){ toast(`Revisa las fechas de “${bad}”: necesita inicio y fin, y el fin debe ser posterior.`, 'error', {ms:4500}); return; }
+    ['S', 'I'].forEach(pg => { draft.periods[pg] = (draft.periods[pg] || []).filter(p => !p._quitar); });
     saveSettingsLocal(draft);
     // En línea: los periodos y feriados son del entorno (los ven sus maestros y sus informes).
     if(SB.on() && SB.admin && SB.entorno){
