@@ -1040,6 +1040,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ident-op .io-go{margin-left:auto;opacity:.7;display:flex}
 .rol-chg{background:none;border:0;color:#C7D2E4;text-decoration:underline;font:inherit;font-size:12.5px;padding:0;margin-top:10px;cursor:pointer;position:relative;z-index:1}
 .blink2{animation:blink2 .7s ease-in-out 2}
+.blink3{animation:blink2 .75s ease-in-out 3;position:relative;z-index:1}
 @keyframes blink2{50%{box-shadow:0 0 0 4px var(--gold),0 0 26px rgba(227,163,58,.6);background-color:var(--gold-50)}}
 #colabZona{border-radius:20px}
 .guia-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -1303,7 +1304,8 @@ function normPhone(p){
 }
 // api.whatsapp.com conserva los emojis; wa.me los convierte en "�" al redirigir a WhatsApp Desktop.
 function waOpen(text, phone){ const p = normPhone(phone); window.open('https://api.whatsapp.com/send?' + (p ? 'phone=' + p + '&' : '') + 'text=' + encodeURIComponent(text), '_blank'); }
-function appLink(param, code){ return location.origin + location.pathname + '?' + param + '=' + code; }
+// Enlace corto: sin "index.html" (en la web la raíz ya abre la app).
+function appLink(param, code){ const ruta = /^https?:$/.test(location.protocol) ? location.pathname.replace(/index\.html$/, '') : location.pathname; return location.origin + ruta + '?' + param + '=' + code; }
 
 /* ============================================================
    IDENTIDAD DEL DISPOSITIVO
@@ -2027,6 +2029,8 @@ async function syncRemoteClass(code, {silent=false}={}){
    por el tiempo que eligió el maestro y se abre la clase con su código fijo. */
 async function openRemoteClass(code, unirse){
   await SB.readyP;
+  // Clase que este dispositivo todavía no tenía: al volver al inicio se resalta para que sepa dónde está.
+  const nueva = !SB.admin && !CLASSES[code] && !(SB.mis||[]).some(x => x.codigo === code);
   try{
     await SB.ensureSession();
     const cls = CLASSES[code] || Object.assign(newClassObj(code, {}), { dirty:{} });
@@ -2043,11 +2047,12 @@ async function openRemoteClass(code, unirse){
       if(avisos[r.estado]){ toast(avisos[r.estado], 'error', { ms:6000 }); go('#/'); return; }
       if(r.estado === 'acceso') toast(`✓ Entraste como colaborador${r.vence_en ? ' hasta el '+fmtDate(fechaLocal(r.vence_en)) : ''}`, 'ok', { ms:5000 });
       await SB.refresh().catch(() => {});
-      if(r.codigo && r.codigo !== code) return openRemoteClass(r.codigo);
+      if(r.codigo && r.codigo !== code){ if(!SB.admin) marcarNuevoEnInicio('clase', r.codigo); return openRemoteClass(r.codigo); }
       ok = await pullRemoteClass(cls);
     }
     if(!ok){ toast('No tienes acceso a esa clase.', 'error'); go('#/'); return; }
     CLASSES[code] = cls; saveClasses();
+    if(nueva) marcarNuevoEnInicio('clase', code);
     if(location.hash === '#/clase/'+code) renderClass(code); else go('#/clase/'+code);
   }catch(e){ console.error(e); toast(errMsg(e), 'error'); }
 }
@@ -2241,12 +2246,27 @@ function resaltar(el){
   setTimeout(() => el.classList.remove('blink2'), 2100);
 }
 function irAColaborar(){ setTimeout(() => resaltar('#colabZona'), 120); }
-/* Al adoptar una clase (o entrar a ella por primera vez desde este dispositivo) se vuelve al
-   inicio, se desliza hasta la clase y parpadea para indicar que ahí debe entrar. */
-let RESALTAR_CLASE = null, HOME_FRESCO = false;
-function resaltarClaseEnInicio(codigo){
-  RESALTAR_CLASE = codigo; HOME_FRESCO = true;
-  if(location.hash === '' || location.hash === '#/' || location.hash === '#') renderHome(true); else location.hash = '#/';
+/* Clases y eventos recién agregados (por enlace, código o al adoptar) se abren directo. La primera
+   vez que se vuelve al inicio, la vista se desliza hasta ellos y parpadean: "aquí la encontrarás". */
+const nuevosEnInicio = () => LS.get('ca_nuevos_inicio', []);
+function marcarNuevoEnInicio(tipo, code){
+  if(!code) return;
+  const k = tipo + '/' + code;
+  LS.set('ca_nuevos_inicio', nuevosEnInicio().filter(x => x !== k).concat(k).slice(-10));
+}
+function resaltarNuevosEnInicio(){
+  const l = nuevosEnInicio(); if(!l.length) return;
+  const vistos = l.filter(k => $(`.item[data-go="#/${k}"]`));
+  if(!vistos.length) return;
+  LS.set('ca_nuevos_inicio', l.filter(k => !vistos.includes(k)));
+  const els = vistos.map(k => $(`.item[data-go="#/${k}"]`));
+  setTimeout(() => {
+    els[0].scrollIntoView({ behavior:'smooth', block:'center' });
+    setTimeout(() => els.forEach(el => { el.classList.remove('blink3'); void el.offsetWidth; el.classList.add('blink3'); }), 450);
+    setTimeout(() => els.forEach(el => el.classList.remove('blink3')), 2700);
+  }, 200);
+  const clase = vistos.some(k => k.startsWith('clase/'));
+  toast(vistos.length > 1 ? 'Aquí están tus clases y eventos nuevos: los encontrarás siempre en tu inicio' : clase ? 'Aquí está tu clase: la encontrarás siempre en tu inicio' : 'Aquí está tu evento: lo encontrarás siempre en tu inicio', 'ok', { ms:5000 });
 }
 
 /* ---------- Supervisor: pide acceso a varias clases ---------- */
@@ -2391,11 +2411,6 @@ function bindHomeOnline(){
   $$('[data-rol]').forEach(b => b.onclick = () => elegirRol(b.dataset.rol));
   const rc = $('#rolChg'); if(rc) rc.onclick = elegirOtroRol;
   const tc = $('#toColab'); if(tc) tc.onclick = () => resaltar('#colabZona');
-  if(RESALTAR_CLASE){
-    const code = RESALTAR_CLASE; RESALTAR_CLASE = null;
-    const it = $(`.item[data-go="#/clase/${code}"]`);
-    if(it){ setTimeout(() => resaltar(it), 150); toast('Aquí está tu clase: tócala para entrar', 'ok', { ms:4500 }); }
-  }
   const b = $('#enterBtn');
   if(b) b.onclick = () => (SB.mis||[]).length === 1 ? go('#/clase/'+SB.mis[0].codigo) : go('#/entrar');
   const lo = $('#adminLink');
@@ -2802,8 +2817,8 @@ async function adoptarClase(c, nombre){
 async function abrirMiClase(id){
   await SB.refresh();
   const mia = (SB.mis||[]).find(x => x.id === id);
-  // Se vuelve al inicio, se desliza hasta la clase y parpadea: ahí debe entrar.
-  if(mia) resaltarClaseEnInicio(mia.codigo); else go('#/');
+  // Entra directo a la clase; al volver al inicio por primera vez, la vista se desliza hasta ella y parpadea.
+  if(mia){ marcarNuevoEnInicio('clase', mia.codigo); go('#/clase/'+mia.codigo); } else go('#/');
 }
 function openSolicitud(c){
   const parts = String(myName()).trim().split(/\s+/);
@@ -5070,7 +5085,6 @@ const tabBtn = (id, label, icon, extra='', cur) => `<button data-tab="${id}" cla
    ============================================================ */
 function renderHome(fresco){
   CUR = { type:'home', code:null };
-  if(HOME_FRESCO){ fresco = true; HOME_FRESCO = false; }
   // Contadores del administrador al día (inscritos por pasar a Wise, alertas, solicitudes).
   if(SB.admin && fresco !== true) SB.loadCounts().catch(() => {});
   // Primera vez: solo se pregunta quién es (sin las demás opciones).
@@ -5137,7 +5151,9 @@ function renderHome(fresco){
   $('#expAll').onclick = () => downloadBackup({ kind:'ca-backup', type:'all', ver:1, exportedAt:new Date().toISOString(), events:EVENTS, classes:Object.fromEntries(Object.entries(CLASSES).map(([k, v]) => [k, cleanForBackup(v)])) }, 'Backup Check-in completo');
   bindAdminTriggers();
   if(SB.on()) bindHomeOnline();
-  if(SB.on() && SB.user && fresco !== true) SB.refresh().then(() => { if(CUR.type === 'home') renderHome(true); }).catch(() => {});
+  if(SB.on() && SB.user && fresco !== true) SB.refresh().then(() => { if(CUR.type === 'home') renderHome(true); }).catch(() => { if(CUR.type === 'home') resaltarNuevosEnInicio(); });
+  // Con la lista ya al día (si no, el inicio se vuelve a dibujar y cortaría el parpadeo).
+  else resaltarNuevosEnInicio();
 }
 function classItemHTML(c){
   const n = classStudents(c).length;
@@ -5162,7 +5178,8 @@ function unpackMeta(s){
     return { title:o.t || '', stake:o.k || '', ward:o.w || '', date:o.d || todayISO(), fields:Array.isArray(o.f) ? o.f : ['k','w'], custom:Array.isArray(o.c) ? o.c : [], wa:o.p || '' };
   }catch(e){ return null; }
 }
-function eventLink(ev){ return appLink('e', ev.code) + (ev.meta.placeholder ? '' : '&m=' + packMeta(ev.meta)); }
+// Si el evento ya está en línea, sus datos vienen del servidor: el enlace lleva solo el código (más corto).
+function eventLink(ev){ return appLink('e', ev.code) + (ev.meta.placeholder || ev.remote ? '' : '&m=' + packMeta(ev.meta)); }
 function inviteText(ev){ return `Hola 👋 Ayúdame a registrar la asistencia de *${ev.meta.title}*.\nAbre este enlace: ${eventLink(ev)}\n(o ingresa el código *${ev.code}*)`; }
 async function openEvent(code, linkMeta){
   const ex = EVENTS[code];
@@ -5180,7 +5197,7 @@ async function openEvent(code, linkMeta){
       if(r && r.estado === 'ok'){
         const meta = Object.assign({ title:'Evento '+code, stake:'', ward:'', date:todayISO(), fields:['k','w'], custom:[] }, r.meta || {}, { joinedAt: Date.now() });
         const ev = newEventObj(r.codigo, meta); ev.metaPending = false; ev.remote = r.id; ev.contrib = !r.organizador;
-        EVENTS[r.codigo] = ev; saveEvents();
+        EVENTS[r.codigo] = ev; saveEvents(); marcarNuevoEnInicio('evento', r.codigo);
         ST.tab = 'marcar';
         go('#/evento/'+r.codigo);
         if(!myName()) setTimeout(askName, 400);
@@ -5194,7 +5211,7 @@ async function openEvent(code, linkMeta){
       const r = await Sync.req(`events/${code}`);
       if(r && r.meta){
         const ev = newEventObj(code, r.meta); ev.metaPending = false; ev.rows = r.rows || {}; ev.lastSync = Date.now(); ev.contrib = true;
-        EVENTS[code] = ev; saveEvents();
+        EVENTS[code] = ev; saveEvents(); marcarNuevoEnInicio('evento', code);
         go('#/evento/'+code);
         if(!myName()) setTimeout(askName, 400);
         return;
@@ -5205,7 +5222,7 @@ async function openEvent(code, linkMeta){
   const meta = linkMeta ? Object.assign({}, linkMeta) : { title:'Evento '+code, stake:'', ward:'', date:todayISO(), fields:['k','w'], custom:[], placeholder:true };
   meta.joinedAt = Date.now();
   const ev = newEventObj(code, meta); ev.metaPending = false; ev.contrib = true;
-  EVENTS[code] = ev; saveEvents();
+  EVENTS[code] = ev; saveEvents(); marcarNuevoEnInicio('evento', code);
   ST.tab = 'marcar';
   go('#/evento/'+code);
   if(!myName()) setTimeout(askName, 400);
@@ -9336,7 +9353,9 @@ const fichaTok = (params.get('f') || '').replace(/[^A-Za-z0-9_-]/g, '');
 if(fichaTok){ history.replaceState(null, '', location.pathname + '#/ficha/' + fichaTok); }
 SB.init();
 route();
-if(deep) openByCode(deep, deepMeta);
+// El enlace se abre cuando la conexión ya está lista: al terminar de conectarse la app vuelve a
+// dibujar la pantalla y borraba la ventana de términos, y el invitado se quedaba en el inicio.
+if(deep){ toast('Abriendo…'); SB.init().then(() => openByCode(deep, deepMeta)); }
 checkCloudRoster();
 syncAllPending();
 const idle = window.requestIdleCallback || (f => setTimeout(f, 2500));
