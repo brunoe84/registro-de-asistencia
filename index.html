@@ -195,6 +195,14 @@ button.ent-chip:hover{background:var(--blue-100)}
 .pend-box.ok b{color:var(--green-2)}.pend-box.ok small{color:#3E7A55}
 .pend-act{display:flex;gap:8px;flex-wrap:wrap}
 .per-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;align-items:end}
+.late-box.anio-box{background:#EEF4FB;border-color:#C9D9EE}
+.per-cerr{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge.b-cerr{background:#EEF0F4;color:#4B5563;border:1px solid #D5DAE3;font-weight:700}
+.item.cerrada{opacity:.55;filter:grayscale(.6)}
+.item.cerrada .ii > b{text-decoration:line-through;text-decoration-color:rgba(0,0,0,.35)}
+.item.cerrada .badge.b-cerr{margin-left:6px;vertical-align:1px}
+.pend-box.cerr-box{background:#F1F3F7;border-color:#D5DAE3}
+.pend-box.cerr-box b{color:#374151}
 .per-row label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:var(--muted)}
 @media(max-width:560px){.per-row{grid-template-columns:1fr 1fr}.per-row .per-n{grid-column:1/-1}}
 .hol-list{max-height:260px;overflow:auto;border:1px solid var(--border);border-radius:12px;margin:8px 0;background:#fff}
@@ -1626,6 +1634,19 @@ function blockedReason(ds){
   return h ? 'Feriado: ' + h : '';
 }
 function periodsOf(prog){ return ((SETTINGS.periods||{})[prog] || []).map((p, i) => Object.assign({ key: prog+i }, p)).filter(p => p.s && p.e); }
+/* Periodos cerrados por el administrador (p.c = fecha del cierre): sus fechas quedan solo para consultar. */
+const periodoCerradoDe = (prog, ds) => periodsOf(prog).find(p => p.c && ds >= p.s && ds <= p.e) || null;
+// La clase quedó en el periodo anterior: todos los periodos que toca ya están cerrados (devuelve el último).
+function periodoCerradoDeClase(prog, inicio, fin){
+  if(!inicio) return null;
+  const ps = periodsOf(prog);
+  // Sin fecha de fin, la clase puede seguir todo el año: cuenta hasta el último periodo.
+  const hasta = fin || (ps.length ? ps[ps.length - 1].e : inicio);
+  const toca = ps.filter(p => p.s <= hasta && p.e >= inicio);
+  return toca.length && toca.every(p => p.c) ? toca[toca.length - 1] : null;
+}
+const cerradaTag = p => `<span class="badge b-cerr" title="El administrador cerró este periodo: la clase queda solo para consultar">🔒 ${esc(p.n)} cerrado</span>`;
+let AVISO_CERR = 0;
 function currentPeriod(prog){
   const t = todayISO(), list = periodsOf(prog);
   return list.find(p => p.s <= t && t <= p.e) || list.find(p => p.s > t) || list[list.length-1] || null;
@@ -1969,6 +1990,8 @@ async function pushRemoteClass(cls){
   const rows = [];
   for(const [p] of att){
     const [, fecha, alumno] = p.split('/');
+    // Periodo cerrado: el servidor ya no acepta cambios en esas fechas; lo pendiente se descarta.
+    if(periodoCerradoDe(cls.meta.program, fecha)){ delete cls.dirty[p]; continue; }
     const v = (cls.att[fecha]||{})[alumno];
     if(v) rows.push({ clase_id:id, alumno_id:alumno, fecha, estado:v, marcado_por:SB.user.id, actualizado_en:new Date().toISOString() });
     else { const { error } = await SB.client.from('asistencia').delete().eq('alumno_id', alumno).eq('fecha', fecha); if(error) throw error; }
@@ -2149,6 +2172,91 @@ async function renderSeguimiento(filtro='adoptadas'){
   await load();
   SB.watch('asistencia', null, load);
   SB.watch('clase_accesos', null, load);
+}
+
+/* ---------- Año nuevo: Excel del año y datos limpios ----------
+   Desde el 1 de enero, si los periodos todavía tienen fechas del año anterior, el administrador ve el aviso.
+   Primero descarga el Excel (clases, alumnos, asistencia de la app y del Class Roll); luego, al confirmar,
+   se borran del servidor las clases y el Class Roll de ese año y los periodos quedan en blanco. */
+function anioPorLimpiar(){
+  const y = new Date().getFullYear();
+  return [...periodsOf('S'), ...periodsOf('I')].some(p => p.e < y + '-01-01') ? y - 1 : 0;
+}
+async function excelDelAnio(anio){
+  const fin = anio + '-12-31', enMiEntorno = (estaca, programa) => !!estacaCanon(estaca) || !PROG_STAKES.length;
+  toast('Preparando el Excel del año…', '', { ms:6000 });
+  const clases = (await traerTodo(() => SB.client.from('clases').select('id,codigo,titulo,programa,estaca,maestro_nombre,horario,curso,inicio,fin,base,creado_en').order('id')))
+    .filter(c => (c.fin || c.inicio || String(c.creado_en || '').slice(0, 10)) <= fin && enMiEntorno(c.estaca, c.programa));
+  const porId = new Map(clases.map(c => [c.id, c])), ids = clases.map(c => c.id), alumnos = [], marcas = [];
+  for(let i = 0; i < ids.length; i += 80){
+    const t = ids.slice(i, i + 80);
+    alumnos.push(...await traerTodo(() => SB.client.from('clase_alumnos').select('id,clase_id,nombre,estaca,barrio,retirado_en').in('clase_id', t).order('id')));
+    marcas.push(...await traerTodo(() => SB.client.from('asistencia').select('clase_id,alumno_id,fecha,estado').in('clase_id', t).order('alumno_id').order('fecha')));
+  }
+  const wises = ((await SB.rpc('wise_clases_admin').catch(() => [])) || []).filter(w => ((w.fechas || []).reduce((m, f) => f > m ? f : m, '') || String(w.actualizado_en || '').slice(0, 10)) <= fin);
+  const ExcelJS = await excelLib(), wb = new ExcelJS.Workbook();
+  const hoja = (nombre, cols, filas) => {
+    const ws = wb.addWorksheet(nombre, { views:[{ state:'frozen', ySplit:1 }] });
+    ws.columns = cols.map(([header, key, width]) => ({ header, key, width }));
+    ws.getRow(1).font = { bold:true, color:{ argb:'FFFFFFFF' } }; ws.getRow(1).fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FF1B4A63' } };
+    filas.forEach(f => ws.addRow(f)); ws.autoFilter = { from:'A1', to:{ row:1, column:cols.length } };
+  };
+  const prog = p => p === 'I' ? 'Instituto' : 'Seminario';
+  const nAl = new Map(); alumnos.forEach(a => { if(!a.retirado_en) nAl.set(a.clase_id, (nAl.get(a.clase_id) || 0) + 1); });
+  hoja('Clases', [['Programa', 'p', 12], ['Estaca', 'e', 18], ['Maestro', 'm', 30], ['Curso', 'c', 30], ['Horario', 'h', 22], ['Inicio', 'i', 12], ['Fin', 'f', 12], ['Alumnos', 'n', 10], ['Código', 'k', 12]],
+    clases.map(c => ({ p:prog(c.programa), e:stakeShort(c.estaca), m:prettyName(c.maestro_nombre || ''), c:c.curso || c.titulo || '', h:c.horario || '', i:c.inicio || '', f:c.fin || '', n:nAl.get(c.id) || 0, k:c.codigo || '' }))
+      .sort((a, b) => a.p.localeCompare(b.p) || a.e.localeCompare(b.e) || a.m.localeCompare(b.m)));
+  const alPorId = new Map(alumnos.map(a => [a.id, a]));
+  const EST = { P:'Asistió', T:'Tarde', M:'Asistió', F:'Falta' };
+  hoja('Asistencia (app)', [['Programa', 'p', 12], ['Estaca', 'e', 16], ['Maestro', 'm', 28], ['Curso', 'c', 26], ['Alumno', 'a', 34], ['Barrio', 'b', 20], ['Fecha', 'f', 12], ['Asistencia', 'v', 12]],
+    marcas.map(x => { const c = porId.get(x.clase_id) || {}, a = alPorId.get(x.alumno_id) || {}; return { p:prog(c.programa), e:stakeShort(c.estaca), m:prettyName(c.maestro_nombre || ''), c:c.curso || c.titulo || '', a:prettyName(a.nombre || ''), b:a.barrio || '', f:x.fecha, v:EST[x.estado] || x.estado }; }));
+  const filasW = [];
+  wises.forEach(w => (w.alumnos || []).forEach(a => Object.entries(a.m || {}).forEach(([f, v]) => filasW.push({ p:prog(w.programa), e:stakeShort(w.estaca), m:rollANombre(w.maestro), c:w.curso || '', h:w.horario || '', a:rollANombre(a.n), f, v:EST[v] || v }))));
+  hoja('Class Roll (Wise)', [['Programa', 'p', 12], ['Estaca', 'e', 16], ['Maestro', 'm', 28], ['Curso', 'c', 26], ['Sección', 'h', 20], ['Alumno', 'a', 34], ['Fecha', 'f', 12], ['Asistencia', 'v', 12]], filasW);
+  downloadBlob(await xlBlob(wb), `Asistencia ${anio} - ${(SB.entorno && SB.entorno.programa) || 'Programa'}.xlsx`);
+  toast('Excel del año descargado', 'ok');
+  return { clases:clases.length, marcas:marcas.length, wise:filasW.length };
+}
+async function renderLimpiarAnio(){
+  CUR = { type:'anio', code:null };
+  const anio = anioPorLimpiar() || new Date().getFullYear() - 1;
+  app.innerHTML = topbar({ back:'#/', title:`Cerrar el año ${anio}`, sub:'Administración' }) + `<main class="wrap"><div id="anBody">${loadingHTML()}</div></main>`;
+  bindTop();
+  const body = $('#anBody');
+  let R;
+  try{ R = await SB.rpc('resumen_limpiar_anio', { anio }); }
+  catch(e){ console.error(e); body.innerHTML = `<div class="warn-box">${/resumen_limpiar_anio|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0043).' : esc(errMsg(e))}</div>`; return; }
+  let descargado = false;
+  const paint = () => {
+    body.innerHTML = `<section class="card"><h2>${ICON.cal} El año ${anio} terminó</h2>
+        <p class="hint" style="margin-top:0">Para empezar ${anio + 1} desde el 1er Periodo con los datos limpios: primero descarga el Excel con todo el año y guárdalo; luego borra los datos de ${anio} del servidor.</p>
+        <ul class="steps"><li><b>${R.clases}</b> clase${R.clases === 1 ? "" : "s"} de ${anio} (con sus alumnos, su asistencia, sus maestros y colaboradores).</li><li><b>${R.wise}</b> clase${R.wise === 1 ? "" : "s"} del Class Roll de Wise de ${anio}.</li><li>Las fechas de los periodos quedan en blanco para escribir las de ${anio + 1}.</li></ul>
+        <p class="hint">No se borran la base de personas, los eventos, los administradores ni el informe para presidentes.</p></section>
+      <section class="card"><h2>1. Descarga el Excel del año</h2>
+        <p class="hint" style="margin-top:0">Hojas: Clases, Asistencia (app) y Class Roll (Wise).</p>
+        <button class="btn primary" id="anXls">${ICON.download} Descargar Excel de ${anio}</button>${descargado ? ' <span class="badge b-ok">✓ Descargado</span>' : ''}</section>
+      <section class="card"><h2>2. Borra los datos de ${anio}</h2>
+        ${R.inscripciones_pendientes ? `<div class="warn-box">Hay <b>${R.inscripciones_pendientes}</b> inscrito${R.inscripciones_pendientes === 1 ? '' : 's'} sin pasar a Wise en clases de ${anio}. Atiéndelos primero en <a href="#/inscripciones">Inscritos para Wise</a>: mientras tanto no se borra nada.</div>` : ''}
+        <label class="check-row"><input type="checkbox" id="anOk" ${descargado ? 'checked' : ''}><span>Ya descargué y guardé el Excel de ${anio}.</span></label>
+        <div class="field" style="margin-top:10px"><label>Para confirmar, escribe <b>${anio}</b></label><input id="anConf" inputmode="numeric" autocomplete="off" placeholder="${anio}"></div>
+        <button class="btn danger solid" id="anDel" disabled>${ICON.trash} Borrar los datos de ${anio} y empezar ${anio + 1}</button></section>`;
+    const ok = () => { $('#anDel').disabled = !($('#anOk').checked && $('#anConf').value.trim() === String(anio)) || !!R.inscripciones_pendientes; };
+    $('#anOk').onchange = ok; $('#anConf').oninput = ok;
+    $('#anXls').onclick = async () => { const b = $('#anXls'); b.disabled = true; try{ await excelDelAnio(anio); descargado = true; paint(); }catch(e){ console.error(e); toast(errMsg(e), 'error', { ms:6000 }); b.disabled = false; } };
+    $('#anDel').onclick = async () => {
+      if(!(await confirmBox(`Se borrarán del servidor <b>${R.clases}</b> clases de ${anio} con su asistencia, y el Class Roll de ese año. <b>No se puede deshacer.</b>`, { title:'¿Borrar los datos del año?', ok:'Sí, borrar', danger:true }))) return;
+      const b = $('#anDel'); b.disabled = true;
+      try{
+        const r = await SB.rpc('limpiar_anio', { anio });
+        if(r && r.estado === 'inscripciones'){ toast(`Primero atiende los ${r.pendientes} inscritos sin pasar a Wise.`, 'warn', { ms:6000 }); R.inscripciones_pendientes = r.pendientes; paint(); return; }
+        if(r && r.ajustes){ SB.entorno.ajustes = r.ajustes; const e = ENT.porId(SB.entorno.id); if(e) e.ajustes = r.ajustes; SETTINGS = Object.assign(defaultSettings(), r.ajustes); saveSettingsLocal(SETTINGS); ENT.activo = null; }
+        toast(`Listo: se borraron ${r.clases} clases de ${anio}. Escribe las fechas de los periodos de ${anio + 1}.`, 'ok', { ms:7000 });
+        go('#/admin');
+      }catch(e){ console.error(e); toast(errMsg(e), 'error', { ms:6000 }); b.disabled = false; }
+    };
+    ok();
+  };
+  paint();
 }
 
 /* ---------- Recordatorios al celular ---------- */
@@ -2390,10 +2498,11 @@ function homeOnlineHTML(){
     </section>` : rolHeroHTML()}
     ${mis.filter(retrasoDe).map(c => { const r = retrasoDe(c); return `<section class="section"><button class="late-box" data-go="#/clase/${c.codigo}"><span class="late-ico">🔔</span><span class="ii"><b>Tienes asistencia atrasada</b><small>${esc(prettyName(c.maestro))} · ${esc(c.horario)}: ${r.sesiones} sesión${r.sesiones===1?'':'es'} sin marcar desde el ${esc(fmtDate(r.desde))}.</small></span><span class="btn sm gold">Marcar ahora</span></button></section>`; }).join('')}
     ${mis.length ? `<section class="section"><div class="section-h"><h2>Mis clases</h2><button class="btn sm ghost" data-go="#/entrar">Buscar otra</button></div>
-      ${mis.map(c => `<button class="item" data-go="#/clase/${c.codigo}"><span class="ico g">${ICON.book}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b><small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}${c.tipo === 'colaborador' ? ' · Colaborador' + (c.vence_en ? ' hasta el '+fmtShort(fechaLocal(c.vence_en)) : '') : ''}</small></span><span class="num-badge">${c.alumnos} alum.</span></button>`).join('')}</section>` : ''}
+      ${mis.map(c => ({ c, pc:periodoCerradoDeClase(c.programa, c.inicio, c.fin) })).sort((a, b) => !!a.pc - !!b.pc).map(({ c, pc }) => `<button class="item${pc ? ' cerrada' : ''}" data-go="#/clase/${c.codigo}"><span class="ico g">${ICON.book}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b>${pc ? cerradaTag(pc) : ''}<small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}${c.tipo === 'colaborador' ? ' · Colaborador' + (c.vence_en ? ' hasta el '+fmtShort(fechaLocal(c.vence_en)) : '') : ''}</small></span><span class="num-badge">${c.alumnos} alum.</span></button>`).join('')}</section>` : ''}
     ${unirArriba ? '' : localesHTML()}
     ${mis.length || SB.admin ? '<section class="section" id="pushBox"></section>' : ''}
     ${(SB.solicitudes||[]).length ? `<section class="section">${SB.solicitudes.map(s => `<div class="pend-box"><div><b>Solicitud enviada</b><small>${esc(prettyName(s.maestro))} · ${esc(s.horario)}. El administrador la revisará.</small></div></div>`).join('')}</section>` : ''}
+    ${SB.admin && anioPorLimpiar() ? `<section class="section"><button class="late-box anio-box" data-go="#/anio"><span class="late-ico">🗓️</span><span class="ii"><b>El año ${anioPorLimpiar()} terminó</b><small>Descarga el Excel del año y limpia los datos para empezar ${anioPorLimpiar() + 1} desde el 1er Periodo.</small></span><span class="btn sm gold">Empezar</span></button></section>` : ''}
     ${SB.admin ? `<section class="section"><div class="section-h"><h2>Administración</h2>${SB.entorno ? (SB.entorno.general ? `<button class="ent-chip" data-go="#/administradores" title="Entorno en el que estás trabajando · toca para cambiar">${esc(SB.entorno.programa)} · general ⇄</button>` : `<span class="ent-chip" title="Entorno en el que estás trabajando">${esc(SB.entorno.programa)}</span>`) : ''}</div>
       <button class="item" data-go="#/todas"><span class="ico t">${ICON.grid}</span><span class="ii"><b>Todas las clases</b><small>Por programa, estaca y maestro · asistencia en vivo</small></span>${ICON.next}</button>
       <button class="item" data-go="#/informes"><span class="ico t">${ICON.download}</span><span class="ii"><b>Informes</b><small>Asistencia de Centros JAS por estaca y semana · más informes con el tiempo</small></span>${ICON.next}</button>
@@ -2899,7 +3008,7 @@ function paintTodas(body, nivel, prog, stakeIdx){
   } else {
     const stake = PROG_STAKES[+stakeIdx];
     const list = all.filter(c => c.programa === prog && c.estaca === stake);
-    body.innerHTML = `<p class="hint" style="margin:0 2px 10px"><span class="live-dot"></span> En vivo · escoge el maestro para ver su clase.</p>` + (list.map(c => `<button class="item" data-go="#/clase/${c.codigo}"><span class="av">${esc(initials(c.maestro))}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b><small>${esc([c.horario, c.curso].filter(Boolean).join(' · '))}</small>${seguimientoHTML(c)}<small>${Number(c.colaboradores) ? `${c.colaboradores} colaborador${Number(c.colaboradores)===1?'':'es'} · ` : ''}${c.alumnos} alumnos · ${pctOf(c)} asistencia</small></span>${alert(Number(c.alertas))}${ICON.next}</button>`).join('') || `<div class="empty">No hay clases en esta estaca todavía.</div>`);
+    body.innerHTML = `<p class="hint" style="margin:0 2px 10px"><span class="live-dot"></span> En vivo · escoge el maestro para ver su clase.</p>` + (list.map(c => ({ c, pc:periodoCerradoDeClase(c.programa, c.inicio, c.fin) })).sort((a, b) => !!a.pc - !!b.pc).map(({ c, pc }) => `<button class="item${pc ? ' cerrada' : ''}" data-go="#/clase/${c.codigo}"><span class="av">${esc(initials(c.maestro))}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b>${pc ? cerradaTag(pc) : ''}<small>${esc([c.horario, c.curso].filter(Boolean).join(' · '))}</small>${seguimientoHTML(c)}<small>${Number(c.colaboradores) ? `${c.colaboradores} colaborador${Number(c.colaboradores)===1?'':'es'} · ` : ''}${c.alumnos} alumnos · ${pctOf(c)} asistencia</small></span>${alert(Number(c.alertas))}${ICON.next}</button>`).join('') || `<div class="empty">No hay clases en esta estaca todavía.</div>`);
   }
   $$('[data-go]', body).forEach(b => b.onclick = () => go(b.dataset.go));
 }
@@ -5177,11 +5286,12 @@ function route(){
   if(parts[0] === 'entrar') return renderEntrar();
   if(parts[0] === 'supervisor') return renderSupervisor();
   if(parts[0] === 'administradores'){ if(SB.admin && SB.entorno && SB.entorno.general) return renderAdministradores(); go('#/'); return; }
-  if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes'].includes(parts[0])){
+  if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio'].includes(parts[0])){
     if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : renderInformes();
     if(!SB.admin){ go('#/'); return; }
     if(parts[0] === 'wiseroll') return renderWiseRoll();
     if(parts[0] === 'retrasos') return renderRetrasos();
+    if(parts[0] === 'anio') return renderLimpiarAnio();
     if(parts[0] === 'inscripciones') return renderInscripciones();
     if(parts[0] === 'solicitudes') return renderSolicitudes();
     if(parts[0] === 'alertas') return renderAlertas();
@@ -7548,17 +7658,19 @@ function bindFillBlank(root, cls, cells, after){
 function renderClassTab(){
   const cls = CLASSES[CUR.code]; const body = $('#tabBody'); if(!cls || !body) return;
   if(ST.ctab !== 'planilla' && body.classList.contains('plan-full')) planillaGrande(false);
-  const ro = !cls.canEdit;
+  let ro = !cls.canEdit;
   const studs = classStudents(cls);
   if(ST.ctab === 'hoy'){
     const dates = classDates(cls);
     if(!ST.classDate || !dates.includes(ST.classDate)) ST.classDate = defaultClassDate(dates);
     const d = ST.classDate; const idx = dates.indexOf(d);
     const att = cls.att[d] || {};
+    const cerr = periodoCerradoDe(cls.meta.program, d);
+    if(cerr) ro = true;
     if(!studs.length){ body.innerHTML = `<div class="empty">La clase no tiene alumnos todavía.${ro ? '' : '<br><br><button class="btn primary" id="toAl">'+ICON.userPlus+' Agregar alumnos</button>'}</div>`; const t = $('#toAl'); if(t) t.onclick = () => { ST.ctab = 'alumnos'; renderClass(CUR.code); }; return; }
     const P = studs.filter(s => ATT_OK(att[s.id])).length, F = studs.filter(s => att[s.id] === 'F').length;
     const tdy = todayISO();
-    const pending = dates.filter(x => x <= tdy && studs.some(s => !(cls.att[x]||{})[s.id]));
+    const pending = dates.filter(x => x <= tdy && !periodoCerradoDe(cls.meta.program, x) && studs.some(s => !(cls.att[x]||{})[s.id]));
     const rng = classRange(cls);
     const nextPend = pending.find(x => x > d) || pending[0];
     body.innerHTML = `
@@ -7566,6 +7678,7 @@ function renderClassTab(){
       ${pending.length ? `<div class="pend-box"><div><b>${pending.length} día${pending.length>1?'s':''} con asistencia pendiente</b><small>${pending.length > 1 ? `Desde el ${esc(fmtDate(pending[0]))}` : esc(fmtDate(pending[0]))}${pending.includes(d) ? ' · este día también falta completar' : ''}</small></div>
         <div class="pend-act"><button class="btn sm" id="pFirst">Ir al más antiguo</button>${pending.length > 1 || !pending.includes(d) ? `<button class="btn sm gold" id="pNext">Siguiente pendiente ${ICON.next}</button>` : ''}</div></div>`
         : (dates.length ? `<div class="pend-box ok"><b>✓ Asistencia al día</b><small>Todos los días de clase hasta hoy están marcados.</small></div>` : '')}
+      ${cerr ? `<div class="pend-box cerr-box"><div><b>🔒 ${esc(cerr.n)} cerrado</b><small>Esta fecha pertenece a un periodo que el administrador cerró: la asistencia queda solo para consultar.</small></div></div>` : ''}
       <div class="card date-nav"><button class="icon-btn" id="dPrev" ${idx<=0?'disabled style="opacity:.35"':''} aria-label="Sesión anterior">${ICON.back}</button>
         <div class="dn-mid"><b>${esc(fmtDate(d))}</b><small>${idx >= 0 ? `Sesión ${idx+1} de ${dates.length}` : 'Fecha fuera del calendario'}${d === todayISO() ? ' · Hoy' : ''}</small></div>
         <button class="icon-btn" id="dNext" ${idx>=dates.length-1?'disabled style="opacity:.35"':''} aria-label="Sesión siguiente">${ICON.next}</button></div>
@@ -7733,6 +7846,8 @@ function openUnirCodigo(cls){
 }
 function stuSub(s){ const d = s.data || {}; return [s.src === 'nuevo' ? 'Nuevo' : '', d.w, SB.on() ? stakeShort(d.k) : d.k, SB.admin && s.vinculo === 'pendiente' ? '⚠ Sin coincidencia en la base' : '', SB.admin && s.vinculo === 'no_miembro' ? 'No miembro' : ''].filter(Boolean).join(' · '); }
 function setAtt(cls, d, sid, v, noSave){
+  const pc = periodoCerradoDe(cls.meta.program, d);
+  if(pc){ if(Date.now() - AVISO_CERR > 3000){ AVISO_CERR = Date.now(); toast(`${pc.n} está cerrado: sus fechas solo se pueden consultar.`, 'warn', { ms:4500 }); } return false; }
   if(!cls.att[d]) cls.att[d] = {};
   if(v) cls.att[d][sid] = v; else delete cls.att[d][sid];
   if(!Object.keys(cls.att[d]).length) delete cls.att[d];
@@ -9179,8 +9294,10 @@ function renderAdmin(){
     </section>
     <section class="card" id="perCard"><h2>${ICON.cal} Periodos y feriados</h2>
       <p class="hint" style="margin-top:0">Al crear una clase se usa automáticamente el periodo vigente: los maestros verán todos los días de clase desde el inicio para marcar los pendientes. Domingos y feriados quedan bloqueados.</p>
+      <p class="hint">Al terminar un periodo, toca <b>Cerrar periodo</b>: sus clases siguen visibles para los maestros y para ti, opacas y solo para consultar, y ya no se puede marcar asistencia en sus fechas. Si una clase sigue en el periodo siguiente, sus fechas nuevas se marcan normalmente. <b>Reabrir</b> permite corregir algo.</p>
       ${['S','I'].map(pg => `<div style="margin-bottom:14px"><b style="color:var(--navy)">${pg === 'S' ? 'Seminario (2 periodos)' : 'Instituto (3 periodos)'}</b>
-        ${(SETTINGS.periods[pg] || []).map((p, i) => `<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label></div>`).join('')}</div>`).join('')}
+        ${(SETTINGS.periods[pg] || []).map((p, i) => `<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label>
+          ${p.s && p.e ? `<div class="per-cerr">${p.c ? `<span class="badge b-cerr">🔒 Cerrado el ${esc(fmtDMY(String(p.c).slice(0, 10)))}</span><button class="btn sm ghost" data-reabrir="${pg}${i}">Reabrir</button>` : `<button class="btn sm" data-cerrar="${pg}${i}">${ICON.lock} Cerrar periodo</button>`}</div>` : ''}</div>`).join('')}</div>`).join('')}
       <b style="color:var(--navy)">Feriados ${new Date().getFullYear()} (Perú)</b>
       <div class="hol-list" id="holList"></div>
       <div class="per-row" style="grid-template-columns:150px 1fr auto"><input class="inp" type="date" id="hD"><input class="inp" id="hN" placeholder="Día no laborable o feriado local (ej. Semana de exámenes)"><button class="btn sm" id="hAdd">${ICON.plus} Agregar</button></div>
@@ -9250,6 +9367,19 @@ function renderAdmin(){
     draft.holidays = (draft.holidays||[]).filter(h => h.d !== d).concat([{ d, n: n || 'Día no laborable' }]).sort((a,b) => a.d.localeCompare(b.d));
     $('#hD').value = ''; $('#hN').value = ''; paintHol();
   };
+  // Cerrar o reabrir un periodo: se guarda al instante (con lo que esté escrito en Periodos y feriados).
+  $$('[data-cerrar],[data-reabrir]').forEach(b => b.onclick = async () => {
+    const cerrar = !!b.dataset.cerrar, key = b.dataset.cerrar || b.dataset.reabrir, pg = key[0], i = +key.slice(1);
+    const r = $(`#perCard .per-row[data-pg="${pg}"][data-i="${i}"]`), nombre = ($('.per-n', r).value.trim() || PERIOD_DEFS[pg][i]);
+    const prog = pg === 'S' ? 'Seminario' : 'Instituto';
+    if(!(await confirmBox(cerrar
+      ? `Las clases de <b>${esc(prog)} · ${esc(nombre)}</b> seguirán visibles para los maestros y para ti, opacas y solo para consultar. Ya no se podrá marcar ni cambiar la asistencia de las fechas de este periodo. Puedes reabrirlo si necesitas corregir algo.`
+      : `Se podrá volver a marcar y cambiar la asistencia de <b>${esc(prog)} · ${esc(nombre)}</b>.`,
+      { title: cerrar ? '¿Cerrar el periodo?' : '¿Reabrir el periodo?', ok: cerrar ? 'Cerrar periodo' : 'Reabrir', danger: cerrar }))) return;
+    draft.periods[pg][i].c = cerrar ? new Date().toISOString() : '';
+    if(!cerrar) delete draft.periods[pg][i].c;
+    $('#perSave').click();
+  });
   $('#perSave').onclick = async () => {
     let bad = '';
     $$('#perCard .per-row[data-pg]').forEach(r => {
