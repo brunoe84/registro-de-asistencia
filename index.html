@@ -1040,6 +1040,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ident-op .io-go{margin-left:auto;opacity:.7;display:flex}
 .rol-chg{background:none;border:0;color:#C7D2E4;text-decoration:underline;font:inherit;font-size:12.5px;padding:0;margin-top:10px;cursor:pointer;position:relative;z-index:1}
 .blink2{animation:blink2 .7s ease-in-out 2}
+.pr-nom{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:700;color:var(--ink)}
+.pr-nom input{width:16px;height:16px;margin:0;accent-color:var(--gold)}
 .blink3{animation:blink2 .75s ease-in-out 3;position:relative;z-index:1}
 @keyframes blink2{50%{box-shadow:0 0 0 4px var(--gold),0 0 26px rgba(227,163,58,.6);background-color:var(--gold-50)}}
 #colabZona{border-radius:20px}
@@ -4041,7 +4043,7 @@ function presQuienes(det, col, k, w){
   const label = i => tipo === 'cls' ? (det.cls.get(i) || i) : nombreBonito(tipo === 'ins' ? det.ins.get(i) || i : det.nom.get(i) || i);
   return [...ids].map(i => ({ id:i, n:label(i) })).sort((a, b) => a.n.localeCompare(b.n, 'es'));
 }
-function presVerNombres(det, col, k, w){
+function presVerNombres(det, col, k, w, { pub = false } = {}){
   const lista = presQuienes(det, col, k, w), par = PRES_PAR[col];
   const enr = par ? new Set(presQuienes(det, par, k, w).map(x => x.id)) : null;
   const nEnr = enr ? lista.filter(x => enr.has(x.id)).length : 0;
@@ -4054,7 +4056,7 @@ function presVerNombres(det, col, k, w){
     ${lista.length > 8 ? `<input class="inp pn-q" id="pnQ" type="search" placeholder="Buscar nombre…" autocomplete="off">` : ''}
     <ol class="pn-list" id="pnL">${lista.map((x, i) => { const ok = enr && enr.has(x.id); return `<li class="${ok ? 'ok' : ''}" data-ok="${ok ? 1 : 0}" data-n="${esc(norm(x.n))}"><span class="pn-av">${col === 'mpCls' ? i + 1 : esc(ini(x.n))}</span><span class="pn-n">${esc(x.n)}</span>${ok ? '<span class="pn-b">✓ Enrolado</span>' : ''}</li>`; }).join('') || '<li class="pn-vacio">Nadie en esta cifra.</li>'}</ol>
     ${enr && enr.size > nEnr ? `<p class="hint" style="margin:10px 0 0">${enr.size - nEnr === 1 ? 'Hay 1 enrolado más que no está' : `Hay ${enr.size - nEnr} enrolados más que no están`} en este potencial (tiene${enr.size - nEnr === 1 ? '' : 'n'} otra edad o no figura${enr.size - nEnr === 1 ? '' : 'n'} en Potenciales). Toca el número de enrolados para ver la lista completa.</p>` : ''}
-    <p class="hint" style="margin:10px 0 0">Nombres de la última cuenta con Potenciales y Programados. Solo los ve el administrador.</p>
+    <p class="hint" style="margin:10px 0 0">Nombres de la última cuenta con Potenciales y Programados. ${pub ? 'Compartidos por el administrador del programa para los líderes: no reenvíes esta lista.' : 'Solo los ve el administrador.'}</p>
     <div class="sh-foot"><button class="btn" id="pnCopy">${ICON.copy} Copiar lista</button><button class="btn primary" data-close>Cerrar</button></div>`, {
     wide:true,
     onMount(el){
@@ -4146,11 +4148,12 @@ async function renderInformePresidentes(opts = {}){
   const ultimaAct = () => rows.reduce((m, r) => String(r.actualizado_en || '') > m ? String(r.actualizado_en) : m, '');
   if(pub){
     // Se pone al día solo: cada 2 minutos (y al volver a la pestaña) revisa si hay una cuenta nueva.
-    const sello = ultimaAct();
+    // Sello: la última cuenta y si el enlace muestra nombres (el administrador puede cambiarlo).
+    const sello = ultimaAct() + '|' + !!enlace.con_nombres;
     const revisar = async () => {
       if(CUR.type !== 'informe-pub' || CUR.code !== clave){ clearInterval(PRES_PUB_TIMER); return; }
       if(document.hidden) return;
-      try{ const r = await SB.rpc('informe_publico', { clave_enlace:clave }); const n = r && (r.filas || []).reduce((m, x) => String(x.actualizado_en || '') > m ? String(x.actualizado_en) : m, '');
+      try{ const r = await SB.rpc('informe_publico', { clave_enlace:clave }); const n = r && (r.filas || []).reduce((m, x) => String(x.actualizado_en || '') > m ? String(x.actualizado_en) : m, '') + '|' + !!r.con_nombres;
         if(!r || n !== sello){ renderInformePresidentes({ enlace:opts.enlace, k:F.k }); if(r) toast('Informe actualizado con los datos nuevos', 'ok'); } }catch(e){ /* sin conexión: se intenta de nuevo */ }
     };
     PRES_PUB_TIMER = setInterval(revisar, 120000);
@@ -4159,6 +4162,8 @@ async function renderInformePresidentes(opts = {}){
   }
   const ref = rows.find(r => r.datos && r.datos.fecha);
   const D = ref ? ref.datos : null;
+  // Enlace con nombres (lo activa el administrador): las listas de la última cuenta, solo de sus estacas.
+  const pubDet = pub && enlace.con_nombres && D ? (() => { const s = D.pot + '|' + D.prog; const ok = rows.filter(r => r.nombres && r.nombres.n && r.nombres.s === s); return ok.length ? presDesempacar(ok) : null; })() : null;
   const cabDe = k => ((rows.find(r => r.estaca === k) || {}).cabecera) || {};
   // Encabezado: el presidente es de cada estaca. El Setenta de Área, la nota y el responsable del informe
   // (nombre, teléfono y correo) son del programa: se escriben una vez (fila "*") y salen en todas las estacas.
@@ -4402,8 +4407,8 @@ async function renderInformePresidentes(opts = {}){
     sinColumna:'Nombres: falta la migración 0035',
     error:'Nombres: no se pudo revisar' })[NOM_EST] || '';
   const metaTxt = () => D ? `Datos de Wise: Potenciales del ${esc(fmtDMY(D.pot.slice(0, 10)))} y Programados del ${esc(fmtDMY(D.prog.slice(0, 10)))} · contado el ${esc(fmtDMY(D.fecha))} · periodo actual en Programados: Seminario ${D.term.S}, Instituto ${D.term.I}` : '';
-  // En el enlace no hay nombres: los números no se pueden tocar.
-  const informeHTML = () => pub ? informeHTML0().replace(/ data-v="[^"]*"/g, '') : informeHTML0();
+  // En un enlace sin nombres los números no se pueden tocar.
+  const informeHTML = () => pub && !pubDet ? informeHTML0().replace(/ data-v="[^"]*"/g, '') : informeHTML0();
   const informeHTML0 = () => {
     const c = cabFinal(F.k);
     return `<section class="card pr-card">
@@ -4497,19 +4502,27 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
     let r;
     try{ r = await SB.rpc('enlaces_informe', { renovar: renovar || null }); }
     catch(e){ console.error(e); toast(/enlaces_informe|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0040).' : errMsg(e), 'error', { ms:6000 }); return; }
-    const L = r.enlaces || {}, prog = r.programa || 'Programa';
+    const L = r.enlaces || {}, prog = r.programa || 'Programa', conNom = r.nombres || null;
     const slug = s => norm(s).replace(/\s+/g, '-');
     const url = k => L[k] ? appLink('ip', slug(k === TODAS ? prog : stakeShort(k)) + '-' + L[k]) : '';
     const nombre = k => k === TODAS ? `${prog} · todas las estacas` : stakeShort(k);
     const lista = [TODAS, ...PROG_STAKES].filter(k => L[k]);
     sheet(`${sheetHead('Enlaces del informe', 'Uno por estaca y uno de todo el programa')}
-      <p class="hint" style="margin-top:0">Cada enlace es <b>siempre el mismo</b> y muestra los datos más recientes: cuando tocas <b>Actualizar</b>, quien lo tenga abierto ve los números nuevos. Solo muestra el informe, <b>sin nombres</b> de jóvenes.</p>
-      <div class="section" style="margin-top:6px">${lista.map(k => `<div class="item" style="margin:8px 0 0;cursor:default"><span class="ico ${k === TODAS ? 't' : 'g'}">${ICON.link}</span><span class="ii"><b>${esc(nombre(k))}</b><small style="word-break:break-all">${esc(url(k))}</small><small><button class="link-btn" data-ren="${esc(k)}">Cambiar enlace</button></small></span>
+      <p class="hint" style="margin-top:0">Cada enlace es <b>siempre el mismo</b> y muestra los datos más recientes: cuando tocas <b>Actualizar</b>, quien lo tenga abierto ve los números nuevos. Solo muestra el informe. Marca <b>Con nombres</b> para que al tocar un número o una barra se vean los nombres (el de una estaca, solo los de esa estaca).</p>
+      <div class="section" style="margin-top:6px">${lista.map(k => `<div class="item" style="margin:8px 0 0;cursor:default"><span class="ico ${k === TODAS ? 't' : 'g'}">${ICON.link}</span><span class="ii"><b>${esc(nombre(k))}</b><small style="word-break:break-all">${esc(url(k))}</small><small>${conNom ? `<label class="pr-nom"><input type="checkbox" data-nom="${esc(k)}" ${conNom[k] ? 'checked' : ''}> Con nombres</label> · ` : ''}<button class="link-btn" data-ren="${esc(k)}">Cambiar enlace</button></small></span>
         <button class="btn sm" data-cp="${esc(k)}" aria-label="Copiar">${ICON.copy}</button><button class="btn sm gold" data-wa="${esc(k)}" aria-label="WhatsApp">${ICON.chat}</button></div>`).join('')}</div>`, {
       wide:true,
       onMount(el, close){
         $$('[data-cp]', el).forEach(b => b.onclick = () => copyText(url(b.dataset.cp), 'Enlace copiado'));
         $$('[data-wa]', el).forEach(b => b.onclick = () => { const k = b.dataset.wa; waOpen(`Informe de Seminarios e Institutos para líderes del sacerdocio · *${k === TODAS ? prog : 'Estaca ' + stakeShort(k)}*\nSe actualiza solo con los datos más recientes:\n${url(k)}`); });
+        $$('[data-nom]', el).forEach(b => b.onchange = async () => {
+          const k = b.dataset.nom, activar = b.checked;
+          if(activar && !(await confirmBox(`Quien tenga el enlace de <b>${esc(nombre(k))}</b> podrá ver los <b>nombres de los jóvenes</b> detrás de cada número (solo nombres, sin edades ni fechas), y muchos son menores de edad. Envíalo solo al presidente de estaca o a los líderes que corresponda. Puedes quitarlo cuando quieras.`, { title:'¿Mostrar nombres en este enlace?', ok:'Sí, con nombres' }))){ b.checked = false; return; }
+          b.disabled = true;
+          try{ await SB.rpc('nombres_enlace_informe', { estaca_enlace:k, activar }); conNom[k] = activar; toast(activar ? 'El enlace ya muestra los nombres' : 'El enlace ya no muestra nombres', 'ok'); }
+          catch(e){ console.error(e); b.checked = !activar; toast(/nombres_enlace_informe|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0041).' : errMsg(e), 'error', { ms:6000 }); }
+          finally{ b.disabled = false; }
+        });
         $$('[data-ren]', el).forEach(b => b.onclick = async () => {
           const k = b.dataset.ren;
           if(!(await confirmBox(`El enlace actual de <b>${esc(nombre(k))}</b> dejará de funcionar y se creará uno nuevo. Úsalo si el enlace llegó a quien no debía.`, { title:'¿Cambiar el enlace?', ok:'Cambiar', danger:true }))) return;
@@ -4523,7 +4536,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
       body.innerHTML = `<section class="card">
           <div class="inf-top"><div><h2 style="margin:0">Informe para presidentes de estaca · ${esc(fija ? stakeShort(fija) : enlace.programa)}</h2>
             <p class="meta" style="margin:2px 0 0">${D ? metaTxt() : 'Todavía no hay datos en este informe.'}</p>
-            <p class="meta" style="margin:2px 0 0"><span class="live-dot"></span> Se actualiza solo cuando hay datos nuevos.</p></div></div>
+            <p class="meta" style="margin:2px 0 0"><span class="live-dot"></span> Se actualiza solo cuando hay datos nuevos.${pubDet ? ' <b>Toca un número o una barra</b> para ver los nombres.' : enlace.con_nombres && D ? ' Los nombres de esta cuenta todavía no están listos.' : ''}</p></div></div>
           <div class="inf-f pr-f">
             ${fija ? '' : `<label>Estaca<select class="inp" id="prEst"><option value="">Todas</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${F.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>`}
             <div class="btn-row" style="margin:0"><button class="btn" id="prXls" ${D ? '' : 'disabled'}>${ICON.download} Excel</button><button class="btn" id="prHtml" ${D ? '' : 'disabled'}>${ICON.download} HTML</button></div>
@@ -4531,8 +4544,8 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
         </section>
         ${D ? informeHTML() : ''}`;
       const se = $('#prEst'); if(se) se.onchange = e => { F.k = e.target.value; paint(); };
-      $('#prXls').onclick = () => excel(null);
-      $('#prHtml').onclick = () => descargarHTML(null);
+      $('#prXls').onclick = () => excel(pubDet);
+      $('#prHtml').onclick = () => descargarHTML(pubDet);
       return;
     }
     body.innerHTML = `<section class="card">
@@ -4590,7 +4603,11 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
     if(para.v){ const [col, k, w] = para.v.split('|').map(decodeURIComponent); presVerNombres(det, col, k, w); }
     else if(para.tipo === 'html') descargarHTML(det); else excel(det);
   };
-  body.addEventListener('click', e => { const t = e.target.closest('[data-v]'); if(t && body.contains(t)) hacer({ v:t.dataset.v }); });
+  body.addEventListener('click', e => {
+    const t = e.target.closest('[data-v]'); if(!t || !body.contains(t)) return;
+    if(pub){ if(pubDet){ const [col, k, w] = t.dataset.v.split('|').map(decodeURIComponent); presVerNombres(pubDet, col, k, w, { pub:true }); } return; }
+    hacer({ v:t.dataset.v });
+  });
   body.addEventListener('change', e => {
     if(e.target.id !== 'prFiles' || !pedido) return;
     e.stopImmediatePropagation();
