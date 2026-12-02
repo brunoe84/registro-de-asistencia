@@ -1981,6 +1981,7 @@ const SB = {
     if(!this.admin) await this.recuperarAccesos();
     await cargarWiseUlt();
     this.solicitudes = await this.rpc('mis_solicitudes');
+    this.informes = await this.rpc('mis_informes_mcr').catch(() => []);
     if(this.admin){ await this.loadCounts(); this.watchGlobal(); }
     cargarCampana().catch(e => console.warn('avisos', e));
   },
@@ -2073,7 +2074,7 @@ const SB = {
     this.stopWatch();
     if(this.global){ try{ this.client.removeChannel(this.global); }catch(e){} this.global = null; }
     await this.client.auth.signOut({ scope:'local' });
-    this.user = null; this.admin = false; this.entorno = null; ENT.activo = null; loadSettings(); ENT.aplicar(); this.mis = []; this.solicitudes = []; this.barrios = null; this.counts = {solicitudes:0, alertas:0};
+    this.user = null; this.admin = false; this.entorno = null; ENT.activo = null; loadSettings(); ENT.aplicar(); this.mis = []; this.informes = []; this.solicitudes = []; this.barrios = null; this.counts = {solicitudes:0, alertas:0};
     Object.keys(CLASSES).forEach(c => { if(CLASSES[c].remote) delete CLASSES[c]; }); saveClasses();
     // Vuelve la sesión que tenía este dispositivo antes de entrar como administrador,
     // para no perder las clases y accesos que ya tenía.
@@ -2730,6 +2731,7 @@ function homeOnlineHTML(){
     ${mis.filter(retrasoDe).map(c => { const r = retrasoDe(c); return `<section class="section"><button class="late-box" data-go="#/clase/${c.codigo}"><span class="late-ico">🔔</span><span class="ii"><b>Tienes asistencia atrasada</b><small>${esc(prettyName(c.maestro))} · ${esc(c.horario)}: ${r.sesiones} sesión${r.sesiones===1?'':'es'} sin marcar desde el ${esc(fmtDate(r.desde))}.</small></span><span class="btn sm gold">Marcar ahora</span></button></section>`; }).join('')}
     ${mis.length ? `<section class="section"><div class="section-h"><h2>Mis clases</h2><button class="btn sm ghost" data-go="#/entrar">Buscar otra</button></div>
       ${mis.map(c => ({ c, pc:periodoCerradoDeClase(c.programa, c.inicio, c.fin) })).sort((a, b) => !!a.pc - !!b.pc).map(({ c, pc }) => `<button class="item${pc ? ' cerrada' : ''}" data-go="#/clase/${c.codigo}"><span class="ico g">${ICON.book}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b>${pc ? cerradaTag(pc) : ''}<small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}${c.tipo === 'colaborador' ? ' · Colaborador' + (c.vence_en ? ' hasta el '+fmtShort(fechaLocal(c.vence_en)) : '') : ''}</small></span><span class="num-badge">${c.alumnos} alum.</span></button>`).join('')}</section>` : ''}
+    ${(SB.informes || []).length ? `<section class="section"><div class="section-h"><h2>Informes</h2></div>${SB.informes.map(x => `<button class="item" data-go="#/coordinador/${esc(x.entorno)}"><span class="ico t">${ICON.check}</span><span class="ii"><b>Modelo Coordinador</b><small>${esc(x.programa || '')} · capacitaciones y conversaciones · compartido contigo</small></span>${ICON.next}</button>`).join('')}</section>` : ''}
     ${unirArriba ? '' : localesHTML()}
     ${(SB.solicitudes||[]).length ? `<section class="section">${SB.solicitudes.map(s => `<div class="pend-box"><div><b>Solicitud enviada</b><small>${esc(prettyName(s.maestro))} · ${esc(s.horario)}. El administrador la revisará.</small></div></div>`).join('')}</section>` : ''}
     ${SB.admin && anioPorLimpiar() ? `<section class="section"><button class="late-box anio-box" data-go="#/anio"><span class="late-ico">🗓️</span><span class="ii"><b>El año ${anioPorLimpiar()} terminó</b><small>Descarga el Excel del año y limpia los datos para empezar ${anioPorLimpiar() + 1} desde el 1er Periodo.</small></span><span class="btn sm gold">Empezar</span></button></section>` : ''}
@@ -4284,26 +4286,33 @@ const MCR_SEM = [['s1', 'Semana 1', 'Capacitación regional'], ['s2', 'Semana 2'
 const MCR_CONV = [['coord', 'Con coordinador', 'coordinador, director o instructor'], ['sup', 'Solo supervisor', 'solo con el supervisor']];
 const mcrClave = (prog, nombre) => (prog || '') + '|' + norm(nombre);
 const mcrCap = m => MCR_SEM.some(([k]) => m && m[k]);
-async function renderModeloCR(){
-  CUR = { type:'informe-mcr', code:null };
-  app.innerHTML = topbar({ back:'#/informes', title:'Modelo Coordinador', sub:'Informes · capacitación y conversaciones' }) + `<main class="wrap wide full"><div id="mcBody">${loadingHTML('Cargando maestros del Class Roll…')}</div></main>`;
+/* opts.ent: informe compartido (colaborador) de ese entorno; sin él, el del administrador en su entorno. */
+async function renderModeloCR(opts = {}){
+  const compartido = !!opts.ent, YO = CUR = { type:'informe-mcr', code:opts.ent || null };
+  const ENTID = opts.ent || (SB.entorno && SB.entorno.id);
+  if(compartido && !ENT.porId(ENTID)) await ENT.cargar();
+  const entO = ENT.porId(ENTID);
+  app.innerHTML = topbar({ back:compartido ? '#/' : '#/informes', title:'Modelo Coordinador', sub:compartido ? `Informe compartido${entO ? ' · ' + esc(entO.programa) : ''}` : 'Informes · capacitación y conversaciones' }) + `<main class="wrap wide full"><div id="mcBody">${loadingHTML('Cargando maestros del Class Roll…')}</div></main>`;
   bindTop();
   const body = $('#mcBody');
+  // Estacas y periodos del entorno del informe (el colaborador puede tener cargado otro calendario).
+  const ESTS = compartido && entO && ENT.estacasDe(entO).length ? ENT.estacasDe(entO) : PROG_STAKES;
+  const periodosDe = prog => compartido && entO && entO.ajustes && entO.ajustes.periods ? ((entO.ajustes.periods[prog] || []).filter(p => p.s && p.e)) : periodsOf(prog);
   const F = Object.assign({ mes:todayISO().slice(0, 7), k:'', p:'', q:'' }, ST.mcr || {}); ST.mcr = F;
-  let wises = [], extras = new Map(), marcas = new Map();
+  if(F.k && !ESTS.includes(F.k)) F.k = '';
+  let wises = [], extras = new Map(), marcas = new Map(), ADM = !compartido;
   const cargar = async () => {
-    const [w, ex, mc] = await Promise.all([SB.rpc('wise_clases_admin'),
-      traerTodo(() => SB.client.from('modelo_cr_personas').select('*').order('clave')),
-      traerTodo(() => SB.client.from('modelo_cr').select('clave,marcas').eq('mes', F.mes).order('clave'))]);
-    wises = w || []; extras = new Map(ex.map(x => [x.clave, x])); marcas = new Map(mc.map(x => [x.clave, x.marcas || {}]));
+    const d = await SB.rpc('mcr_datos', { entorno:ENTID, mes:F.mes });
+    wises = d.wises || []; extras = new Map((d.personas || []).map(x => [x.clave, x])); marcas = new Map((d.marcas || []).map(x => [x.clave, x.marcas || {}])); ADM = !!d.admin;
   };
-  try{ await SB.ensureSession(); await cargar(); }
-  catch(e){ console.error(e); body.innerHTML = `<div class="warn-box">${/modelo_cr|schema cache|does not exist|42P01/i.test(String(e && (e.message || e.code))) ? 'Falta actualizar la base de datos (migración 0048).' : esc(errMsg(e))}</div>`; return; }
+  try{ if(!ENTID) throw new Error('Sin entorno'); await SB.ensureSession(); await cargar(); }
+  catch(e){ console.error(e); const s = String(e && (e.message || e.code));
+    body.innerHTML = `<div class="warn-box">${/mcr_datos|schema cache|PGRST202|does not exist|42P01/i.test(s) ? 'Falta actualizar la base de datos (migración 0052).' : /42501|acceso/i.test(s) ? 'No tienes acceso a este informe. Pide al administrador el enlace del Modelo Coordinador.' : esc(errMsg(e))}</div>`; return; }
 
   // Personas del mes: maestros del Class Roll con clases del periodo + agregados a mano + quien ya tiene marcas.
   const personas = () => {
     const [y, m] = F.mes.split('-').map(Number), ini = F.mes + '-01', fin = iso(new Date(y, m, 0));
-    const rango = prog => { const p = periodsOf(prog).find(x => x.s <= fin && x.e >= ini); return p ? [p.s, p.e] : [ini, fin]; };
+    const rango = prog => { const p = periodosDe(prog).find(x => x.s <= fin && x.e >= ini); return p ? [p.s, p.e] : [ini, fin]; };
     const R = { S:rango('S'), I:rango('I') }, map = new Map();
     wises.forEach(w => {
       if(w.ignorada || !w.maestro || !w.programa) return;
@@ -4311,7 +4320,7 @@ async function renderModeloCR(){
       if(fs.length && !fs.some(f => f >= a && f <= b)) return;
       const k = mcrClave(w.programa, w.maestro);
       const p = map.get(k) || { clave:k, nombre:w.maestro, estaca:w.estaca || '', barrio:'', programa:w.programa, maestro:true, supervisor:false, celular:'', alumnos:0, clases:0, wise:true };
-      p.alumnos += (w.alumnos || []).length; p.clases++; map.set(k, p);
+      p.alumnos += typeof w.alumnos === 'number' ? w.alumnos : (w.alumnos || []).length; p.clases++; map.set(k, p);
     });
     extras.forEach(x => {
       const p = map.get(x.clave);
@@ -4324,29 +4333,32 @@ async function renderModeloCR(){
       if(x && x.oculto) return;
       map.set(k, x ? { ...x, alumnos:0, clases:0 } : { clave:k, nombre:v.n || k.split('|').slice(1).join(' '), estaca:v.k || '', barrio:'', programa:v.p || k.split('|')[0], maestro:true, supervisor:false, celular:'', alumnos:0, clases:0, antiguo:true });
     });
-    const ord = e => { const i = PROG_STAKES.indexOf(e); return i < 0 ? 99 : i; };
+    const ord = e => { const i = ESTS.indexOf(e); return i < 0 ? 99 : i; };
     return [...map.values()].filter(p => !p.oculto).sort((a, b) => ord(a.estaca) - ord(b.estaca) || String(a.estaca).localeCompare(b.estaca, 'es') || a.programa.localeCompare(b.programa) || a.nombre.localeCompare(b.nombre, 'es'));
   };
   // Guardado: las marcas se envían en lote a los pocos instantes (se puede marcar rápido).
   const pend = new Map(); let tG = null, estado = 'ok';
   const pintarEstado = () => { const el = $('#mcEst'); if(el) el.innerHTML = estado === 'guardando' ? 'Guardando…' : estado === 'error' ? '<b style="color:var(--red)">No se pudo guardar · reintenta</b>' : '✓ Guardado'; };
+  // Solo se envían las casillas que cambiaron (false = desmarcada): así varias personas pueden marcar a la vez.
   const flush = async () => {
     const filas = [...pend.values()]; pend.clear(); if(!filas.length) return;
-    const { error } = await SB.client.from('modelo_cr').upsert(filas, { onConflict:'entorno_id,mes,clave' });
-    if(error){ console.error(error); filas.forEach(f => pend.set(f.clave, f)); estado = 'error'; toast(errMsg(error), 'error'); }
-    else estado = pend.size ? 'guardando' : 'ok';
+    try{ await SB.rpc('mcr_guardar_marcas', { entorno:ENTID, filas }); estado = pend.size ? 'guardando' : 'ok'; }
+    catch(error){ console.error(error); filas.forEach(f => { const q = pend.get(f.clave + '|' + f.mes); pend.set(f.clave + '|' + f.mes, q ? { ...f, marcas:Object.assign({}, f.marcas, q.marcas) } : f); }); estado = 'error'; toast(errMsg(error), 'error'); }
     pintarEstado();
   };
-  const guardarMarcas = p => {
-    const m = marcas.get(p.clave) || {};
-    pend.set(p.clave, { mes:F.mes, clave:p.clave, marcas:Object.assign({}, m, { n:p.nombre, k:p.estaca, p:p.programa }), actualizado_en:new Date().toISOString() });
+  const guardarMarcas = (p, k, v) => {
+    const id = p.clave + '|' + F.mes, f = pend.get(id) || { mes:F.mes, clave:p.clave, marcas:{} };
+    Object.assign(f.marcas, { n:p.nombre, k:p.estaca, p:p.programa, [k]:v }); pend.set(id, f);
     estado = 'guardando'; pintarEstado(); clearTimeout(tG); tG = setTimeout(flush, 700);
   };
   const guardarPersona = async (p, cambios) => {
-    const x = Object.assign({ clave:p.clave, nombre:p.nombre, estaca:p.estaca || '', barrio:p.barrio || '', programa:p.programa || '', maestro:!!p.maestro, supervisor:!!p.supervisor, omse:!!p.omse, maps:p.maps || '', celular:p.celular || '', manual:!p.wise, oculto:false }, extras.get(p.clave) || {}, cambios, { actualizado_en:new Date().toISOString() });
-    delete x.entorno_id;
-    const { error } = await SB.client.from('modelo_cr_personas').upsert([x], { onConflict:'entorno_id,clave' });
-    if(error) throw error;
+    const x = Object.assign({ clave:p.clave, nombre:p.nombre, estaca:p.estaca || '', barrio:p.barrio || '', programa:p.programa || '', maestro:!!p.maestro, supervisor:!!p.supervisor, omse:!!p.omse, maps:p.maps || '', celular:p.celular || '', manual:!p.wise, oculto:false }, extras.get(p.clave) || {}, cambios);
+    delete x.entorno_id; delete x.actualizado_en;
+    if(!ADM) delete x.omse;
+    // Si ya estaba guardada, solo lo que cambió (no pisa lo que otro editó mientras tanto).
+    const fila = extras.has(p.clave) ? Object.assign({ clave:p.clave }, cambios) : Object.assign({}, x);
+    if(!ADM) delete fila.omse;
+    await SB.rpc('mcr_guardar_persona', { entorno:ENTID, fila });
     extras.set(p.clave, x);
   };
 
@@ -4386,10 +4398,10 @@ async function renderModeloCR(){
           <p class="meta" style="margin:2px 0 0">Seguimiento de capacitaciones y conversaciones con maestros y supervisores · ${todos.filter(p => p.wise).length} maestros del Class Roll de las clases del periodo${todos.some(p => !p.wise) ? ` · ${todos.filter(p => !p.wise).length} agregados a mano` : ''} · <span id="mcEst">✓ Guardado</span></p></div></div>
         <div class="inf-f mc-f">
           <label>Mes<select class="inp" id="mcMes">${meses.map(m => `<option value="${m}" ${m === F.mes ? 'selected' : ''}>${esc(mesTxt(m))}</option>`).join('')}</select></label>
-          <label>Estaca<select class="inp" id="mcK"><option value="">Todas</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${F.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>
+          <label>Estaca<select class="inp" id="mcK"><option value="">Todas</option>${ESTS.map(k => `<option value="${esc(k)}" ${F.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>
           <label>Programa<select class="inp" id="mcP"><option value="">Seminarios e Institutos</option><option value="S" ${F.p === 'S' ? 'selected' : ''}>Seminarios</option><option value="I" ${F.p === 'I' ? 'selected' : ''}>Institutos</option></select></label>
           <label>Buscar<input class="inp" id="mcQ" type="search" placeholder="Nombre o barrio" value="${esc(F.q)}"></label>
-          <div class="btn-row" style="margin:0"><button class="btn" id="mcAdd">${ICON.userPlus} Agregar supervisor</button><button class="btn" id="mcCopy" title="Copia la fila de 21 números para pegarla en el Excel del informe">${ICON.copy} Copiar datos</button><button class="btn" id="mcWa">${ICON.chat} WhatsApp</button><button class="btn" id="mcXls">${ICON.download} Excel</button></div>
+          <div class="btn-row" style="margin:0">${ADM && !compartido ? `<button class="btn primary" id="mcShare" title="Enlace para que los supervisores llenen este informe contigo">${ICON.share} Compartir</button>` : ''}<button class="btn" id="mcAdd">${ICON.userPlus} Agregar supervisor</button><button class="btn" id="mcCopy" title="Copia la fila de 21 números para pegarla en el Excel del informe">${ICON.copy} Copiar datos</button><button class="btn" id="mcWa">${ICON.chat} WhatsApp</button><button class="btn" id="mcXls">${ICON.download} Excel</button></div>
         </div>
       </section>
       <section class="mc-kpis">
@@ -4400,15 +4412,15 @@ async function renderModeloCR(){
         <div class="mc-kpi wide"><span>Conversaciones con maestros</span><div class="mc-sem"><div><b>${R.coord}</b><small>Con el coordinador,<br>director o instructor</small></div><div><b>${R.soloSup}</b><small>Solo con<br>el supervisor</small></div><div class="tot"><b>${R.coord + R.soloSup}</b><small>Total</small></div><div><b>${R.porSup}</b><small>Capacitados con conversación<br>de su supervisor</small></div></div></div>
       </section>
       ${!L.length ? `<div class="empty">${todos.length ? 'Nadie coincide con los filtros.' : 'No hay maestros en el Class Roll de este periodo. Lee la carpeta DEL DÍA en Class Roll de Wise.'}</div>` : `<section class="card mc-card"><div class="inf-scroll"><table class="mc-t">
-        <thead><tr><th class="l" rowspan="2">Maestro o supervisor</th><th rowspan="2">Prog.</th><th colspan="3">Rol</th><th colspan="4">Capacitaciones</th><th rowspan="2">Part.</th><th colspan="2">Conversaciones</th><th rowspan="2">Alumnos<small>Class Roll</small></th><th rowspan="2">Cel.</th><th rowspan="2">Maps</th></tr>
-          <tr class="sub"><th>Maestro</th><th>Superv.</th><th title="Documento interno">OMSE</th>${MCR_SEM.map(([, t, d]) => `<th title="${esc(d)}">${t.replace('Semana ', 'S')}<small>${esc(d.replace('Capacitación', 'Cap.').replace('Rezagados', 'Rezag.'))}</small></th>`).join('')}${MCR_CONV.map(([, t, d]) => `<th title="${esc(d)}">${t}</th>`).join('')}</tr></thead>
-        ${grupos.map(g => `<tbody><tr class="mc-g"><td class="l" colspan="16"><b>${esc(stakeShort(g.k) || 'Sin estaca').toUpperCase()}</b> <small>${g.L.filter(p => p.maestro).length} maestros · ${g.L.filter(p => p.supervisor).length} supervisores · ${g.L.filter(p => mcrCap(marcas.get(p.clave))).length} capacitados</small></td></tr>
+        <thead><tr><th class="l" rowspan="2">Maestro o supervisor</th><th rowspan="2">Prog.</th><th colspan="${ADM ? 3 : 2}">Rol</th><th colspan="4">Capacitaciones</th><th rowspan="2">Part.</th><th colspan="2">Conversaciones</th><th rowspan="2">Alumnos<small>Class Roll</small></th><th rowspan="2">Cel.</th><th rowspan="2">Maps</th></tr>
+          <tr class="sub"><th>Maestro</th><th>Superv.</th>${ADM ? '<th title="Documento interno">OMSE</th>' : ''}${MCR_SEM.map(([, t, d]) => `<th title="${esc(d)}">${t.replace('Semana ', 'S')}<small>${esc(d.replace('Capacitación', 'Cap.').replace('Rezagados', 'Rezag.'))}</small></th>`).join('')}${MCR_CONV.map(([, t, d]) => `<th title="${esc(d)}">${t}</th>`).join('')}</tr></thead>
+        ${grupos.map(g => `<tbody><tr class="mc-g"><td class="l" colspan="${ADM ? 15 : 14}"><b>${esc(stakeShort(g.k) || 'Sin estaca').toUpperCase()}</b> <small>${g.L.filter(p => p.maestro).length} maestros · ${g.L.filter(p => p.supervisor).length} supervisores · ${g.L.filter(p => mcrCap(marcas.get(p.clave))).length} capacitados</small></td></tr>
           ${g.L.map(p => { const m = marcas.get(p.clave) || {}; const part = MCR_SEM.filter(([k]) => m[k]).length; n++;
             return `<tr class="${mcrCap(m) ? 'cap' : ''}"><td class="l"><button class="mc-n" data-ed="${esc(p.clave)}"><span class="mc-i">${n}</span><span><b>${esc(p.nombre)}</b><small>${[p.barrio, p.wise ? `${p.clases} clase${p.clases === 1 ? '' : 's'}` : p.antiguo ? 'ya no está en el Class Roll' : 'agregado a mano'].filter(Boolean).map(esc).join(' · ')}</small></span></button></td>
               <td><span class="badge ${p.programa === 'S' ? 'b-sem' : 'b-inst'}">${p.programa === 'S' ? 'SEM' : 'INST'}</span></td>
               <td class="mc-c"><span class="mc-r${p.maestro ? ' on' : ''}">${p.maestro ? '✓' : ''}</span></td>
               <td class="mc-c"><button class="mc-x sup${p.supervisor ? ' on' : ''}" data-sup="${esc(p.clave)}" title="Es supervisor">${p.supervisor ? '✓' : ''}</button></td>
-              <td class="mc-c"><button class="mc-x omse${p.omse ? ' on' : ''}" data-omse="${esc(p.clave)}" title="OMSE (documento interno)">${p.omse ? '✓' : ''}</button></td>
+              ${ADM ? `<td class="mc-c"><button class="mc-x omse${p.omse ? ' on' : ''}" data-omse="${esc(p.clave)}" title="OMSE (documento interno)">${p.omse ? '✓' : ''}</button></td>` : ''}
               ${MCR_SEM.map(([k, t, d]) => chk(p, k, t + ' · ' + d)).join('')}
               <td class="mc-c"><b class="mc-part p${part}">${part}</b></td>
               ${MCR_CONV.map(([k, t, d]) => chk(p, k, 'Conversación ' + d)).join('')}
@@ -4425,7 +4437,7 @@ async function renderModeloCR(){
     let tq; $('#mcQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { F.q = e.target.value; conservarVista(body, paint); const q = $('#mcQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); };
     $$('.mc-x[data-k]', body).forEach(b => b.onclick = () => {
       const p = porClave.get(b.dataset.c), m = Object.assign({}, marcas.get(p.clave) || {}), k = b.dataset.k;
-      m[k] = !m[k]; if(!m[k]) delete m[k]; marcas.set(p.clave, m); guardarMarcas(p);
+      m[k] = !m[k]; if(!m[k]) delete m[k]; marcas.set(p.clave, m); guardarMarcas(p, k, !!m[k]);
       conservarVista(body, paint);
     });
     $$('[data-maps]', body).forEach(b => b.onclick = () => editarMaps(porClave.get(b.dataset.maps)));
@@ -4440,6 +4452,7 @@ async function renderModeloCR(){
     $$('[data-ed]', body).forEach(b => b.onclick = () => editar(porClave.get(b.dataset.ed)));
     $$('[data-wa]', body).forEach(a => a.onclick = e => { e.preventDefault(); waOpen('', a.dataset.wa); });
     $('#mcAdd').onclick = () => editar(null);
+    const sh = $('#mcShare'); if(sh) sh.onclick = compartirMCR;
     $('#mcWa').onclick = () => waOpen(texto(L, R));
     // La fila de números del Excel del informe (21 columnas, separadas por tabulación para pegarlas en celdas).
     $('#mcCopy').onclick = () => {
@@ -4475,11 +4488,11 @@ async function renderModeloCR(){
   };
   // Agregar (supervisor u otra persona) o editar barrio, celular, rol y si va en la lista.
   const editar = p => {
-    const nuevo = !p, x = p || { nombre:'', estaca:F.k || PROG_STAKES[0] || '', programa:F.p || 'S', barrio:'', celular:'', supervisor:true, maestro:false, wise:false };
+    const nuevo = !p, x = p || { nombre:'', estaca:F.k || ESTS[0] || '', programa:F.p || 'S', barrio:'', celular:'', supervisor:true, maestro:false, wise:false };
     const campo = (id, label, v, extra='') => `<div class="field"><label>${label}</label><input id="${id}" value="${esc(v || '')}" ${extra}></div>`;
     sheet(`${sheetHead(nuevo ? 'Agregar supervisor' : 'Datos de la persona', esc(nuevo ? 'Modelo Coordinador' : x.nombre))}
       ${nuevo ? campo('meN', 'Apellidos y nombres', '', 'placeholder="Ej.: Pérez Díaz, Ana María"') : ''}
-      <div class="row2">${nuevo || !x.wise ? `<div class="field"><label>Estaca</label><select id="meK">${PROG_STAKES.map(k => `<option value="${esc(k)}" ${x.estaca === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></div>
+      <div class="row2">${nuevo || !x.wise ? `<div class="field"><label>Estaca</label><select id="meK">${ESTS.map(k => `<option value="${esc(k)}" ${x.estaca === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></div>
         <div class="field"><label>Programa</label><select id="meP"><option value="S" ${x.programa === 'S' ? 'selected' : ''}>Seminarios</option><option value="I" ${x.programa === 'I' ? 'selected' : ''}>Institutos</option></select></div>` : ''}</div>
       <div class="row2">${campo('meB', 'Barrio', x.barrio)}${campo('meC', 'Celular', x.celular, 'type="tel" inputmode="tel"')}</div>
       <div class="field"><label class="est-chk"><input type="checkbox" id="meS" ${x.supervisor ? 'checked' : ''}> Es supervisor</label>${nuevo || !x.wise ? `<label class="est-chk" style="margin-left:14px"><input type="checkbox" id="meM" ${x.maestro ? 'checked' : ''}> También es maestro</label>` : ''}</div>
@@ -4519,16 +4532,90 @@ async function renderModeloCR(){
         ['Participaciones', R.part, MCR_SEM.map(([k, t]) => `${t}: ${R.sem[k]}`).join(' · '), ''], ['Conversaciones', R.coord + R.soloSup, `Con el coordinador: ${R.coord} · solo con el supervisor: ${R.soloSup} · capacitados por supervisor: ${R.porSup}`, '']];
       res.forEach((r, i) => { const row = 3 + i; st(ws.getCell(`A${row}`), { h:'left', b:true }); ws.mergeCells(`A${row}:C${row}`); ws.getCell(`A${row}`).value = r[0]; st(ws.getCell(`D${row}`), { b:true, fill:CL }).value = r[1]; ws.mergeCells(`E${row}:L${row}`); st(ws.getCell(`E${row}`), { h:'left' }).value = r[3] !== '' ? `${r[2]}: ${r[3]} (${r[1] ? Math.round(r[3] / r[1] * 100) : 0} %)` : r[2]; });
       const H = ['Nro', 'Estaca', 'Barrio', 'OMSE', 'Apellidos y nombres', 'Maestro', 'Supervisor', 'Programa', 'Participación', ...MCR_SEM.map(([, t, d]) => `${t}\n(${d})`), 'Con el coordinador / director / instructor', 'Sólo con el supervisor', 'Alumnos (Class Roll)', 'Celular', 'Maps'];
-      const hr = ws.getRow(9); hr.height = 42; H.forEach((h, i) => st(hr.getCell(i + 1), { b:true, color:W, fill:AZ, size:9 }).value = h);
+      // El colaborador no ve el OMSE (documento interno): esa columna se quita.
+      const sinOmse = a => ADM ? a : a.filter((_, j) => j !== 3), NOM = ADM ? 4 : 3;
+      if(!ADM) ws.columns = [6, 12, 18, 34, 9, 11, 12, 12, 11, 11, 11, 11, 15, 13, 11, 14, 40].map(w => ({ width:w }));
+      const hr = ws.getRow(9); hr.height = 42; sinOmse(H).forEach((h, i) => st(hr.getCell(i + 1), { b:true, color:W, fill:AZ, size:9 }).value = h);
       L.forEach((p, i) => {
         const m = marcas.get(p.clave) || {}, row = ws.getRow(10 + i);
-        [i + 1, stakeShort(p.estaca).toUpperCase(), p.barrio, p.omse ? 1 : 0, p.nombre, p.maestro ? 1 : 0, p.supervisor ? 1 : 0, p.programa === 'S' ? 'Seminarios' : 'Institutos', MCR_SEM.filter(([k]) => m[k]).length,
-          ...MCR_SEM.map(([k]) => m[k] ? 1 : 0), m.coord ? 1 : 0, m.sup ? 1 : 0, p.alumnos || 0, p.celular || '', p.maps || ''].forEach((v, j) => st(row.getCell(j + 1), { h: j === 4 || j === 2 ? 'left' : 'center', fill: mcrCap(m) && j === 4 ? 'FFE4F3EE' : undefined }).value = v);
+        sinOmse([i + 1, stakeShort(p.estaca).toUpperCase(), p.barrio, p.omse ? 1 : 0, p.nombre, p.maestro ? 1 : 0, p.supervisor ? 1 : 0, p.programa === 'S' ? 'Seminarios' : 'Institutos', MCR_SEM.filter(([k]) => m[k]).length,
+          ...MCR_SEM.map(([k]) => m[k] ? 1 : 0), m.coord ? 1 : 0, m.sup ? 1 : 0, p.alumnos || 0, p.celular || '', p.maps || '']).forEach((v, j) => st(row.getCell(j + 1), { h: j === NOM || j === 2 ? 'left' : 'center', fill: mcrCap(m) && j === NOM ? 'FFE4F3EE' : undefined }).value = v);
       });
       downloadBlob(await xlBlob(wb), `Modelo Coordinador - ${mesTxt(F.mes)}${F.k ? ' - ' + stakeShort(F.k) : ''}.xlsx`);
     }catch(e){ console.error(e); toast(errMsg(e), 'error'); }
   };
   paint();
+  // Colaborativo: cada 30 s trae lo que marcaron los demás (si no hay nada pendiente ni una ventana abierta).
+  const tAuto = setInterval(async () => {
+    if(CUR !== YO || !document.body.contains(body)){ clearInterval(tAuto); return; }
+    if(document.visibilityState !== 'visible' || pend.size || layer.children.length || document.activeElement === $('#mcQ')) return;
+    try{ const mes = F.mes; await cargar(); if(CUR === YO && mes === F.mes && !pend.size) conservarVista(body, paint); }catch(e){ console.warn('mcr auto', e); }
+  }, 30000);
+}
+/* Administrador: enlace del Modelo Coordinador para colaboradores (como el de colaborar en una clase). */
+async function compartirMCR(){
+  let d;
+  try{ d = await SB.rpc('mcr_enlace', { renovar:false }); }
+  catch(e){ console.error(e); toast(/mcr_enlace|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0052).' : errMsg(e), 'error'); return; }
+  const url = () => `${location.origin}${location.pathname}#/informecoordinador/${d.clave}`;
+  const msg = () => `Te comparto el *Modelo Coordinador*${SB.entorno && SB.entorno.programa ? ' de ' + SB.entorno.programa : ''} para que marques las capacitaciones y conversaciones de tus maestros. Ábrelo aquí; después lo encontrarás en tu panel principal, en *Informes*:\n${url()}`;
+  sheet(`${sheetHead('Compartir informe', 'Modelo Coordinador')}<div id="mcsB"></div>`, {
+    onMount(el){
+      const box = $('#mcsB', el);
+      const pint = () => {
+        const C = d.colaboradores || [];
+        box.innerHTML = `<p class="hint" style="margin-top:0">Quien abra este enlace queda como <b>colaborador</b> del informe: lo ve en su panel principal (sección <b>Informes</b>) y puede marcar las casillas. Todo lo que marquen lo ves aquí mismo. No ven el OMSE.</p>
+          <div class="field"><label>Enlace</label><input id="mcsU" readonly value="${esc(url())}"></div>
+          <div class="btn-row"><button class="btn" id="mcsC">${ICON.copy} Copiar enlace</button><button class="btn wa-btn" id="mcsW">${ICON.wa} Copiar y enviar</button><button class="btn" id="mcsR" title="El enlace actual deja de servir para entrar">${ICON.refresh || ICON.link} Cambiar enlace</button></div>
+          <h3 style="margin:16px 0 6px;font-size:14px">Colaboradores (${C.length})</h3>
+          ${C.length ? C.map(c => `<div class="item" style="cursor:default"><span class="ico g">${ICON.users}</span><span class="ii"><b>${esc(c.nombre || 'Sin nombre')}</b><small>Desde ${esc(fechaCorta(c.creado_en))} · último uso ${esc(fechaCorta(c.usado_en))}</small></span><button class="btn sm danger" data-quitar="${esc(c.usuario)}">Quitar</button></div>`).join('')
+            : '<p class="hint" style="margin:0">Todavía nadie entró con el enlace.</p>'}`;
+        $('#mcsU', box).onclick = e => e.target.select();
+        $('#mcsC', box).onclick = () => copyText(url(), 'Enlace copiado');
+        $('#mcsW', box).onclick = () => { copyText(msg(), 'Mensaje copiado'); waOpen(msg()); };
+        const r = $('#mcsR', box);
+        r.onclick = async () => {
+          if(!r.dataset.ok){ r.dataset.ok = '1'; r.textContent = '¿Seguro? Toca otra vez'; r.classList.add('danger'); return; }
+          try{ d = await SB.rpc('mcr_enlace', { renovar:true }); toast('Enlace nuevo: el anterior ya no sirve para entrar', 'ok'); pint(); }catch(e){ toast(errMsg(e), 'error'); }
+        };
+        $$('[data-quitar]', box).forEach(b => b.onclick = async () => {
+          if(!b.dataset.ok){ b.dataset.ok = '1'; b.textContent = '¿Quitar?'; return; }
+          try{ await SB.rpc('mcr_quitar_colaborador', { usuario:b.dataset.quitar }); d = await SB.rpc('mcr_enlace', { renovar:false }); toast('Colaborador quitado', 'ok'); pint(); }catch(e){ toast(errMsg(e), 'error'); }
+        });
+      };
+      pint();
+    }
+  });
+}
+/* Llegó con el enlace del Modelo Coordinador: queda como colaborador y entra al informe. */
+async function unirseMCR(clave){
+  app.innerHTML = topbar({ back:'#/', title:'Modelo Coordinador', sub:'Informe compartido' }) + `<main class="wrap">${loadingHTML('Abriendo el informe…')}</main>`;
+  bindTop();
+  try{
+    await SB.readyP; await SB.ensureSession();
+    if(!(await aceptarTerminos('colaborar_informe'))){ go('#/'); return; }
+    let nombre = myName();
+    if(!nombre){
+      nombre = await new Promise(res => {
+        let done = false;
+        sheet(`${sheetHead('¿Cómo te llamas?', 'Modelo Coordinador')}<p class="hint" style="margin-top:0">El administrador verá tu nombre en la lista de colaboradores del informe.</p>
+          <div class="field"><label>Nombre y apellido</label><input id="mjN" autocomplete="name" autocapitalize="words"></div>
+          <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="mjOk">Continuar</button></div>`, {
+          onMount(el, close){ const i = $('#mjN', el); setTimeout(() => i.focus(), 250);
+            $('#mjOk', el).onclick = () => { const v = i.value.trim(); if(!v) return toast('Escribe tu nombre.', 'warn'); done = true; res(v); close(); }; },
+          onClose(){ if(!done) res(null); }
+        });
+      });
+      if(!nombre){ go('#/'); return; }
+      setMyName(nombre);
+    }
+    const r = await SB.rpc('mcr_unirse', { clave_enlace:clave, nombre });
+    if(!r || !r.entorno){ toast('Ese enlace ya no funciona. Pide al administrador el enlace nuevo del informe.', 'error', { ms:6000 }); go('#/'); return; }
+    if(r.admin && SB.admin && SB.entorno && SB.entorno.id === r.entorno){ go('#/informes/coordinador'); return; }
+    toast('✓ Ya eres colaborador del Modelo Coordinador. Lo encontrarás en tu panel principal, en Informes.', 'ok', { ms:5000 });
+    SB.informes = await SB.rpc('mis_informes_mcr').catch(() => SB.informes || []);
+    location.replace('#/coordinador/' + r.entorno);
+  }catch(e){ console.error(e); toast(/mcr_unirse|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Este enlace todavía no está disponible.' : errMsg(e), 'error'); go('#/'); }
 }
 
 // Trae todas las filas de una consulta, de 1000 en 1000. build() arma la consulta (sin .range).
@@ -6059,6 +6146,8 @@ function route(){
   if(parts[0] === 'terminos' || parts[0] === 'privacidad') return renderLegal(parts[0]);
   if(parts[0] === 'entrar') return renderEntrar();
   if(parts[0] === 'supervisor') return renderSupervisor();
+  if(parts[0] === 'informecoordinador' && parts[1]) return unirseMCR(parts[1]);
+  if(parts[0] === 'coordinador' && parts[1]) return renderModeloCR({ ent:parts[1] });
   if(parts[0] === 'administradores'){ if(SB.admin && SB.entorno && SB.entorno.general) return renderAdministradores(); go('#/'); return; }
   if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio'].includes(parts[0])){
     if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : renderInformes();
@@ -6393,7 +6482,7 @@ function renderLegal(k){
     <p class="hint"><a href="#/${k === 'terminos' ? 'privacidad' : 'terminos'}">${k === 'terminos' ? 'Ver la Política de Privacidad' : 'Ver los Términos y Condiciones'}</a></p></section></main>`;
   bindTop();
 }
-const TERMS_CTX = { evento:'crear un evento', crear_clase:'crear una clase', adoptar:'adoptar una clase', colaborar_clase:'colaborar en una clase', colaborar_evento:'colaborar en un evento', solicitar_acceso:'pedir acceso a una clase', supervisor:'supervisar clases' };
+const TERMS_CTX = { evento:'crear un evento', crear_clase:'crear una clase', adoptar:'adoptar una clase', colaborar_clase:'colaborar en una clase', colaborar_evento:'colaborar en un evento', solicitar_acceso:'pedir acceso a una clase', supervisor:'supervisar clases', colaborar_informe:'colaborar en un informe' };
 /** Pide aceptar los términos (una vez por versión en este celular) y lo registra en línea. */
 async function aceptarTerminos(ctx, { servidor = false } = {}){
   if(LS.get('ca_terminos', '') !== TERMS_VERSION){
