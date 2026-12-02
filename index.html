@@ -190,11 +190,15 @@ button:focus-visible,a:focus-visible,summary:focus-visible,label:focus-visible,[
 .mc-t th{background:var(--ink);color:#fff;font-size:11.5px;font-weight:700;padding:7px 6px;text-align:center;border:1px solid rgba(255,255,255,.18)}
 .mc-t th small{display:block;font-weight:500;font-size:10.5px;opacity:.85}
 .mc-t tr.sub th{font-weight:600}
-.mc-t td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center}
+.mc-t td{border-bottom:1px solid var(--border-2);padding:4px 6px;text-align:center}
+.mc-card .inf-scroll{max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px);overflow:auto}
+.mc-t thead{position:sticky;top:0;z-index:5}
+.mc-t thead th{box-shadow:inset 0 -1px 0 rgba(255,255,255,.18)}
+.mc-t tbody tr:not(.mc-g):hover td{background:var(--soft)}
 .mc-t .l{text-align:left;position:sticky;left:0;z-index:2;background:var(--card)}
 .mc-t th.l{background:var(--ink);z-index:3}
 .mc-t tr.cap td.l{box-shadow:inset 4px 0 0 var(--teal,#1F8A70)}
-.mc-g td{background:var(--soft)!important;padding:8px 10px;font-size:12.5px}
+.mc-g td{background:var(--soft)!important;border-top:2px solid var(--border-2);padding:8px 10px;font-size:12.5px}
 .mc-g small{color:var(--muted);font-weight:600;margin-left:6px}
 .mc-n{display:flex;align-items:center;gap:10px;border:0;background:none;padding:4px 2px;text-align:left;cursor:pointer;min-width:250px;max-width:340px;font:inherit;color:inherit}
 .mc-n b{display:block;font-size:13.5px}
