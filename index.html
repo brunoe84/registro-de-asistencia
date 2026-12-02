@@ -186,7 +186,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,label:focus-visible,[
 .mc-sem small{display:block;font-size:11px;color:var(--muted);line-height:1.25}
 .mc-sem .tot b{color:var(--blue)}
 .mc-card{padding:0;overflow:hidden}
-.mc-t{border-collapse:collapse;width:100%;font-size:13.5px;min-width:980px}
+.mc-t{border-collapse:collapse;width:100%;font-size:13.5px;min-width:1060px}
 .mc-t th{background:var(--ink);color:#fff;font-size:11.5px;font-weight:700;padding:7px 6px;text-align:center;border:1px solid rgba(255,255,255,.18)}
 .mc-t th small{display:block;font-weight:500;font-size:10.5px;opacity:.85}
 .mc-t tr.sub th{font-weight:600}
@@ -215,6 +215,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible,label:focus-visible,[
 .mc-wa{color:var(--green);display:inline-grid;place-items:center}
 .mc-wa svg{width:18px;height:18px}
 .mc-add{border:1px dashed var(--border-2);background:none;border-radius:8px;width:28px;height:28px;color:var(--muted);cursor:pointer}
+.mc-maps{width:78px;white-space:nowrap}
+.mc-map{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#E8F0FE;color:#1A73E8;vertical-align:middle}
+.mc-map svg{width:17px;height:17px}
+.mc-ed{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:4px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;vertical-align:middle}
+.mc-ed:hover{background:var(--soft);color:var(--ink)}
+.mc-ed svg{width:15px;height:15px}
 .ent-chip{font-size:11.5px;font-weight:700;color:var(--blue-2);background:var(--blue-50);border:1px solid var(--blue-100);border-radius:999px;padding:3px 10px;white-space:nowrap}
 button.ent-chip{cursor:pointer;font-family:inherit}
 button.ent-chip:hover{background:var(--blue-100)}
@@ -1302,6 +1308,7 @@ const ICON = {
   home: I('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>'),
   search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
   wa: '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>',
+  pin: I('<path d="M12 22s7-6.1 7-12a7 7 0 0 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/>'),
   check: I('<path d="M20 6L9 17l-5-5"/>'), bell: I('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'), x: I('<path d="M18 6L6 18M6 6l12 12"/>'), plus: I('<path d="M12 5v14M5 12h14"/>'),
   userPlus: I('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>'),
   users: I('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'),
@@ -4304,7 +4311,7 @@ async function renderModeloCR(){
     });
     extras.forEach(x => {
       const p = map.get(x.clave);
-      if(p) Object.assign(p, { barrio:x.barrio || '', celular:x.celular || '', supervisor:!!x.supervisor, omse:!!x.omse, oculto:!!x.oculto, estaca:x.estaca || p.estaca });
+      if(p) Object.assign(p, { barrio:x.barrio || '', celular:x.celular || '', supervisor:!!x.supervisor, omse:!!x.omse, maps:x.maps || '', oculto:!!x.oculto, estaca:x.estaca || p.estaca });
       else if(x.manual && !x.oculto) map.set(x.clave, { ...x, alumnos:0, clases:0, wise:false });
     });
     marcas.forEach((v, k) => {
@@ -4332,7 +4339,7 @@ async function renderModeloCR(){
     estado = 'guardando'; pintarEstado(); clearTimeout(tG); tG = setTimeout(flush, 700);
   };
   const guardarPersona = async (p, cambios) => {
-    const x = Object.assign({ clave:p.clave, nombre:p.nombre, estaca:p.estaca || '', barrio:p.barrio || '', programa:p.programa || '', maestro:!!p.maestro, supervisor:!!p.supervisor, omse:!!p.omse, celular:p.celular || '', manual:!p.wise, oculto:false }, extras.get(p.clave) || {}, cambios, { actualizado_en:new Date().toISOString() });
+    const x = Object.assign({ clave:p.clave, nombre:p.nombre, estaca:p.estaca || '', barrio:p.barrio || '', programa:p.programa || '', maestro:!!p.maestro, supervisor:!!p.supervisor, omse:!!p.omse, maps:p.maps || '', celular:p.celular || '', manual:!p.wise, oculto:false }, extras.get(p.clave) || {}, cambios, { actualizado_en:new Date().toISOString() });
     delete x.entorno_id;
     const { error } = await SB.client.from('modelo_cr_personas').upsert([x], { onConflict:'entorno_id,clave' });
     if(error) throw error;
@@ -4389,9 +4396,9 @@ async function renderModeloCR(){
         <div class="mc-kpi wide"><span>Conversaciones con maestros</span><div class="mc-sem"><div><b>${R.coord}</b><small>Con el coordinador,<br>director o instructor</small></div><div><b>${R.soloSup}</b><small>Solo con<br>el supervisor</small></div><div class="tot"><b>${R.coord + R.soloSup}</b><small>Total</small></div><div><b>${R.porSup}</b><small>Capacitados con conversación<br>de su supervisor</small></div></div></div>
       </section>
       ${!L.length ? `<div class="empty">${todos.length ? 'Nadie coincide con los filtros.' : 'No hay maestros en el Class Roll de este periodo. Lee la carpeta DEL DÍA en Class Roll de Wise.'}</div>` : `<section class="card mc-card"><div class="inf-scroll"><table class="mc-t">
-        <thead><tr><th class="l" rowspan="2">Maestro o supervisor</th><th rowspan="2">Prog.</th><th colspan="3">Rol</th><th colspan="4">Capacitaciones</th><th rowspan="2">Part.</th><th colspan="2">Conversaciones</th><th rowspan="2">Alumnos<small>Class Roll</small></th><th rowspan="2">Cel.</th></tr>
+        <thead><tr><th class="l" rowspan="2">Maestro o supervisor</th><th rowspan="2">Prog.</th><th colspan="3">Rol</th><th colspan="4">Capacitaciones</th><th rowspan="2">Part.</th><th colspan="2">Conversaciones</th><th rowspan="2">Alumnos<small>Class Roll</small></th><th rowspan="2">Cel.</th><th rowspan="2">Maps</th></tr>
           <tr class="sub"><th>Maestro</th><th>Superv.</th><th title="Documento interno">OMSE</th>${MCR_SEM.map(([, t, d]) => `<th title="${esc(d)}">${t.replace('Semana ', 'S')}<small>${esc(d.replace('Capacitación', 'Cap.').replace('Rezagados', 'Rezag.'))}</small></th>`).join('')}${MCR_CONV.map(([, t, d]) => `<th title="${esc(d)}">${t}</th>`).join('')}</tr></thead>
-        ${grupos.map(g => `<tbody><tr class="mc-g"><td class="l" colspan="15"><b>${esc(stakeShort(g.k) || 'Sin estaca').toUpperCase()}</b> <small>${g.L.filter(p => p.maestro).length} maestros · ${g.L.filter(p => p.supervisor).length} supervisores · ${g.L.filter(p => mcrCap(marcas.get(p.clave))).length} capacitados</small></td></tr>
+        ${grupos.map(g => `<tbody><tr class="mc-g"><td class="l" colspan="16"><b>${esc(stakeShort(g.k) || 'Sin estaca').toUpperCase()}</b> <small>${g.L.filter(p => p.maestro).length} maestros · ${g.L.filter(p => p.supervisor).length} supervisores · ${g.L.filter(p => mcrCap(marcas.get(p.clave))).length} capacitados</small></td></tr>
           ${g.L.map(p => { const m = marcas.get(p.clave) || {}; const part = MCR_SEM.filter(([k]) => m[k]).length; n++;
             return `<tr class="${mcrCap(m) ? 'cap' : ''}"><td class="l"><button class="mc-n" data-ed="${esc(p.clave)}"><span class="mc-i">${n}</span><span><b>${esc(p.nombre)}</b><small>${[p.barrio, p.wise ? `${p.clases} clase${p.clases === 1 ? '' : 's'}` : p.antiguo ? 'ya no está en el Class Roll' : 'agregado a mano'].filter(Boolean).map(esc).join(' · ')}</small></span></button></td>
               <td><span class="badge ${p.programa === 'S' ? 'b-sem' : 'b-inst'}">${p.programa === 'S' ? 'SEM' : 'INST'}</span></td>
@@ -4402,7 +4409,8 @@ async function renderModeloCR(){
               <td class="mc-c"><b class="mc-part p${part}">${part}</b></td>
               ${MCR_CONV.map(([k, t, d]) => chk(p, k, 'Conversación ' + d)).join('')}
               <td class="mc-c">${p.alumnos || '—'}</td>
-              <td class="mc-c">${p.celular ? `<a href="#" class="mc-wa" data-wa="${esc(p.celular)}" title="${esc(p.celular)}">${ICON.chat}</a>` : `<button class="mc-add" data-ed="${esc(p.clave)}" title="Agregar celular">+</button>`}</td></tr>`; }).join('')}</tbody>`).join('')}
+              <td class="mc-c">${p.celular ? `<a href="#" class="mc-wa" data-wa="${esc(p.celular)}" title="${esc(p.celular)}">${ICON.chat}</a>` : `<button class="mc-add" data-ed="${esc(p.clave)}" title="Agregar celular">+</button>`}</td>
+              <td class="mc-c mc-maps">${p.maps ? `<a href="${esc(p.maps)}" target="_blank" rel="noopener" class="mc-map" title="Abrir en Google Maps">${ICON.pin}</a><button class="mc-ed" data-maps="${esc(p.clave)}" title="Editar enlace">${ICON.edit}</button>` : `<button class="mc-add" data-maps="${esc(p.clave)}" title="Agregar enlace de Google Maps">+</button>`}</td></tr>`; }).join('')}</tbody>`).join('')}
       </table></div></section>`}
       <p class="hint" style="margin:6px 2px">Toca una casilla para marcarla o desmarcarla; se guarda sola. <b>Capacitado</b>: participó al menos en una semana del mes. La lista de maestros se toma del Class Roll de Wise de las clases del periodo, así que cambia sola cuando cambian los maestros. Toca un nombre para agregar barrio y celular, marcarlo como supervisor u ocultarlo.</p>`;
     pintarEstado();
@@ -4416,6 +4424,7 @@ async function renderModeloCR(){
       m[k] = !m[k]; if(!m[k]) delete m[k]; marcas.set(p.clave, m); guardarMarcas(p);
       conservarVista(body, paint);
     });
+    $$('[data-maps]', body).forEach(b => b.onclick = () => editarMaps(porClave.get(b.dataset.maps)));
     $$('[data-omse]', body).forEach(b => b.onclick = async () => {
       const p = porClave.get(b.dataset.omse);
       try{ await guardarPersona(p, { omse:!p.omse }); conservarVista(body, paint); }catch(e){ console.error(e); toast(/omse/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0049).' : errMsg(e), 'error'); }
@@ -4436,6 +4445,29 @@ async function renderModeloCR(){
       copyText(fila.join('	'), `Datos copiados (${fila.length} columnas): pégalos en la primera celda de la fila`);
     };
     $('#mcXls').onclick = () => excel(L, R);
+  };
+  // Enlace de Google Maps de la persona (ubicación): agregar, cambiar o quitar.
+  const editarMaps = p => {
+    sheet(`${sheetHead(p.maps ? 'Editar ubicación' : 'Agregar ubicación', esc(p.nombre))}
+      <div class="field"><label>Enlace de Google Maps</label><input id="mpU" type="url" value="${esc(p.maps || '')}" placeholder="https://maps.app.goo.gl/…" autocomplete="off"></div>
+      <p class="hint">En Google Maps toca <b>Compartir</b> → <b>Copiar enlace</b> y pégalo aquí.</p>
+      <div class="sh-foot">${p.maps ? '<button class="btn danger" id="mpDel">Quitar</button>' : ''}<button class="btn" data-close>Cancelar</button><button class="btn primary" id="mpOk">${ICON.save} Guardar</button></div>`, {
+      onMount(el, close){
+        setTimeout(() => $('#mpU', el).focus(), 250);
+        const guardar = async url => {
+          try{ await guardarPersona(p, { maps:url }); close(); toast(url ? 'Ubicación guardada' : 'Ubicación quitada', 'ok'); conservarVista(body, paint); }
+          catch(e){ console.error(e); toast(/maps/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0051).' : errMsg(e), 'error'); }
+        };
+        $('#mpOk', el).onclick = () => {
+          let u = $('#mpU', el).value.trim();
+          if(u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+          u = u.replace(/^http:/i, 'https:');
+          if(u && !/^https:\/\/([a-z0-9-]+\.)*(google\.[a-z.]+|goo\.gl)\//i.test(u)) return toast('Pega un enlace de Google Maps.', 'warn');
+          guardar(u);
+        };
+        const d = $('#mpDel', el); if(d) d.onclick = () => guardar('');
+      }
+    });
   };
   // Agregar (supervisor u otra persona) o editar barrio, celular, rol y si va en la lista.
   const editar = p => {
@@ -4477,17 +4509,17 @@ async function renderModeloCR(){
       const ExcelJS = await excelLib(), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('MODELO CR', { views:[{ state:'frozen', ySplit:9, xSplit:5 }] });
       const AZ = 'FF13233F', W = 'FFFFFFFF', CL = 'FFEBF0FC';
       const st = (c, s={}) => { c.font = { name:'Calibri', size:s.size || 10, bold:!!s.b, color:{ argb:s.color || 'FF000000' } }; c.alignment = { vertical:'middle', horizontal:s.h || 'center', wrapText:true }; if(s.fill) c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:s.fill } }; c.border = { bottom:{ style:'thin', color:{ argb:'FFD9D3C7' } } }; return c; };
-      ws.columns = [6, 12, 18, 8, 34, 9, 11, 12, 12, 11, 11, 11, 11, 15, 13, 11, 14].map(w => ({ width:w }));
-      ws.mergeCells('A1:Q1'); st(ws.getCell('A1'), { b:true, size:15, color:W, fill:AZ }).value = `SEGUIMIENTO DE PARTICIPACIÓN DE MAESTROS Y SUPERVISORES · ${mesTxt(F.mes).toUpperCase()}`; ws.getRow(1).height = 26;
+      ws.columns = [6, 12, 18, 8, 34, 9, 11, 12, 12, 11, 11, 11, 11, 15, 13, 11, 14, 40].map(w => ({ width:w }));
+      ws.mergeCells('A1:R1'); st(ws.getCell('A1'), { b:true, size:15, color:W, fill:AZ }).value = `SEGUIMIENTO DE PARTICIPACIÓN DE MAESTROS Y SUPERVISORES · ${mesTxt(F.mes).toUpperCase()}`; ws.getRow(1).height = 26;
       const res = [['Maestros de Seminarios', R.S.mae, 'capacitados', R.S.maeCap], ['Supervisores de Seminarios', R.S.sup, 'capacitados', R.S.supCap], ['Maestros de Institutos', R.I.mae, 'capacitados', R.I.maeCap], ['Supervisores de Institutos', R.I.sup, 'capacitados', R.I.supCap],
         ['Participaciones', R.part, MCR_SEM.map(([k, t]) => `${t}: ${R.sem[k]}`).join(' · '), ''], ['Conversaciones', R.coord + R.soloSup, `Con el coordinador: ${R.coord} · solo con el supervisor: ${R.soloSup} · capacitados por supervisor: ${R.porSup}`, '']];
       res.forEach((r, i) => { const row = 3 + i; st(ws.getCell(`A${row}`), { h:'left', b:true }); ws.mergeCells(`A${row}:C${row}`); ws.getCell(`A${row}`).value = r[0]; st(ws.getCell(`D${row}`), { b:true, fill:CL }).value = r[1]; ws.mergeCells(`E${row}:L${row}`); st(ws.getCell(`E${row}`), { h:'left' }).value = r[3] !== '' ? `${r[2]}: ${r[3]} (${r[1] ? Math.round(r[3] / r[1] * 100) : 0} %)` : r[2]; });
-      const H = ['Nro', 'Estaca', 'Barrio', 'OMSE', 'Apellidos y nombres', 'Maestro', 'Supervisor', 'Programa', 'Participación', ...MCR_SEM.map(([, t, d]) => `${t}\n(${d})`), 'Con el coordinador / director / instructor', 'Sólo con el supervisor', 'Alumnos (Class Roll)', 'Celular'];
+      const H = ['Nro', 'Estaca', 'Barrio', 'OMSE', 'Apellidos y nombres', 'Maestro', 'Supervisor', 'Programa', 'Participación', ...MCR_SEM.map(([, t, d]) => `${t}\n(${d})`), 'Con el coordinador / director / instructor', 'Sólo con el supervisor', 'Alumnos (Class Roll)', 'Celular', 'Maps'];
       const hr = ws.getRow(9); hr.height = 42; H.forEach((h, i) => st(hr.getCell(i + 1), { b:true, color:W, fill:AZ, size:9 }).value = h);
       L.forEach((p, i) => {
         const m = marcas.get(p.clave) || {}, row = ws.getRow(10 + i);
         [i + 1, stakeShort(p.estaca).toUpperCase(), p.barrio, p.omse ? 1 : 0, p.nombre, p.maestro ? 1 : 0, p.supervisor ? 1 : 0, p.programa === 'S' ? 'Seminarios' : 'Institutos', MCR_SEM.filter(([k]) => m[k]).length,
-          ...MCR_SEM.map(([k]) => m[k] ? 1 : 0), m.coord ? 1 : 0, m.sup ? 1 : 0, p.alumnos || 0, p.celular || ''].forEach((v, j) => st(row.getCell(j + 1), { h: j === 4 || j === 2 ? 'left' : 'center', fill: mcrCap(m) && j === 4 ? 'FFE4F3EE' : undefined }).value = v);
+          ...MCR_SEM.map(([k]) => m[k] ? 1 : 0), m.coord ? 1 : 0, m.sup ? 1 : 0, p.alumnos || 0, p.celular || '', p.maps || ''].forEach((v, j) => st(row.getCell(j + 1), { h: j === 4 || j === 2 ? 'left' : 'center', fill: mcrCap(m) && j === 4 ? 'FFE4F3EE' : undefined }).value = v);
       });
       downloadBlob(await xlBlob(wb), `Modelo Coordinador - ${mesTxt(F.mes)}${F.k ? ' - ' + stakeShort(F.k) : ''}.xlsx`);
     }catch(e){ console.error(e); toast(errMsg(e), 'error'); }
