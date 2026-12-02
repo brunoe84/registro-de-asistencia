@@ -4373,7 +4373,7 @@ async function renderModeloCR(){
           <label>Estaca<select class="inp" id="mcK"><option value="">Todas</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${F.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>
           <label>Programa<select class="inp" id="mcP"><option value="">Seminarios e Institutos</option><option value="S" ${F.p === 'S' ? 'selected' : ''}>Seminarios</option><option value="I" ${F.p === 'I' ? 'selected' : ''}>Institutos</option></select></label>
           <label>Buscar<input class="inp" id="mcQ" type="search" placeholder="Nombre o barrio" value="${esc(F.q)}"></label>
-          <div class="btn-row" style="margin:0"><button class="btn" id="mcAdd">${ICON.userPlus} Agregar supervisor</button><button class="btn" id="mcWa">${ICON.chat} WhatsApp</button><button class="btn" id="mcXls">${ICON.download} Excel</button></div>
+          <div class="btn-row" style="margin:0"><button class="btn" id="mcAdd">${ICON.userPlus} Agregar supervisor</button><button class="btn" id="mcCopy" title="Copia la fila de 21 números para pegarla en el Excel del informe">${ICON.copy} Copiar datos</button><button class="btn" id="mcWa">${ICON.chat} WhatsApp</button><button class="btn" id="mcXls">${ICON.download} Excel</button></div>
         </div>
       </section>
       <section class="mc-kpis">
@@ -4423,6 +4423,13 @@ async function renderModeloCR(){
     $$('[data-wa]', body).forEach(a => a.onclick = e => { e.preventDefault(); waOpen('', a.dataset.wa); });
     $('#mcAdd').onclick = () => editar(null);
     $('#mcWa').onclick = () => waOpen(texto(L, R));
+    // La fila de números del Excel del informe (21 columnas, separadas por tabulación para pegarlas en celdas).
+    $('#mcCopy').onclick = () => {
+      const mae = R.S.mae + R.I.mae, sup = R.S.sup + R.I.sup;
+      const fila = [R.S.mae, R.S.maeCap, R.S.sup, R.S.supCap, R.I.mae, R.I.maeCap, R.I.sup, R.I.supCap, mae, sup, mae + sup,
+        R.S.maeCap + R.S.supCap + R.I.maeCap + R.I.supCap, ...MCR_SEM.map(([k]) => R.sem[k]), R.part, R.porSup, R.coord, R.soloSup, R.coord + R.soloSup];
+      copyText(fila.join('	'), `Datos copiados (${fila.length} columnas): pégalos en la primera celda de la fila`);
+    };
     $('#mcXls').onclick = () => excel(L, R);
   };
   // Agregar (supervisor u otra persona) o editar barrio, celular, rol y si va en la lista.
