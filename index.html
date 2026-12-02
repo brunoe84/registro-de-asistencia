@@ -70,6 +70,31 @@ button:focus-visible,a:focus-visible,summary:focus-visible,label:focus-visible,[
 .top .icon-btn:hover{background:rgba(255,255,255,.16)}
 .top .spacer{flex:1}
 .sync-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#E4EBF5;border-radius:999px;padding:6px 12px 6px 10px;font-size:12px;font-weight:600;white-space:nowrap;transition:background .15s}
+.bell-btn{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#E4EBF5;cursor:pointer;flex-shrink:0;transition:background .15s}
+.bell-btn:hover{background:rgba(255,255,255,.14)}
+.bell-btn svg{width:18px;height:18px}
+.bell-n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--gold);color:#1F1606;font:800 10.5px/18px 'Manrope';text-align:center;box-shadow:0 0 0 2px var(--ink)}
+.bell-pop{position:fixed;z-index:80;width:380px;max-height:72vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 50px -12px rgba(19,35,63,.45);overflow:hidden;animation:bpIn .16s ease-out}
+@keyframes bpIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(max-width:560px){.bell-pop{left:8px;right:8px;width:auto}}
+.bp-h{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.bp-h b{display:flex;align-items:center;gap:8px;font:800 15px 'Manrope';color:var(--ink)}
+.bp-h b svg{width:18px;height:18px}
+.bp-b{overflow:auto;padding:10px 12px 14px}
+.bp-av{display:flex;gap:10px;padding:10px;border-radius:12px;border:1px solid var(--line);margin-bottom:8px;background:var(--card)}
+.bp-av.nuevo{border-color:#E9CC8F;background:#FBF3E2}
+.bp-av>div{min-width:0;flex:1}
+.bp-ic{font-size:20px;line-height:1.2;flex-shrink:0}
+.bp-av b{display:block;font-size:13.5px;color:var(--ink)}
+.bp-av small{display:block;font-size:11.5px;color:var(--muted)}
+.bp-av p{margin:6px 0 0;font-size:13.5px;line-height:1.45;word-break:break-word}
+.bp-new{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1F1606;font-size:10.5px;font-weight:800;vertical-align:1px}
+.bp-pie{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}
+.bp-pie b{display:inline;font-size:12px}
+.bp-sec{margin:12px 2px 8px;font:800 11.5px 'Manrope';text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.bp-vacio{margin:6px 2px}
+.bp-b .pend-box{margin:0}
+.bp-b .btn.block{width:100%}
 .sync-pill:hover{background:rgba(255,255,255,.14)}
 /* En clases y eventos en línea la pastilla es también el botón de guardar (ya no hay barra abajo). */
 .sync-pill .sv{display:none;width:15px;height:15px}
@@ -1272,7 +1297,7 @@ const ICON = {
   back: I('<path d="M15 18l-6-6 6-6"/>'), next: I('<path d="M9 18l6-6-6-6"/>'),
   home: I('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>'),
   search: I('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
-  check: I('<path d="M20 6L9 17l-5-5"/>'), x: I('<path d="M18 6L6 18M6 6l12 12"/>'), plus: I('<path d="M12 5v14M5 12h14"/>'),
+  check: I('<path d="M20 6L9 17l-5-5"/>'), bell: I('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'), x: I('<path d="M18 6L6 18M6 6l12 12"/>'), plus: I('<path d="M12 5v14M5 12h14"/>'),
   userPlus: I('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>'),
   users: I('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'),
   cal: I('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
@@ -1941,6 +1966,7 @@ const SB = {
     await cargarWiseUlt();
     this.solicitudes = await this.rpc('mis_solicitudes');
     if(this.admin){ await this.loadCounts(); this.watchGlobal(); }
+    cargarCampana().catch(e => console.warn('avisos', e));
   },
   // Si este dispositivo ya entró a clases, vuelve a tener sesión aunque se haya perdido.
   async volver(){
@@ -2355,8 +2381,8 @@ const esIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 const instalada = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function claveBytes(b64){ const s = atob(b64.replace(/-/g,'+').replace(/_/g,'/') + '='.repeat((4 - b64.length % 4) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); }
 async function suscripcionActual(){ const reg = await navigator.serviceWorker.getRegistration('/'); return reg ? reg.pushManager.getSubscription() : null; }
-async function paintPush(){
-  const box = $('#pushBox'); if(!box) return;
+async function paintPush(box = $('#pushBox')){
+  if(!box) return;
   const pinta = (b, s, boton='') => { box.innerHTML = `<div class="pend-box"><div><b>${b}</b><small>${s}</small></div>${boton}</div>`; };
   if(!window.CA_CONFIG.pushKey){ box.innerHTML = ''; return; }
   if(!pushDisponible()){
@@ -2367,12 +2393,12 @@ async function paintPush(){
   const sub = await suscripcionActual().catch(() => null);
   if(sub && Notification.permission === 'granted'){
     pinta('Recordatorios activados', 'Te avisaremos si tu asistencia se atrasa más de una semana.', '<button class="btn sm" id="pushOff">Desactivar</button>');
-    $('#pushOff').onclick = () => desactivarPush().then(paintPush).catch(e => toast(errMsg(e), 'error'));
+    $('#pushOff', box).onclick = () => desactivarPush().then(() => { paintPush(box); cargarCampana().catch(() => {}); }).catch(e => toast(errMsg(e), 'error'));
     return;
   }
   if(Notification.permission === 'denied'){ pinta('Notificaciones bloqueadas', 'Actívalas en los ajustes del navegador para este sitio y vuelve a abrir la página.'); return; }
   pinta('Recibe recordatorios en este celular', 'Te avisaremos si tu asistencia se atrasa más de una semana. Se detienen al ponerte al día.', '<button class="btn sm gold" id="pushOn">Activar</button>');
-  $('#pushOn').onclick = () => activarPush().then(paintPush).catch(e => { console.error(e); toast(errMsg(e), 'error'); });
+  $('#pushOn', box).onclick = () => activarPush().then(() => { paintPush(box); cargarCampana().catch(() => {}); }).catch(e => { console.error(e); toast(errMsg(e), 'error'); });
 }
 async function activarPush(){
   const permiso = await Notification.requestPermission();
@@ -2390,6 +2416,96 @@ async function desactivarPush(){
   await SB.rpc('quitar_suscripcion', { punto:sub.endpoint });
   await sub.unsubscribe();
   toast('Recordatorios desactivados');
+}
+
+/* ---------- Campanita: avisos del administrador y recordatorios ----------
+   El administrador envía mensajes a todos los maestros de su entorno (o a un programa o estaca); el
+   maestro los ve en la campanita, con el número de los nuevos, y ahí también activa los recordatorios. */
+const CAMPANA = { avisos:[], n:0, avisados:new Set(LS.get('ca_avisos_toast', [])) };
+async function pushPendiente(){
+  if(!window.CA_CONFIG.pushKey || !pushDisponible() || SB.admin || !(SB.mis || []).length || Notification.permission === 'denied') return false;
+  const sub = await suscripcionActual().catch(() => null);
+  return !(sub && Notification.permission === 'granted');
+}
+function pintarCampana(){ const el = $('#bellN'); if(el){ el.textContent = CAMPANA.n > 9 ? '9+' : CAMPANA.n; el.classList.toggle('hide', !CAMPANA.n); } }
+async function cargarCampana(){
+  if(!SB.on() || !SB.user) return;
+  let avisos = [];
+  if(!SB.admin){ try{ avisos = await SB.rpc('mis_avisos') || []; }catch(e){ if(!/mis_avisos|schema cache|could not find/i.test(String(e && e.message))) throw e; } }
+  CAMPANA.avisos = avisos;
+  const nuevos = avisos.filter(a => !a.visto);
+  CAMPANA.n = nuevos.length + (await pushPendiente() ? 1 : 0);
+  pintarCampana();
+  const sinToast = nuevos.filter(a => !CAMPANA.avisados.has(a.id));
+  if(sinToast.length && !$('#bellPop')){
+    sinToast.forEach(a => CAMPANA.avisados.add(a.id)); LS.set('ca_avisos_toast', [...CAMPANA.avisados].slice(-100));
+    toast(sinToast.length === 1 ? '🔔 Tienes un aviso nuevo del administrador' : `🔔 Tienes ${sinToast.length} avisos nuevos del administrador`, 'ok', { ms:8000, action:'Ver', onAction:() => { const b = $('#bellBtn'); if(b) abrirCampana(b); } });
+  }
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') cargarCampana().catch(() => {}); });
+function cerrarCampana(){ const p = $('#bellPop'); if(p) p.remove(); document.removeEventListener('click', fueraCampana, true); }
+function fueraCampana(e){ const p = $('#bellPop'); if(p && !p.contains(e.target) && !e.target.closest('#bellBtn')) cerrarCampana(); }
+async function abrirCampana(btn){
+  if($('#bellPop')){ cerrarCampana(); return; }
+  const r = btn.getBoundingClientRect(), pop = document.createElement('div');
+  pop.id = 'bellPop'; pop.className = 'bell-pop'; pop.style.top = (r.bottom + 8) + 'px';
+  if(window.innerWidth > 560) pop.style.right = Math.max(8, window.innerWidth - r.right - 6) + 'px';
+  pop.innerHTML = `<div class="bp-h"><b>${ICON.bell} Avisos</b><button class="icon-btn sm" data-x aria-label="Cerrar">${ICON.x}</button></div><div class="bp-b" id="bpB">${loadingHTML()}</div>`;
+  document.body.appendChild(pop);
+  $('[data-x]', pop).onclick = cerrarCampana;
+  setTimeout(() => document.addEventListener('click', fueraCampana, true), 0);
+  const b = $('#bpB', pop);
+  if(SB.admin) return pintarCampanaAdmin(b);
+  await cargarCampana().catch(() => {});
+  const L = CAMPANA.avisos;
+  b.innerHTML = `${L.length ? L.map(a => { const t = MSG_TIPOS[a.tipo] || MSG_TIPOS.aviso;
+      return `<div class="bp-av${a.visto ? '' : ' nuevo'}"><span class="bp-ic">${t.ico}</span><div><b>${esc(t.titulo)}${a.visto ? '' : ' <span class="bp-new">Nuevo</span>'}</b><small>${esc(a.entorno || 'Administrador')} · ${esc(fechaCorta(a.creado_en))}</small><p>${esc(a.texto).replace(/\n/g, '<br>')}</p></div></div>`; }).join('')
+      : '<p class="hint bp-vacio">No tienes avisos del administrador.</p>'}
+    ${(SB.mis || []).length ? '<div class="bp-sec">Recordatorios</div><div id="bpPush"></div>' : ''}`;
+  const pb = $('#bpPush', b); if(pb) paintPush(pb).catch(() => {});
+  const ids = L.filter(a => !a.visto).map(a => a.id);
+  if(ids.length){
+    try{ await SB.rpc('marcar_avisos_vistos', { ids }); L.forEach(a => { a.visto = true; }); CAMPANA.n = Math.max(0, CAMPANA.n - ids.length); pintarCampana(); }
+    catch(e){ console.warn('marcar_avisos_vistos', e); }
+  }
+}
+async function pintarCampanaAdmin(b){
+  b.innerHTML = `<button class="btn primary block" id="bpNuevo">✉ Mensaje a todos los maestros</button>
+    <div class="bp-sec">Enviados${SB.entorno ? ' · ' + esc(SB.entorno.programa) : ''}</div><div id="bpL">${loadingHTML()}</div>`;
+  $('#bpNuevo', b).onclick = () => { cerrarCampana(); nuevoAviso(); };
+  let L;
+  try{ L = await SB.rpc('avisos_admin') || []; }
+  catch(e){ $('#bpL', b).innerHTML = `<div class="warn-box">${/avisos_admin|schema cache|could not find/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0050).' : esc(errMsg(e))}</div>`; return; }
+  const para = a => [a.programa === 'S' ? 'Seminarios' : a.programa === 'I' ? 'Institutos' : 'Todos los maestros', a.estaca ? stakeShort(a.estaca) : ''].filter(Boolean).join(' · ');
+  $('#bpL', b).innerHTML = L.length ? L.map(a => { const t = MSG_TIPOS[a.tipo] || MSG_TIPOS.aviso;
+    return `<div class="bp-av"><span class="bp-ic">${t.ico}</span><div><b>${esc(t.label)}</b><small>${esc(para(a))} · ${esc(fechaCorta(a.creado_en))}</small><p>${esc(a.texto).replace(/\n/g, '<br>')}</p>
+      <div class="bp-pie"><span>👁 Visto por <b>${a.vistos}</b> de ${a.destinatarios}</span><button class="link-btn" data-borrar="${a.id}">Borrar</button></div></div></div>`; }).join('')
+    : '<p class="hint bp-vacio">Aún no enviaste mensajes a los maestros.</p>';
+  $$('[data-borrar]', b).forEach(x => x.onclick = async () => {
+    if(!confirm('¿Borrar este mensaje? Los maestros ya no lo verán.')) return;
+    try{ await SB.rpc('borrar_aviso', { aviso:x.dataset.borrar }); toast('Mensaje borrado'); pintarCampanaAdmin(b); }catch(e){ toast(errMsg(e), 'error'); }
+  });
+}
+function nuevoAviso(){
+  let tipo = 'aviso';
+  sheet(`${sheetHead('Mensaje a todos los maestros', esc(SB.entorno ? SB.entorno.programa : ''))}
+    <div class="chips" style="margin-bottom:12px">${Object.entries(MSG_TIPOS).map(([k, t]) => `<button type="button" class="chip${k === tipo ? ' on' : ''}" data-t="${k}">${t.ico} ${esc(t.label)}</button>`).join('')}</div>
+    <div class="field"><label>Mensaje</label><textarea id="avT" rows="5" maxlength="2000" placeholder="Escribe el mensaje para los maestros…"></textarea></div>
+    <div class="row2"><div class="field"><label>Para</label><select id="avP"><option value="">Seminarios e Institutos</option><option value="S">Solo Seminarios</option><option value="I">Solo Institutos</option></select></div>
+      <div class="field"><label>Estaca</label><select id="avK"><option value="">Todas</option>${PROG_STAKES.map(k => `<option value="${esc(k)}">${esc(stakeShort(k))}</option>`).join('')}</select></div></div>
+    <p class="hint">Lo verán en la campanita 🔔 al abrir la app los maestros y colaboradores de las clases de tu entorno (del programa y la estaca que elijas). Verás cuántos lo leyeron.</p>
+    <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="avOk">Enviar</button></div>`, {
+    onMount(el, close){
+      $$('[data-t]', el).forEach(c => c.onclick = () => { tipo = c.dataset.t; $$('[data-t]', el).forEach(x => x.classList.toggle('on', x === c)); });
+      setTimeout(() => $('#avT', el).focus(), 250);
+      $('#avOk', el).onclick = async () => {
+        const texto = $('#avT', el).value.trim(); if(!texto) return toast('Escribe el mensaje.', 'warn');
+        $('#avOk', el).disabled = true;
+        try{ await SB.rpc('enviar_aviso', { texto, tipo, programa:$('#avP', el).value, estaca:$('#avK', el).value }); close(); toast('✓ Mensaje enviado a los maestros', 'ok'); }
+        catch(e){ console.error(e); $('#avOk', el).disabled = false; toast(/enviar_aviso|schema cache|could not find/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0050).' : errMsg(e), 'error'); }
+      };
+    }
+  });
 }
 
 /* ---------- Primera vez: ¿quién eres? ---------- */
@@ -2599,7 +2715,6 @@ function homeOnlineHTML(){
     ${mis.length ? `<section class="section"><div class="section-h"><h2>Mis clases</h2><button class="btn sm ghost" data-go="#/entrar">Buscar otra</button></div>
       ${mis.map(c => ({ c, pc:periodoCerradoDeClase(c.programa, c.inicio, c.fin) })).sort((a, b) => !!a.pc - !!b.pc).map(({ c, pc }) => `<button class="item${pc ? ' cerrada' : ''}" data-go="#/clase/${c.codigo}"><span class="ico g">${ICON.book}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b>${pc ? cerradaTag(pc) : ''}<small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}${c.tipo === 'colaborador' ? ' · Colaborador' + (c.vence_en ? ' hasta el '+fmtShort(fechaLocal(c.vence_en)) : '') : ''}</small></span><span class="num-badge">${c.alumnos} alum.</span></button>`).join('')}</section>` : ''}
     ${unirArriba ? '' : localesHTML()}
-    ${mis.length || SB.admin ? '<section class="section" id="pushBox"></section>' : ''}
     ${(SB.solicitudes||[]).length ? `<section class="section">${SB.solicitudes.map(s => `<div class="pend-box"><div><b>Solicitud enviada</b><small>${esc(prettyName(s.maestro))} · ${esc(s.horario)}. El administrador la revisará.</small></div></div>`).join('')}</section>` : ''}
     ${SB.admin && anioPorLimpiar() ? `<section class="section"><button class="late-box anio-box" data-go="#/anio"><span class="late-ico">🗓️</span><span class="ii"><b>El año ${anioPorLimpiar()} terminó</b><small>Descarga el Excel del año y limpia los datos para empezar ${anioPorLimpiar() + 1} desde el 1er Periodo.</small></span><span class="btn sm gold">Empezar</span></button></section>` : ''}
     ${SB.admin ? `<section class="section"><div class="section-h"><h2>Administración</h2>${SB.entorno ? (SB.entorno.general ? `<button class="ent-chip" data-go="#/administradores" title="Entorno en el que estás trabajando · toca para cambiar">${esc(SB.entorno.programa)} · general ⇄</button>` : `<span class="ent-chip" title="Entorno en el que estás trabajando">${esc(SB.entorno.programa)}</span>`) : ''}</div>
@@ -2628,7 +2743,6 @@ function bindHomeOnline(){
   // Con una sola clase abierta entra directo; si todas quedaron en periodos cerrados, a buscar la nueva.
   if(b) b.onclick = () => { const ab = clasesAbiertas(); ab.length === 1 ? go('#/clase/'+ab[0].codigo) : go('#/entrar'); };
   const lo = $('#adminLink');
-  paintPush().catch(() => {});
   if(lo) lo.onclick = () => SB.admin ? SB.signOut().then(() => { toast('Sesión cerrada'); renderHome(); }) : askAdmin();
   paintBadges();
   $$('[data-unir]').forEach(b => b.onclick = () => buscarClaseParaLocal(CLASSES[b.dataset.unir], true));
@@ -5877,6 +5991,7 @@ function route(){
   const parts = h.split('/').filter(Boolean);
   window.scrollTo(0,0);
   layer.innerHTML = '';
+  if(typeof cerrarCampana === 'function') cerrarCampana();
   SB.stopWatch();
   // Los nombres del informe para presidentes solo viven mientras se está en ese informe.
   if(!(parts[0] === 'informes' && parts[1] === 'presidentes')) PRES_DET = null;
@@ -5919,11 +6034,13 @@ function topbar({back, title, sub}={}){
   return `<header class="top"><div class="top-in">
     ${back ? `<button class="icon-btn" data-go="${back}" aria-label="Volver">${ICON.back}</button><button class="icon-btn" data-go="#/" aria-label="Ir al inicio" title="Inicio">${ICON.home}</button><div class="top-title"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`
            : `<div class="brand" id="brand"><span class="mark">S&amp;I</span><span class="bt"><b>Check-in Asistencia</b><small>Seminarios e Institutos</small></span></div><span class="spacer"></span>`}
+    ${SB.on() ? `<button class="bell-btn" id="bellBtn" aria-label="Avisos" title="Avisos y recordatorios">${ICON.bell}<span class="bell-n${CAMPANA.n ? '' : ' hide'}" id="bellN">${CAMPANA.n > 9 ? '9+' : CAMPANA.n}</span></button>` : ''}
     <button class="sync-pill" id="syncPill" title="Estado de sincronización"><span class="sv">${ICON.save}</span><span class="dot"></span><span class="lbl"></span></button>
   </div></header>`;
 }
 function bindTop(){
   $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  const bell = $('#bellBtn'); if(bell) bell.onclick = e => { e.stopPropagation(); abrirCampana(bell); };
   const pill = $('#syncPill');
   if(pill) pill.onclick = () => {
     if(CUR.type === 'event') syncEvent(CUR.code);
