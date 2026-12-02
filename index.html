@@ -4185,7 +4185,7 @@ async function renderModeloCR(){
     });
     extras.forEach(x => {
       const p = map.get(x.clave);
-      if(p) Object.assign(p, { barrio:x.barrio || '', celular:x.celular || '', supervisor:!!x.supervisor, oculto:!!x.oculto, estaca:x.estaca || p.estaca });
+      if(p) Object.assign(p, { barrio:x.barrio || '', celular:x.celular || '', supervisor:!!x.supervisor, omse:!!x.omse, oculto:!!x.oculto, estaca:x.estaca || p.estaca });
       else if(x.manual && !x.oculto) map.set(x.clave, { ...x, alumnos:0, clases:0, wise:false });
     });
     marcas.forEach((v, k) => {
@@ -4213,7 +4213,7 @@ async function renderModeloCR(){
     estado = 'guardando'; pintarEstado(); clearTimeout(tG); tG = setTimeout(flush, 700);
   };
   const guardarPersona = async (p, cambios) => {
-    const x = Object.assign({ clave:p.clave, nombre:p.nombre, estaca:p.estaca || '', barrio:p.barrio || '', programa:p.programa || '', maestro:!!p.maestro, supervisor:!!p.supervisor, celular:p.celular || '', manual:!p.wise, oculto:false }, extras.get(p.clave) || {}, cambios, { actualizado_en:new Date().toISOString() });
+    const x = Object.assign({ clave:p.clave, nombre:p.nombre, estaca:p.estaca || '', barrio:p.barrio || '', programa:p.programa || '', maestro:!!p.maestro, supervisor:!!p.supervisor, omse:!!p.omse, celular:p.celular || '', manual:!p.wise, oculto:false }, extras.get(p.clave) || {}, cambios, { actualizado_en:new Date().toISOString() });
     delete x.entorno_id;
     const { error } = await SB.client.from('modelo_cr_personas').upsert([x], { onConflict:'entorno_id,clave' });
     if(error) throw error;
@@ -4270,14 +4270,15 @@ async function renderModeloCR(){
         <div class="mc-kpi wide"><span>Conversaciones con maestros</span><div class="mc-sem"><div><b>${R.coord}</b><small>Con el coordinador,<br>director o instructor</small></div><div><b>${R.soloSup}</b><small>Solo con<br>el supervisor</small></div><div class="tot"><b>${R.coord + R.soloSup}</b><small>Total</small></div><div><b>${R.porSup}</b><small>Capacitados con conversación<br>de su supervisor</small></div></div></div>
       </section>
       ${!L.length ? `<div class="empty">${todos.length ? 'Nadie coincide con los filtros.' : 'No hay maestros en el Class Roll de este periodo. Lee la carpeta DEL DÍA en Class Roll de Wise.'}</div>` : `<section class="card mc-card"><div class="inf-scroll"><table class="mc-t">
-        <thead><tr><th class="l" rowspan="2">Maestro o supervisor</th><th rowspan="2">Prog.</th><th colspan="2">Rol</th><th colspan="4">Capacitaciones</th><th rowspan="2">Part.</th><th colspan="2">Conversaciones</th><th rowspan="2">Alumnos<small>Class Roll</small></th><th rowspan="2">Cel.</th></tr>
-          <tr class="sub"><th>Maestro</th><th>Superv.</th>${MCR_SEM.map(([, t, d]) => `<th title="${esc(d)}">${t.replace('Semana ', 'S')}<small>${esc(d.replace('Capacitación', 'Cap.').replace('Rezagados', 'Rezag.'))}</small></th>`).join('')}${MCR_CONV.map(([, t, d]) => `<th title="${esc(d)}">${t}</th>`).join('')}</tr></thead>
-        ${grupos.map(g => `<tbody><tr class="mc-g"><td class="l" colspan="14"><b>${esc(stakeShort(g.k) || 'Sin estaca').toUpperCase()}</b> <small>${g.L.filter(p => p.maestro).length} maestros · ${g.L.filter(p => p.supervisor).length} supervisores · ${g.L.filter(p => mcrCap(marcas.get(p.clave))).length} capacitados</small></td></tr>
+        <thead><tr><th class="l" rowspan="2">Maestro o supervisor</th><th rowspan="2">Prog.</th><th colspan="3">Rol</th><th colspan="4">Capacitaciones</th><th rowspan="2">Part.</th><th colspan="2">Conversaciones</th><th rowspan="2">Alumnos<small>Class Roll</small></th><th rowspan="2">Cel.</th></tr>
+          <tr class="sub"><th>Maestro</th><th>Superv.</th><th title="Documento interno">OMSE</th>${MCR_SEM.map(([, t, d]) => `<th title="${esc(d)}">${t.replace('Semana ', 'S')}<small>${esc(d.replace('Capacitación', 'Cap.').replace('Rezagados', 'Rezag.'))}</small></th>`).join('')}${MCR_CONV.map(([, t, d]) => `<th title="${esc(d)}">${t}</th>`).join('')}</tr></thead>
+        ${grupos.map(g => `<tbody><tr class="mc-g"><td class="l" colspan="15"><b>${esc(stakeShort(g.k) || 'Sin estaca').toUpperCase()}</b> <small>${g.L.filter(p => p.maestro).length} maestros · ${g.L.filter(p => p.supervisor).length} supervisores · ${g.L.filter(p => mcrCap(marcas.get(p.clave))).length} capacitados</small></td></tr>
           ${g.L.map(p => { const m = marcas.get(p.clave) || {}; const part = MCR_SEM.filter(([k]) => m[k]).length; n++;
             return `<tr class="${mcrCap(m) ? 'cap' : ''}"><td class="l"><button class="mc-n" data-ed="${esc(p.clave)}"><span class="mc-i">${n}</span><span><b>${esc(p.nombre)}</b><small>${[p.barrio, p.wise ? `${p.clases} clase${p.clases === 1 ? '' : 's'}` : p.antiguo ? 'ya no está en el Class Roll' : 'agregado a mano'].filter(Boolean).map(esc).join(' · ')}</small></span></button></td>
               <td><span class="badge ${p.programa === 'S' ? 'b-sem' : 'b-inst'}">${p.programa === 'S' ? 'SEM' : 'INST'}</span></td>
               <td class="mc-c"><span class="mc-r${p.maestro ? ' on' : ''}">${p.maestro ? '✓' : ''}</span></td>
               <td class="mc-c"><button class="mc-x sup${p.supervisor ? ' on' : ''}" data-sup="${esc(p.clave)}" title="Es supervisor">${p.supervisor ? '✓' : ''}</button></td>
+              <td class="mc-c"><button class="mc-x omse${p.omse ? ' on' : ''}" data-omse="${esc(p.clave)}" title="OMSE (documento interno)">${p.omse ? '✓' : ''}</button></td>
               ${MCR_SEM.map(([k, t, d]) => chk(p, k, t + ' · ' + d)).join('')}
               <td class="mc-c"><b class="mc-part p${part}">${part}</b></td>
               ${MCR_CONV.map(([k, t, d]) => chk(p, k, 'Conversación ' + d)).join('')}
@@ -4295,6 +4296,10 @@ async function renderModeloCR(){
       const p = porClave.get(b.dataset.c), m = Object.assign({}, marcas.get(p.clave) || {}), k = b.dataset.k;
       m[k] = !m[k]; if(!m[k]) delete m[k]; marcas.set(p.clave, m); guardarMarcas(p);
       conservarVista(body, paint);
+    });
+    $$('[data-omse]', body).forEach(b => b.onclick = async () => {
+      const p = porClave.get(b.dataset.omse);
+      try{ await guardarPersona(p, { omse:!p.omse }); conservarVista(body, paint); }catch(e){ console.error(e); toast(/omse/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0049).' : errMsg(e), 'error'); }
     });
     $$('[data-sup]', body).forEach(b => b.onclick = async () => {
       const p = porClave.get(b.dataset.sup);
@@ -4343,20 +4348,20 @@ async function renderModeloCR(){
   const excel = async (L, R) => {
     try{
       toast('Generando Excel…');
-      const ExcelJS = await excelLib(), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('MODELO CR', { views:[{ state:'frozen', ySplit:9, xSplit:4 }] });
+      const ExcelJS = await excelLib(), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('MODELO CR', { views:[{ state:'frozen', ySplit:9, xSplit:5 }] });
       const AZ = 'FF13233F', W = 'FFFFFFFF', CL = 'FFEBF0FC';
       const st = (c, s={}) => { c.font = { name:'Calibri', size:s.size || 10, bold:!!s.b, color:{ argb:s.color || 'FF000000' } }; c.alignment = { vertical:'middle', horizontal:s.h || 'center', wrapText:true }; if(s.fill) c.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:s.fill } }; c.border = { bottom:{ style:'thin', color:{ argb:'FFD9D3C7' } } }; return c; };
-      ws.columns = [6, 12, 18, 34, 9, 11, 12, 12, 11, 11, 11, 11, 15, 13, 11, 14].map(w => ({ width:w }));
-      ws.mergeCells('A1:P1'); st(ws.getCell('A1'), { b:true, size:15, color:W, fill:AZ }).value = `SEGUIMIENTO DE PARTICIPACIÓN DE MAESTROS Y SUPERVISORES · ${mesTxt(F.mes).toUpperCase()}`; ws.getRow(1).height = 26;
+      ws.columns = [6, 12, 18, 8, 34, 9, 11, 12, 12, 11, 11, 11, 11, 15, 13, 11, 14].map(w => ({ width:w }));
+      ws.mergeCells('A1:Q1'); st(ws.getCell('A1'), { b:true, size:15, color:W, fill:AZ }).value = `SEGUIMIENTO DE PARTICIPACIÓN DE MAESTROS Y SUPERVISORES · ${mesTxt(F.mes).toUpperCase()}`; ws.getRow(1).height = 26;
       const res = [['Maestros de Seminarios', R.S.mae, 'capacitados', R.S.maeCap], ['Supervisores de Seminarios', R.S.sup, 'capacitados', R.S.supCap], ['Maestros de Institutos', R.I.mae, 'capacitados', R.I.maeCap], ['Supervisores de Institutos', R.I.sup, 'capacitados', R.I.supCap],
         ['Participaciones', R.part, MCR_SEM.map(([k, t]) => `${t}: ${R.sem[k]}`).join(' · '), ''], ['Conversaciones', R.coord + R.soloSup, `Con el coordinador: ${R.coord} · solo con el supervisor: ${R.soloSup} · capacitados por supervisor: ${R.porSup}`, '']];
       res.forEach((r, i) => { const row = 3 + i; st(ws.getCell(`A${row}`), { h:'left', b:true }); ws.mergeCells(`A${row}:C${row}`); ws.getCell(`A${row}`).value = r[0]; st(ws.getCell(`D${row}`), { b:true, fill:CL }).value = r[1]; ws.mergeCells(`E${row}:L${row}`); st(ws.getCell(`E${row}`), { h:'left' }).value = r[3] !== '' ? `${r[2]}: ${r[3]} (${r[1] ? Math.round(r[3] / r[1] * 100) : 0} %)` : r[2]; });
-      const H = ['Nro', 'Estaca', 'Barrio', 'Apellidos y nombres', 'Maestro', 'Supervisor', 'Programa', 'Participación', ...MCR_SEM.map(([, t, d]) => `${t}\n(${d})`), 'Con el coordinador / director / instructor', 'Sólo con el supervisor', 'Alumnos (Class Roll)', 'Celular'];
+      const H = ['Nro', 'Estaca', 'Barrio', 'OMSE', 'Apellidos y nombres', 'Maestro', 'Supervisor', 'Programa', 'Participación', ...MCR_SEM.map(([, t, d]) => `${t}\n(${d})`), 'Con el coordinador / director / instructor', 'Sólo con el supervisor', 'Alumnos (Class Roll)', 'Celular'];
       const hr = ws.getRow(9); hr.height = 42; H.forEach((h, i) => st(hr.getCell(i + 1), { b:true, color:W, fill:AZ, size:9 }).value = h);
       L.forEach((p, i) => {
         const m = marcas.get(p.clave) || {}, row = ws.getRow(10 + i);
-        [i + 1, stakeShort(p.estaca).toUpperCase(), p.barrio, p.nombre, p.maestro ? 1 : 0, p.supervisor ? 1 : 0, p.programa === 'S' ? 'Seminarios' : 'Institutos', MCR_SEM.filter(([k]) => m[k]).length,
-          ...MCR_SEM.map(([k]) => m[k] ? 1 : 0), m.coord ? 1 : 0, m.sup ? 1 : 0, p.alumnos || 0, p.celular || ''].forEach((v, j) => st(row.getCell(j + 1), { h: j === 3 || j === 2 ? 'left' : 'center', fill: mcrCap(m) && j === 3 ? 'FFE4F3EE' : undefined }).value = v);
+        [i + 1, stakeShort(p.estaca).toUpperCase(), p.barrio, p.omse ? 1 : 0, p.nombre, p.maestro ? 1 : 0, p.supervisor ? 1 : 0, p.programa === 'S' ? 'Seminarios' : 'Institutos', MCR_SEM.filter(([k]) => m[k]).length,
+          ...MCR_SEM.map(([k]) => m[k] ? 1 : 0), m.coord ? 1 : 0, m.sup ? 1 : 0, p.alumnos || 0, p.celular || ''].forEach((v, j) => st(row.getCell(j + 1), { h: j === 4 || j === 2 ? 'left' : 'center', fill: mcrCap(m) && j === 4 ? 'FFE4F3EE' : undefined }).value = v);
       });
       downloadBlob(await xlBlob(wb), `Modelo Coordinador - ${mesTxt(F.mes)}${F.k ? ' - ' + stakeShort(F.k) : ''}.xlsx`);
     }catch(e){ console.error(e); toast(errMsg(e), 'error'); }
