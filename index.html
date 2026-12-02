@@ -4050,15 +4050,30 @@ function progresoDatos(ws, app){
   const last = cub.length - 1;
   // Maestro por estaca y por sus palabras en cualquier orden (así se juntan la app y el Class Roll).
   const M = new Map();
-  const maestro = (k, nombre) => { const key = k + '|' + presMaeClave(nombre); const m = M.get(key) || { key, n:rollANombre(nombre), k, clases:[], al:new Map() }; M.set(key, m); return m; };
+  const maestro = (k, nombre) => { const key = k + '|' + presMaeClave(nombre); const m = M.get(key) || { key, n:rollANombre(nombre), k, clases:[], al:new Map(), alias:new Map() }; M.set(key, m); return m; };
   // Un alumno por nombre: su fecha de ingreso más antigua, sus presentes de las dos fuentes y, si se retiró, desde cuándo.
-  const alumno = (m, nombre) => { const nm = rollANombre(nombre); if(!nm) return null; const id = wiseTokens(nm).slice().sort().join(' '); const x = m.al.get(id) || { n:nm, desde:'', pres:new Set(), baja:'', activo:false }; m.al.set(id, x); return x; };
+  // El mismo alumno escrito distinto en la app y en Wise (un segundo nombre de más, una letra distinta) cuenta una
+  // sola vez: todas las palabras del nombre más corto están en el otro. Solo entre fuentes distintas (en Wise, dos
+  // nombres distintos son dos alumnos; así no se juntan hermanos).
+  const alumno = (m, nombre, src) => {
+    const nm = rollANombre(nombre); if(!nm) return null;
+    const t = wiseTokens(nm), id = t.slice().sort().join(' ');
+    let x = m.al.get(id) || m.alias.get(id);
+    if(!x && t.length >= 2){
+      let best = null, bc = 0;
+      m.al.forEach(y => { if(y.src.has(src)) return; const c = wiseComunes(t, y.t); if(c >= 2 && c === Math.min(t.length, y.t.length) && c > bc){ best = y; bc = c; } });
+      if(best){ x = best; m.alias.set(id, x); }
+    }
+    if(!x){ x = { n:nm, t, desde:'', pres:new Set(), baja:'', activo:false, src:new Set() }; m.al.set(id, x); }
+    x.src.add(src);
+    return x;
+  };
   const usaRoll = PG.fuente !== 'app', usaApp = PG.fuente !== 'roll' && app;
   if(usaRoll) filas.forEach(w => {
     const m = maestro(estacaCanon(w.estaca || w.unidad) || w.estaca || '', w.maestro);
     m.clases.push(w);
     (w.alumnos || []).forEach(a => {
-      const x = alumno(m, a.n); if(!x) return; x.activo = true;
+      const x = alumno(m, a.n, 'roll'); if(!x) return; x.activo = true; x.baja = '';
       Object.entries(a.m || {}).forEach(([f, v]) => { if(!v) return; if(!x.desde || f < x.desde) x.desde = f; if(ATT_OK(v)) x.pres.add(f); });
     });
   });
@@ -4071,7 +4086,7 @@ function progresoDatos(ws, app){
       const m = maestro(estacaCanon(c.estaca) || c.estaca || '', c.maestro);
       if(!conRoll.has(c.id)) m.clases.push({ horario:c.horario, curso:c.curso || c.titulo });
       (deClase.get(c.id) || []).forEach(a => {
-        const x = alumno(m, a.nombre); if(!x) return;
+        const x = alumno(m, a.nombre, 'app'); if(!x) return;
         const desde = String(a.agregado_en || '').slice(0, 10), baja = a.retirado_en ? String(a.retirado_en).slice(0, 10) : '';
         if(desde && (!x.desde || desde < x.desde)) x.desde = desde;
         (presDe.get(a.id) || []).forEach(f => x.pres.add(f));
@@ -4082,7 +4097,8 @@ function progresoDatos(ws, app){
   }
   const maestros = [...M.values()].filter(m => m.al.size || m.clases.length).map(m => {
     const al = [...m.al.values()];
-    const enr = cub.map((c, i) => al.filter(x => (x.desde ? x.desde <= c.e : i === last) && !(x.baja && x.baja < c.s)).length);
+    // Enrolados al cierre de cada semana o mes: el que se retiró antes de ese cierre ya no cuenta.
+    const enr = cub.map((c, i) => al.filter(x => (x.desde ? x.desde <= c.e : i === last) && !(x.baja && x.baja <= c.e)).length);
     const asi = cub.map(c => al.filter(x => [...x.pres].some(f => f >= c.s && f <= c.e)).length);
     return Object.assign(m, { enr, asi });
   });
@@ -4171,8 +4187,8 @@ function pgAlumnos(m, D){
   const al = [...m.al.values()].sort((a, b) => (b.desde || '9999').localeCompare(a.desde || '9999') || a.n.localeCompare(b.n, 'es'));
   const enPer = x => [...x.pres].filter(f => f >= D.per.s && f <= D.per.e).length;
   sheet(`${sheetHead(esc(prettyName(m.n)), esc([stakeShort(m.k), m.clases.map(c => [c.horario, c.curso].filter(Boolean).join(' · ')).join(' / ')].filter(Boolean).join(' · ')))}
-    <div class="pn-sum"><span class="pn-tot"><b>${al.length}</b> alumnos</span></div>
-    <ol class="pn-list">${al.map(x => `<li><span class="pn-av">${esc(initials(x.n))}</span><span class="pn-n">${esc(prettyName(x.n))}<small class="pg-desde">${x.desde ? 'desde el ' + fmtDMY(x.desde) : 'sin marcas todavía'} · ${enPer(x)} asistencia${enPer(x) === 1 ? '' : 's'}</small></span></li>`).join('') || '<li class="pn-vacio">Sin alumnos en el Class Roll.</li>'}</ol>
+    <div class="pn-sum"><span class="pn-tot"><b>${al.filter(x => !x.baja).length}</b> alumnos${al.some(x => x.baja) ? ` · ${al.filter(x => x.baja).length} retirado${al.filter(x => x.baja).length === 1 ? '' : 's'}` : ''}</span></div>
+    <ol class="pn-list">${al.map(x => `<li${x.baja ? ' style="opacity:.6"' : ''}><span class="pn-av">${esc(initials(x.n))}</span><span class="pn-n">${esc(prettyName(x.n))}<small class="pg-desde">${x.desde ? 'desde el ' + fmtDMY(x.desde) : 'sin marcas todavía'}${x.baja ? ' · retirado el ' + fmtDMY(x.baja) : ''} · ${enPer(x)} asistencia${enPer(x) === 1 ? '' : 's'}${PG.fuente === 'ambos' && x.src && x.src.size === 1 ? (x.src.has('app') ? ' · solo en la app' : ' · solo en Wise') : ''}</small></span></li>`).join('') || '<li class="pn-vacio">Sin alumnos en el Class Roll.</li>'}</ol>
     <p class="hint" style="margin:10px 0 0">Los más recientes primero: así se ve a quién invitó e inscribió en las últimas semanas.</p>
     <div class="sh-foot"><button class="btn primary" data-close>Cerrar</button></div>`, { wide:true });
 }
