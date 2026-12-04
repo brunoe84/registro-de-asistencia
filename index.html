@@ -735,6 +735,7 @@ table.plan.cw td.cell,table.plan.cw .dc{width:var(--cw);min-width:var(--cw);max-
 .plan.cmp td.cell.wp,.wr-leg .lg.wp{background:#F1F9F4;color:#8CC9A3;box-shadow:inset 0 0 0 1px #CBE8D6}
 .plan.cmp td.cell.wf,.wr-leg .lg.wf{background:#FDF4F3;color:#E3A9A1;box-shadow:inset 0 0 0 1px #F2D3CF}
 .plan.cmp td.cell.wd,.wr-leg .lg.wd{background:var(--purple-50);color:var(--purple);box-shadow:inset 0 0 0 2px var(--purple)}
+.plan.cmp td.cell.f.wo,.wr-leg .lg.f.wo{background:#F7F5F1;color:#C9BFB3}
 .plan.cmp th.wcol{background:#ECE6F8;color:var(--purple)}
 .plan.cmp th.wcol span{color:#7C68B8}
 .plan.cmp th.wcol::after{content:'W';display:block;font-size:9px;color:var(--purple);font-weight:800}
@@ -3386,6 +3387,53 @@ async function rollArchivos(dir, ruta, out, prof){
   return out;
 }
 const rollClave = c => [c.programa, norm(c.estaca), norm(c.maestro), norm(c.horario), norm(c.curso)].join('|');
+/* Class Roll en varios Excel por rango de fechas ("SEM 1 (3 ago al 24 ago)", "SEM 2 (25 ago al 25 set)"…):
+   la misma clase (programa, estaca, maestro, horario y curso) de todos los archivos es UNA sola clase con todas
+   sus fechas. Solo dentro de un mismo Excel, dos clases con la misma clave son distintas (clave#2, clave#3…). */
+const ROLL_FMT = 2; // sube cuando cambia la forma de juntar: la próxima lectura vuelve a leer todos los Excel
+function rollAgrupar(clases){
+  const grupos = new Map(), maxK = new Map(), porArchivo = new Map();
+  clases.forEach(c => {
+    const base = rollClave(c), arch = c.ruta || c.archivo || '';
+    const cuenta = porArchivo.get(arch) || new Map(); porArchivo.set(arch, cuenta);
+    const k = (cuenta.get(base) || 0) + 1; cuenta.set(base, k);
+    if(k > (maxK.get(base) || 0)) maxK.set(base, k);
+    const clave = k > 1 ? base + '#' + k : base;
+    const g = grupos.get(clave) || []; g.push(c); grupos.set(clave, g);
+  });
+  return { grupos, maxK };
+}
+const rollFin = c => (c.fechas || []).reduce((m, f) => String(f) > m ? String(f) : m, '');
+// Junta los pedazos de una clase: todas las fechas; en la misma fecha manda el Excel del rango más reciente.
+// La lista de alumnos (y el total) es la del rango más reciente: quien ya no está en Wise no se suma.
+function rollJuntar(g){
+  if(g.length === 1) return g[0];
+  const ord = g.slice().sort((a, b) => rollFin(a).localeCompare(rollFin(b)) || String(a.archivo_en || '').localeCompare(String(b.archivo_en || '')));
+  const ref = ord[ord.length - 1], marcas = new Map();
+  ord.forEach(c => c.alumnos.forEach(a => { const k = norm(a.nombre); marcas.set(k, Object.assign(marcas.get(k) || {}, a.marcas)); }));
+  return Object.assign({}, ref, {
+    fechas:[...new Set(ord.flatMap(c => c.fechas || []))].sort(),
+    alumnos:ref.alumnos.map(a => ({ nombre:a.nombre, marcas:marcas.get(norm(a.nombre)) || {} })),
+    archivo:ord.map(c => c.archivo).filter((v, i, l) => v && l.indexOf(v) === i).join(' + ')
+  });
+}
+// Fila para guardar en la nube, fusionada con lo que ya estaba guardado (old): las fechas leídas ahora mandan y las
+// demás se conservan. Si lo guardado llega a fechas más recientes que lo leído ahora (se volvió a leer solo un Excel
+// antiguo), la lista de alumnos guardada se mantiene y solo se le suman las marcas de esas fechas.
+function rollFila(clave, c, old){
+  const nf = new Set(c.fechas), oldAl = (old && old.alumnos) || [];
+  const nuevas = new Map(c.alumnos.map(a => [norm(a.nombre), a.marcas || {}]));
+  const oldFin = old ? rollFin(old) : '';
+  const quedaVieja = oldAl.length && oldFin > rollFin(c);
+  const sinFechasNuevas = m => { const out = {}; Object.entries(m || {}).forEach(([d, v]) => { if(!nf.has(d)) out[d] = v; }); return out; };
+  const alumnos = quedaVieja
+    ? oldAl.map(a => { const k = norm(a.n); return { n:a.n, m: nuevas.has(k) ? Object.assign(sinFechasNuevas(a.m), nuevas.get(k)) : Object.assign({}, a.m || {}) }; })
+    : c.alumnos.map(a => { const o = oldAl.find(x => norm(x.n) === norm(a.nombre)); return { n:a.nombre, m:Object.assign(sinFechasNuevas(o && o.m), a.marcas) }; });
+  const ref = quedaVieja ? old : c;
+  return { clave, programa:c.programa, estaca:c.estaca, maestro:c.maestro, horario:c.horario, curso:c.curso, titulo:c.titulo, unidad:c.unidad, periodo:ref.periodo || c.periodo,
+    total:ref.total, fechas:[...new Set([...((old && old.fechas) || []).map(String), ...c.fechas])].sort(), alumnos,
+    archivo:quedaVieja ? old.archivo : c.archivo, archivo_en:quedaVieja ? old.archivo_en : c.archivo_en };
+}
 const horaDe = h => { const m = String(h || '').match(/(\d{1,2}):(\d{2})\s*([ap])\.?\s*m/i); if(!m) return ''; let hh = +m[1] % 12; if(/p/i.test(m[3])) hh += 12; return hh + ':' + m[2]; };
 // Ningún paso puede quedarse "Leyendo…" para siempre (OneDrive escribiendo un Excel, permiso sin respuesta, red).
 const conTiempo = (p, ms, msg) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(msg)), ms); })]).finally(() => clearTimeout(t)); };
@@ -3428,7 +3476,9 @@ async function leerClassRoll({ interactive=false, force=false, archivos=null, on
     if(!lista.length && !audit && !pot) return { vacia:true };
     const vistos = LS.get('ca_roll_files', {});
     const cambio = x => !!x && (force || !!archivos || vistos[x.path] !== x.file.lastModified);
-    const cambiados = force || archivos ? lista : lista.filter(x => vistos[x.path] !== x.file.lastModified);
+    // Una vez, con la nueva forma de juntar los Excel por rango de fechas, se vuelven a leer todos los Class Roll.
+    const todoRoll = force || !!archivos || LS.get('ca_roll_fmt', 0) < ROLL_FMT;
+    const cambiados = todoRoll ? lista : lista.filter(x => vistos[x.path] !== x.file.lastModified);
     const auditCambio = cambio(audit), potCambio = cambio(pot);
     // Informe para presidentes de estaca: se vuelve a contar cuando cambia Potenciales o Programados.
     const presiSello = pot && prog ? pot.file.lastModified + "|" + prog.file.lastModified : "", presiCambio = !!presiSello && (force || !!archivos || vistos.__presi !== presiSello);
@@ -3467,7 +3517,7 @@ async function leerClassRoll({ interactive=false, force=false, archivos=null, on
         const prog = /seminario|\bsem\b/i.test(x.path) ? 'S' : 'I';
         const wb = XLSX.read(await conTiempo(x.file.arrayBuffer(), 30e3, 'no se pudo abrir'), { type:'array', raw:false });
         const r = parseRollWorkbook(wb, prog);
-        r.clases.forEach(c => { c.archivo = x.file.name; c.archivo_en = new Date(x.file.lastModified).toISOString(); nuevas.push(c); });
+        r.clases.forEach(c => { c.archivo = x.file.name; c.ruta = x.path; c.archivo_en = new Date(x.file.lastModified).toISOString(); nuevas.push(c); });
         avisos.push(...r.avisos.filter(a => !/no trae fechas/.test(a)).map(a => `${x.file.name} · ${a}`));
         leidos.push(x);
       }catch(e){ console.warn('Class Roll', x.path, e); fallidos.push(`${x.file.name}: ${e.message || e}`); }
@@ -3476,21 +3526,23 @@ async function leerClassRoll({ interactive=false, force=false, archivos=null, on
     if(!leidos.length) return { leidos:0, total:nTot, clases:0, avisos, vinculadas:0, pendientes:0, audit:nAudit, base, fallidos };
     est('Guardando en la nube…');
     const prev = await conTiempo(SB.rpc('wise_clases_admin'), 60e3, 'el servidor no respondió') || [];
-    const porClave = new Map(prev.map(w => [w.clave, w])), usadas = new Map();
-    // Fusión: las fechas del Excel nuevo mandan; las fechas anteriores (que ya no trae) se conservan.
-    const filas = nuevas.filter(c => c.estaca).map(c => {
-      let clave = rollClave(c); const k = (usadas.get(clave) || 0) + 1; usadas.set(clave, k); if(k > 1) clave += '#' + k;
-      const old = porClave.get(clave), nf = new Set(c.fechas);
-      const oldAl = new Map(((old && old.alumnos) || []).map(a => [norm(a.n), a.m || {}]));
-      const alumnos = c.alumnos.map(a => { const m = {}; Object.entries(oldAl.get(norm(a.nombre)) || {}).forEach(([d, v]) => { if(!nf.has(d)) m[d] = v; }); Object.assign(m, a.marcas); return { n:a.nombre, m }; });
-      return { clave, programa:c.programa, estaca:c.estaca, maestro:c.maestro, horario:c.horario, curso:c.curso, titulo:c.titulo, unidad:c.unidad, periodo:c.periodo,
-        total:c.total, fechas:[...new Set([...((old && old.fechas) || []), ...c.fechas])].sort(), alumnos, archivo:c.archivo, archivo_en:c.archivo_en };
-    });
+    const porClave = new Map(prev.map(w => [w.clave, w]));
+    const { grupos, maxK } = rollAgrupar(nuevas.filter(c => c.estaca));
+    // Fusión con lo guardado: las fechas que se leyeron ahora mandan; las demás (de lecturas anteriores) se conservan.
+    const filas = [...grupos.entries()].map(([clave, g]) => rollFila(clave, rollJuntar(g), porClave.get(clave)));
     for(let i = 0; i < filas.length; i += 25){
       est(`Guardando en la nube… ${Math.min(i + 25, filas.length)} de ${filas.length} clases`);
       await conTiempo(SB.rpc('cargar_class_roll', { filas: filas.slice(i, i + 25) }), 60e3, 'el servidor no respondió al guardar');
     }
     leidos.forEach(x => { vistos[x.path] = x.file.lastModified; }); LS.set('ca_roll_files', vistos);
+    // Pedazos viejos de las mismas clases (antes cada Excel quedaba aparte: clave#2, clave#3…): se juntan en una.
+    est('Juntando las clases que venían en varios Excel…');
+    let limpieza = null;
+    try{
+      limpieza = await conTiempo(SB.rpc('limpiar_wise_fragmentos', { bases:[...maxK.entries()].map(([base, max]) => ({ base, max })) }), 120e3, 'el servidor no respondió al juntar las clases');
+      if(limpieza && (limpieza.sueltas || []).length){ const prevS = LS.get('ca_roll_sueltas', []); LS.set('ca_roll_sueltas', [...prevS.filter(x => !limpieza.sueltas.some(y => y.clase === x.clase)), ...limpieza.sueltas]); }
+      if(!archivos && todoRoll && leidos.length === lista.length) LS.set('ca_roll_fmt', ROLL_FMT);
+    }catch(e){ console.warn('Class Roll: juntar pedazos', e); if(/limpiar_wise_fragmentos|PGRST202|schema cache/i.test(String(e && e.message))) avisos.push('Falta aplicar la migración 0053 para juntar las clases que venían en varios Excel.'); }
     est('Vinculando con las clases de la app…');
     const vinc = await conTiempo(autoVincularWise(), 120e3, 'el servidor no respondió al vincular');
     // Wise manda: las clases nuevas se crean solas y los alumnos nuevos de Wise se suman a su clase de la app.
@@ -3498,7 +3550,7 @@ async function leerClassRoll({ interactive=false, force=false, archivos=null, on
     let auto = { creadas:0, alumnos:0, dudosas:vinc.pendientes };
     try{ auto = await conTiempo(autoWise(), 300e3, 'el servidor no respondió al crear las clases'); }catch(e){ console.warn('Class Roll: crear y sumar', e); }
     LS.set('ca_roll_ultima', Date.now());
-    return { leidos:leidos.length, total:lista.length, clases:filas.length, avisos, vinculadas:vinc.n, pendientes:auto.dudosas, creadas:auto.creadas, sumados:auto.alumnos, audit:nAudit, base, fallidos };
+    return { leidos:leidos.length, total:lista.length, clases:filas.length, avisos, vinculadas:vinc.n, pendientes:auto.dudosas, creadas:auto.creadas, sumados:auto.alumnos, audit:nAudit, base, fallidos, limpieza };
   } finally { if(run === ROLL_RUN) ROLL_BUSY = false; }
 }
 // Empareja cada clase de Wise sin vínculo con la clase de la app más parecida (mismo programa y estaca;
@@ -3875,11 +3927,20 @@ async function rollAuto(){
       return;
     }
     if(r.sinCambios) LS.set('ca_roll_ultima', Date.now());
+    if(r.limpieza && (r.limpieza.sueltas || []).length) toast(`Class Roll: se juntaron las clases que venían en varios Excel · ${r.limpieza.sueltas.length} clase${r.limpieza.sueltas.length === 1 ? '' : 's'} de la app quedaron sin Class Roll (revísalas)`, 'warn', { ms:12000, action:'Ver', onAction: () => go('#/wiseroll') });
     if(r.fallidos && r.fallidos.length && !r.leidos && !r.sinCambios) console.warn('Class Roll automático: archivos sin leer', r.fallidos);
     if(r.base && !r.base.error && !r.leidos) toast(`Base de personas actualizada desde Potenciales · ${r.base.nuevas} nuevas · ${r.base.resueltas} alertas resueltas`, 'ok', { ms:4500 });
     if(r.leidos) toast(`Class Roll de Wise actualizado · ${r.clases} clases${r.creadas ? ` · ${r.creadas} clase${r.creadas === 1 ? '' : 's'} nueva${r.creadas === 1 ? '' : 's'}` : ''}${r.sumados ? ` · ${r.sumados} alumno${r.sumados === 1 ? '' : 's'} nuevo${r.sumados === 1 ? '' : 's'}` : ''}${r.pendientes ? ` · ${r.pendientes} por revisar (crear o vincular)` : ''}`, r.pendientes ? 'warn' : 'ok', { ms:4500, action: r.pendientes ? 'Ver' : undefined, onAction: () => go('#/wiseroll') });
   }catch(e){ console.warn('Class Roll automático', e); }
 }
+// Resultado de juntar las clases que venían en varios Excel (migración 0053).
+function rollLimpiezaHTML(l){
+  // Las clases que quedaron sin Class Roll se listan aparte (se guardan hasta que el administrador las revisa).
+  if(!l || !(l.borradas || l.clases_borradas)) return '';
+  return `<div style="margin-top:6px">✓ Se juntaron <b>${l.borradas}</b> pedazo${l.borradas === 1 ? '' : 's'} de clases que venían en varios Excel${l.clases_borradas ? ` · se borraron <b>${l.clases_borradas}</b> clase${l.clases_borradas === 1 ? '' : 's'} repetida${l.clases_borradas === 1 ? '' : 's'} que la app había creado sola (sin asistencia ni maestros)` : ''}.</div>`;
+}
+// Clases de la app que quedaron sin Class Roll al juntar (tenían asistencia o maestros: no se borran solas).
+const rollSueltasHTML = s => `<details style="margin-top:6px" open><summary><b>${s.length} clase${s.length === 1 ? '' : 's'} de la app quedaron sin Class Roll</b> · eran copias de otra clase pero ya tienen asistencia o maestros: revisa si sobran</summary>${s.map(x => `<div>${esc(prettyName(x.maestro || ''))} · ${esc([x.horario, x.curso].filter(Boolean).join(' · '))}${x.codigo ? ` · <a href="#/clase/${esc(x.codigo)}">${esc(x.codigo)}</a>` : ''}</div>`).join('')}</details>`;
 // Toque del administrador: pide el permiso de la carpeta y lee (o abre la pantalla, si ya está ahí).
 async function rollPermitir(){
   if(CUR.type === 'wiseroll'){ const l = $('#wrLeer'); if(l){ l.click(); return; } }
@@ -3909,6 +3970,9 @@ async function renderWiseRoll(){
       ${puedeCarpeta && dir ? `<div class="field" style="margin:12px 0 0"><label>Sincronización automática</label><select class="inp" id="wrModo" style="width:auto">${Object.entries(ROLL_MODOS).map(([k, t]) => `<option value="${k}" ${rollModo() === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <small class="hint" style="display:block;margin-top:4px">${{ cambios:'Al abrir la app y cada 15 minutos revisa si algún Excel de la carpeta se actualizó, y lee solo los nuevos.', '9am':'Se sincroniza una vez al día, la primera vez que la app esté abierta desde las 9:00.', manual:'Solo cuando toques “Sincronizar ahora”.' }[rollModo()]} Funciona mientras la app esté abierta en esta computadora.</small></div>` : ''}
       ${msg ?`<div class="${tipo === 'warn' ? 'warn-box' : 'info-box'}" style="margin-top:10px">${msg}</div>` : ''}`;
+    const su = LS.get('ca_roll_sueltas', []);
+    if(su.length) est.insertAdjacentHTML('beforeend', `<div class="warn-box" style="margin-top:10px">${rollSueltasHTML(su)}<button class="btn sm" id="wrSueltasOk" style="margin-top:8px">Ya las revisé</button></div>`);
+    const sok = $('#wrSueltasOk'); if(sok) sok.onclick = () => { LS.set('ca_roll_sueltas', []); pintarEst(); };
     const v = $('#wrVin'); if(v) v.onclick = async () => {
       try{ dir = await window.showDirectoryPicker({ id:'sei-del-dia', mode:'read' }); await fsSet('rollDir', dir); LS.set('ca_roll_files', {}); leer({ interactive:true, force:true }); }
       catch(e){ if(e.name !== 'AbortError') pintarEst('No se pudo vincular: ' + esc(e.message || e), 'warn'); }
@@ -3928,7 +3992,7 @@ async function renderWiseRoll(){
       const fx = r.fallidos && r.fallidos.length ? `<details style="margin-top:6px" open><summary><b>${r.fallidos.length} archivo${r.fallidos.length === 1 ? "" : "s"} sin leer</b> · se reintentará solo</summary>${r.fallidos.slice(0, 30).map(esc).join("<br>")}</details>` : "";
       if(r.sinCambios) pintarEst(`Todo al día: ${r.total} Excel sin cambios (el más reciente es del ${esc(fmtShort(fechaLocal(r.ultimo)))} ${esc(fmtTime(r.ultimo))}).${fx}`, fx ? "warn" : "");
       else if(!r.leidos && fx && r.audit == null && !r.base) pintarEst(`No se pudo leer ningún Excel nuevo.${fx}`, "warn");
-      else pintarEst(`✓ ${r.leidos} Excel leídos · ${r.clases} clases de Wise guardadas · ${r.vinculadas} vinculadas solas${r.creadas ? ` · ${r.creadas} clase${r.creadas === 1 ? '' : 's'} nueva${r.creadas === 1 ? '' : 's'} creada${r.creadas === 1 ? '' : 's'}` : ''}${r.sumados ? ` · ${r.sumados} alumno${r.sumados === 1 ? '' : 's'} nuevo${r.sumados === 1 ? '' : 's'} sumado${r.sumados === 1 ? '' : 's'} a sus clases` : ''}${r.pendientes ? ` · <b>${r.pendientes} por revisar</b> (se parecen a otra clase: crear o vincular abajo)` : ''}${r.audit != null ? ` · Audit: ${r.audit} clases con retraso` : ''}${r.base ? (r.base.error ? ` · <b>Base de personas: no se pudo actualizar</b> (${esc(r.base.error)})` : ` · Base de personas: ${Number(r.base.total || 0).toLocaleString('es-PE')} en Potenciales, ${r.base.nuevas} nuevas, ${r.base.resueltas} alertas resueltas`) : ''}${r.avisos.length ? `<details style="margin-top:6px"><summary>${r.avisos.length} aviso${r.avisos.length === 1 ? '' : 's'}</summary>${r.avisos.slice(0, 30).map(esc).join('<br>')}</details>` : ''}${fx}`);
+      else pintarEst(`✓ ${r.leidos} Excel leídos · ${r.clases} clases de Wise guardadas · ${r.vinculadas} vinculadas solas${r.creadas ? ` · ${r.creadas} clase${r.creadas === 1 ? '' : 's'} nueva${r.creadas === 1 ? '' : 's'} creada${r.creadas === 1 ? '' : 's'}` : ''}${r.sumados ? ` · ${r.sumados} alumno${r.sumados === 1 ? '' : 's'} nuevo${r.sumados === 1 ? '' : 's'} sumado${r.sumados === 1 ? '' : 's'} a sus clases` : ''}${r.pendientes ? ` · <b>${r.pendientes} por revisar</b> (se parecen a otra clase: crear o vincular abajo)` : ''}${r.audit != null ? ` · Audit: ${r.audit} clases con retraso` : ''}${r.base ? (r.base.error ? ` · <b>Base de personas: no se pudo actualizar</b> (${esc(r.base.error)})` : ` · Base de personas: ${Number(r.base.total || 0).toLocaleString('es-PE')} en Potenciales, ${r.base.nuevas} nuevas, ${r.base.resueltas} alertas resueltas`) : ''}${rollLimpiezaHTML(r.limpieza)}${r.avisos.length ? `<details style="margin-top:6px"><summary>${r.avisos.length} aviso${r.avisos.length === 1 ? '' : 's'}</summary>${r.avisos.slice(0, 30).map(esc).join('<br>')}</details>` : ''}${fx}`);
     }catch(e){ console.error(e); pintarEst((/wise_clases|cargar_class_roll|PGRST202|function/i.test(e.message || '') ? 'Falta aplicar la migración 0030 en Supabase.' : esc(errMsg(e))), 'warn'); }
     pintarLista();
   };
@@ -9096,7 +9160,8 @@ function bindPlanGrips(tbl){
 /* ============================================================
    CLASS ROLL DE WISE EN LA PLANILLA (maestro y administrador)
    Colores: fuerte = lo marcó el maestro y no está en Wise · suave = está en Wise (igual o solo en Wise)
-   · morado = la app y Wise dicen distinto. Nada de Wise reemplaza lo de la app.
+   · morado = en la app asistió y Wise dice falta (hay que corregir Wise) · gris = en la app falta pero Wise dice
+   que asistió (Wise ya está bien). Nada de Wise reemplaza lo de la app.
    ============================================================ */
 const WMAP = new WeakMap(), WAUTO = new Set();
 // Administrador: los alumnos que aparecen en el Class Roll quedan con su "W" (en Wise) solos.
@@ -9126,7 +9191,10 @@ function celdaCmp(v, w, WR, enRoll){
   const b = ATT_OK(w) ? 'p' : w === 'F' ? 'f' : '';
   const L = { p:'asistió', f:'falta', '':'sin marcar' };
   const tit = `App: ${L[a]}${v === 'T' ? ' (tarde)' : ''} · Wise: ${enRoll ? L[b] : 'no está en el Class Roll'}`;
-  if(a && b && a !== b) return { cls:a + ' wd', txt, tit: tit + ' · ¡distinto!' };
+  // Lo único que hay que corregir en Wise: en la app asistió y Wise dice falta (fuerte, morado).
+  if(a === 'p' && b === 'f') return { cls:'p wd', txt, tit: tit + ' · actualiza Wise: marcar asistió' };
+  // En la app falta pero Wise ya dice que asistió: Wise está bien, casi no se resalta.
+  if(a === 'f' && b === 'p') return { cls:'f wo', txt, tit: tit + ' · Wise ya tiene la asistencia' };
   if(a && b) return { cls:a + ' wq', txt, tit };
   if(a) return { cls:a + ' wn', txt, tit: tit + (a === 'p' ? ' · falta pasarlo a Wise' : '') };
   if(b) return { cls:'w' + b, txt: b === 'p' ? '✓' : '✗', tit };
@@ -9137,7 +9205,7 @@ function wiseRollBarHTML(cls, wm, nFill, admin){
   const sob = (wm.sobran || []).length;
   let hasta = ''; (r.alumnos || []).forEach(a => Object.keys(a.m || {}).forEach(d => { if(d > hasta) hasta = d; }));
   return `<div class="wr-bar"><div class="wr-top"><b>Comparado con Wise</b><span class="hint">Class Roll del ${f ? esc(fmtShort(fechaLocal(f))) : '—'} · ${hasta ? `Wise tiene marcas hasta el <b>${esc(fmtShort(hasta))}</b>` : 'Wise aún no tiene marcas'}</span><span style="flex:1"></span>${nFill ? `<button class="btn sm" data-wrfill title="Copia a la app las marcas de Wise solo donde la app está vacía">Completar ${nFill} vacío${nFill === 1 ? '' : 's'} con Wise</button>` : ''}</div>
-    <div class="wr-leg"><span><i class="lg p wn">✓</i>Maestro, falta en Wise</span><span><i class="lg p wq">✓</i>Igual en Wise</span><span><i class="lg wp">✓</i>Solo en Wise</span><span><i class="lg f wn">✗</i>Falta (maestro)</span><span><i class="lg f wq">✗</i>Falta igual en Wise</span><span><i class="lg wf">✗</i>Falta solo en Wise</span><span><i class="lg p wd">✓</i>Distinto</span></div>
+    <div class="wr-leg"><span><i class="lg p wn">✓</i>Maestro, falta en Wise</span><span><i class="lg p wq">✓</i>Igual en Wise</span><span><i class="lg wp">✓</i>Solo en Wise</span><span><i class="lg f wn">✗</i>Falta (maestro)</span><span><i class="lg f wq">✗</i>Falta igual en Wise</span><span><i class="lg wf">✗</i>Falta solo en Wise</span><span><i class="lg f wo">✗</i>Falta en la app, asistió en Wise</span><span><i class="lg p wd">✓</i>Asistió y Wise dice falta: actualizar Wise</span></div>
     ${admin && sob ? `<div class="wr-sob">${sob} alumno${sob === 1 ? '' : 's'} del Class Roll no ${sob === 1 ? 'está' : 'están'} en la planilla · <button class="link-btn" data-wcmp>Ver y agregar</button></div>` : ''}</div>`;
 }
 function bindWiseRollBar(cls, root, wFill, rerender){
