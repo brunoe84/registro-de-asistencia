@@ -2164,6 +2164,8 @@ async function pullRemoteClass(cls){
     new Set([...Object.keys(loc), ...Object.keys(rem)]).forEach(sid => { if(dirty[`att/${d}/${sid}`]) return; if(rem[sid]) loc[sid] = rem[sid]; else delete loc[sid]; });
     if(Object.keys(loc).length) cls.att[d] = loc; else delete cls.att[d];
   });
+  // Administrador: las faltas de la app que en Wise figuran como asistencia toman lo de Wise (y se suben).
+  if(SB.admin && cls.canEdit !== false && wiseCorregirFaltas(cls)) setTimeout(() => syncRemoteClass(cls.code, { silent:true }), 1500);
   return true;
 }
 async function syncRemoteClass(code, {silent=false}={}){
@@ -3549,8 +3551,12 @@ async function leerClassRoll({ interactive=false, force=false, archivos=null, on
     est('Creando las clases nuevas y sumando alumnos nuevos…');
     let auto = { creadas:0, alumnos:0, dudosas:vinc.pendientes };
     try{ auto = await conTiempo(autoWise(), 300e3, 'el servidor no respondió al crear las clases'); }catch(e){ console.warn('Class Roll: crear y sumar', e); }
+    // Wise manda en las asistencias: las faltas de la app que en Wise figuran como asistencia pasan a asistió.
+    est('Pasando a la app las asistencias que Wise tiene y la app marcó como falta…');
+    let corregidas = 0;
+    try{ corregidas = await conTiempo(corregirFaltasConWise(), 300e3, 'el servidor no respondió al corregir las faltas'); }catch(e){ console.warn('Class Roll: faltas con Wise', e); }
     LS.set('ca_roll_ultima', Date.now());
-    return { leidos:leidos.length, total:lista.length, clases:filas.length, avisos, vinculadas:vinc.n, pendientes:auto.dudosas, creadas:auto.creadas, sumados:auto.alumnos, audit:nAudit, base, fallidos, limpieza };
+    return { leidos:leidos.length, total:lista.length, clases:filas.length, avisos, vinculadas:vinc.n, pendientes:auto.dudosas, creadas:auto.creadas, sumados:auto.alumnos, audit:nAudit, base, fallidos, limpieza, corregidas };
   } finally { if(run === ROLL_RUN) ROLL_BUSY = false; }
 }
 // Empareja cada clase de Wise sin vínculo con la clase de la app más parecida (mismo programa y estaca;
@@ -3992,7 +3998,7 @@ async function renderWiseRoll(){
       const fx = r.fallidos && r.fallidos.length ? `<details style="margin-top:6px" open><summary><b>${r.fallidos.length} archivo${r.fallidos.length === 1 ? "" : "s"} sin leer</b> · se reintentará solo</summary>${r.fallidos.slice(0, 30).map(esc).join("<br>")}</details>` : "";
       if(r.sinCambios) pintarEst(`Todo al día: ${r.total} Excel sin cambios (el más reciente es del ${esc(fmtShort(fechaLocal(r.ultimo)))} ${esc(fmtTime(r.ultimo))}).${fx}`, fx ? "warn" : "");
       else if(!r.leidos && fx && r.audit == null && !r.base) pintarEst(`No se pudo leer ningún Excel nuevo.${fx}`, "warn");
-      else pintarEst(`✓ ${r.leidos} Excel leídos · ${r.clases} clases de Wise guardadas · ${r.vinculadas} vinculadas solas${r.creadas ? ` · ${r.creadas} clase${r.creadas === 1 ? '' : 's'} nueva${r.creadas === 1 ? '' : 's'} creada${r.creadas === 1 ? '' : 's'}` : ''}${r.sumados ? ` · ${r.sumados} alumno${r.sumados === 1 ? '' : 's'} nuevo${r.sumados === 1 ? '' : 's'} sumado${r.sumados === 1 ? '' : 's'} a sus clases` : ''}${r.pendientes ? ` · <b>${r.pendientes} por revisar</b> (se parecen a otra clase: crear o vincular abajo)` : ''}${r.audit != null ? ` · Audit: ${r.audit} clases con retraso` : ''}${r.base ? (r.base.error ? ` · <b>Base de personas: no se pudo actualizar</b> (${esc(r.base.error)})` : ` · Base de personas: ${Number(r.base.total || 0).toLocaleString('es-PE')} en Potenciales, ${r.base.nuevas} nuevas, ${r.base.resueltas} alertas resueltas`) : ''}${rollLimpiezaHTML(r.limpieza)}${r.avisos.length ? `<details style="margin-top:6px"><summary>${r.avisos.length} aviso${r.avisos.length === 1 ? '' : 's'}</summary>${r.avisos.slice(0, 30).map(esc).join('<br>')}</details>` : ''}${fx}`);
+      else pintarEst(`✓ ${r.leidos} Excel leídos · ${r.clases} clases de Wise guardadas · ${r.vinculadas} vinculadas solas${r.creadas ? ` · ${r.creadas} clase${r.creadas === 1 ? '' : 's'} nueva${r.creadas === 1 ? '' : 's'} creada${r.creadas === 1 ? '' : 's'}` : ''}${r.sumados ? ` · ${r.sumados} alumno${r.sumados === 1 ? '' : 's'} nuevo${r.sumados === 1 ? '' : 's'} sumado${r.sumados === 1 ? '' : 's'} a sus clases` : ''}${r.pendientes ? ` · <b>${r.pendientes} por revisar</b> (se parecen a otra clase: crear o vincular abajo)` : ''}${r.audit != null ? ` · Audit: ${r.audit} clases con retraso` : ''}${r.base ? (r.base.error ? ` · <b>Base de personas: no se pudo actualizar</b> (${esc(r.base.error)})` : ` · Base de personas: ${Number(r.base.total || 0).toLocaleString('es-PE')} en Potenciales, ${r.base.nuevas} nuevas, ${r.base.resueltas} alertas resueltas`) : ''}${r.corregidas ? ` · <b>${r.corregidas}</b> falta${r.corregidas === 1 ? '' : 's'} de la app cambiada${r.corregidas === 1 ? '' : 's'} a asistió porque Wise dice que asistió` : ''}${rollLimpiezaHTML(r.limpieza)}${r.avisos.length ? `<details style="margin-top:6px"><summary>${r.avisos.length} aviso${r.avisos.length === 1 ? '' : 's'}</summary>${r.avisos.slice(0, 30).map(esc).join('<br>')}</details>` : ''}${fx}`);
     }catch(e){ console.error(e); pintarEst((/wise_clases|cargar_class_roll|PGRST202|function/i.test(e.message || '') ? 'Falta aplicar la migración 0030 en Supabase.' : esc(errMsg(e))), 'warn'); }
     pintarLista();
   };
@@ -9161,7 +9167,8 @@ function bindPlanGrips(tbl){
    CLASS ROLL DE WISE EN LA PLANILLA (maestro y administrador)
    Colores: fuerte = lo marcó el maestro y no está en Wise · suave = está en Wise (igual o solo en Wise)
    · morado = en la app asistió y Wise dice falta (hay que corregir Wise) · gris = en la app falta pero Wise dice
-   que asistió (Wise ya está bien). Nada de Wise reemplaza lo de la app.
+   que asistió: la app toma lo de Wise (wiseCorregirFaltas / corregirFaltasConWise). Fuera de eso, Wise no
+   reemplaza lo de la app.
    ============================================================ */
 const WMAP = new WeakMap(), WAUTO = new Set();
 // Administrador: los alumnos que aparecen en el Class Roll quedan con su "W" (en Wise) solos.
@@ -9174,15 +9181,64 @@ function autoWiseMarcas(cls){
     .catch(e => console.warn('W automática', e)).finally(() => WAUTO.delete(cls.dbId));
 }
 function wiseRollOn(cls){ return !!(cls && cls.wroll && (cls.wroll.alumnos || []).length); }
-function wiseMapa(cls){
-  const studs = classStudents(cls), key = (cls.wroll.actualizado_en || '') + '|' + studs.map(s => s.id + ':' + s.n).join(',');
-  const c = WMAP.get(cls); if(c && c.key === key) return c.map;
-  const lista = (cls.wroll.alumnos || []).map(a => { const n = String(a.n || ''), i = n.indexOf(','); return { ap: i > 0 ? n.slice(0, i).trim() : '', no: i > 0 ? n.slice(i + 1).trim() : n, n, m: a.m || {} }; });
+// Marcas de Wise de cada alumno de la app (por su nombre, como en "Comparar con Wise"). studs: [{ id, n }].
+function wiseMarcasPorAlumno(studs, alumnosWise){
+  const lista = (alumnosWise || []).map(a => { const n = String(a.n || ''), i = n.indexOf(','); return { ap: i > 0 ? n.slice(0, i).trim() : '', no: i > 0 ? n.slice(i + 1).trim() : n, n, m: a.m || {} }; });
   const R = cruzarWise(studs, lista);
   const map = new Map(R.match.map(x => [x.s.id, x.w.m]));
   map.sobran = R.sobran;
+  return map;
+}
+function wiseMapa(cls){
+  const studs = classStudents(cls), key = (cls.wroll.actualizado_en || '') + '|' + studs.map(s => s.id + ':' + s.n).join(',');
+  const c = WMAP.get(cls); if(c && c.key === key) return c.map;
+  const map = wiseMarcasPorAlumno(studs, cls.wroll.alumnos);
   WMAP.set(cls, { key, map });
   return map;
+}
+/* Wise manda en las asistencias: si la app dice falta y el Class Roll de Wise dice que asistió, la app toma lo
+   de Wise (lo cambia el administrador, así queda en el historial a su nombre). Lo contrario (asistió en la app y
+   en Wise falta o vacío) no se toca: se resalta en la planilla para actualizar Wise. Periodos cerrados, no. */
+function wiseCorregirFaltas(cls){
+  if(!wiseRollOn(cls)) return 0;
+  const wm = wiseMapa(cls); let n = 0;
+  classStudents(cls).forEach(s => {
+    const m = wm.get(s.id); if(!m) return;
+    Object.entries(m).forEach(([d, w]) => {
+      if(ATT_OK(w) && (cls.att[d] || {})[s.id] === 'F' && !periodoCerradoDe(cls.meta.program, d)){ setAtt(cls, d, s.id, w, true); n++; }
+    });
+  });
+  if(n) saveClasses();
+  return n;
+}
+// Lo mismo para todas las clases vinculadas del periodo, después de leer el Class Roll (solo mira las faltas).
+async function corregirFaltasConWise(){
+  const act = wiseDelPeriodo((await SB.rpc('wise_clases_admin')) || []).filter(w => w.clase_id && !w.ignorada && (w.alumnos || []).length);
+  if(!act.length) return 0;
+  const ids = [...new Set(act.map(w => w.clase_id))], alumnos = [], faltas = [];
+  for(let i = 0; i < ids.length; i += 80){
+    const t = ids.slice(i, i + 80);
+    faltas.push(...await traerTodo(() => SB.client.from('asistencia').select('clase_id,alumno_id,fecha').in('clase_id', t).eq('estado', 'F').order('alumno_id').order('fecha')));
+    alumnos.push(...await traerTodo(() => SB.client.from('clase_alumnos').select('id,clase_id,nombre,retirado_en').in('clase_id', t).order('id')));
+  }
+  if(!faltas.length) return 0;
+  const studsDe = new Map();
+  alumnos.forEach(a => { if(a.retirado_en) return; const l = studsDe.get(a.clase_id) || []; l.push({ id:a.id, n:a.nombre }); studsDe.set(a.clase_id, l); });
+  const porClase = new Map(act.map(w => [w.clase_id, { w, m:wiseMarcasPorAlumno(studsDe.get(w.clase_id) || [], w.alumnos), filas:[] }]));
+  const ahora = new Date().toISOString();
+  faltas.forEach(f => {
+    const x = porClase.get(f.clase_id); if(!x) return;
+    const fecha = String(f.fecha).slice(0, 10), w = (x.m.get(f.alumno_id) || {})[fecha];
+    if(ATT_OK(w) && !periodoCerradoDe(x.w.programa, fecha)) x.filas.push({ clase_id:f.clase_id, alumno_id:f.alumno_id, fecha, estado:w, marcado_por:SB.user.id, actualizado_en:ahora });
+  });
+  let n = 0;
+  for(const x of porClase.values()){
+    if(!x.filas.length) continue;
+    // Por clase: si una no se puede (permiso, periodo cerrado en la base), las demás igual se corrigen.
+    const { error } = await SB.client.from('asistencia').upsert(x.filas, { onConflict:'alumno_id,fecha' });
+    if(error) console.warn('Corregir faltas con Wise', x.w.maestro, error); else n += x.filas.length;
+  }
+  return n;
 }
 function celdaCmp(v, w, WR, enRoll){
   const txt = ATT_TXT[v] || '';
@@ -9194,7 +9250,7 @@ function celdaCmp(v, w, WR, enRoll){
   // Lo único que hay que corregir en Wise: en la app asistió y Wise dice falta (fuerte, morado).
   if(a === 'p' && b === 'f') return { cls:'p wd', txt, tit: tit + ' · actualiza Wise: marcar asistió' };
   // En la app falta pero Wise ya dice que asistió: Wise está bien, casi no se resalta.
-  if(a === 'f' && b === 'p') return { cls:'f wo', txt, tit: tit + ' · Wise ya tiene la asistencia' };
+  if(a === 'f' && b === 'p') return { cls:'f wo', txt, tit: tit + ' · Wise dice que asistió: la app lo corrige al sincronizar el Class Roll' };
   if(a && b) return { cls:a + ' wq', txt, tit };
   if(a) return { cls:a + ' wn', txt, tit: tit + (a === 'p' ? ' · falta pasarlo a Wise' : '') };
   if(b) return { cls:'w' + b, txt: b === 'p' ? '✓' : '✗', tit };
@@ -9205,7 +9261,7 @@ function wiseRollBarHTML(cls, wm, nFill, admin){
   const sob = (wm.sobran || []).length;
   let hasta = ''; (r.alumnos || []).forEach(a => Object.keys(a.m || {}).forEach(d => { if(d > hasta) hasta = d; }));
   return `<div class="wr-bar"><div class="wr-top"><b>Comparado con Wise</b><span class="hint">Class Roll del ${f ? esc(fmtShort(fechaLocal(f))) : '—'} · ${hasta ? `Wise tiene marcas hasta el <b>${esc(fmtShort(hasta))}</b>` : 'Wise aún no tiene marcas'}</span><span style="flex:1"></span>${nFill ? `<button class="btn sm" data-wrfill title="Copia a la app las marcas de Wise solo donde la app está vacía">Completar ${nFill} vacío${nFill === 1 ? '' : 's'} con Wise</button>` : ''}</div>
-    <div class="wr-leg"><span><i class="lg p wn">✓</i>Maestro, falta en Wise</span><span><i class="lg p wq">✓</i>Igual en Wise</span><span><i class="lg wp">✓</i>Solo en Wise</span><span><i class="lg f wn">✗</i>Falta (maestro)</span><span><i class="lg f wq">✗</i>Falta igual en Wise</span><span><i class="lg wf">✗</i>Falta solo en Wise</span><span><i class="lg f wo">✗</i>Falta en la app, asistió en Wise</span><span><i class="lg p wd">✓</i>Asistió y Wise dice falta: actualizar Wise</span></div>
+    <div class="wr-leg"><span><i class="lg p wn">✓</i>Maestro, falta en Wise</span><span><i class="lg p wq">✓</i>Igual en Wise</span><span><i class="lg wp">✓</i>Solo en Wise</span><span><i class="lg f wn">✗</i>Falta (maestro)</span><span><i class="lg f wq">✗</i>Falta igual en Wise</span><span><i class="lg wf">✗</i>Falta solo en Wise</span><span><i class="lg f wo">✗</i>Falta en la app, asistió en Wise (se corrige sola)</span><span><i class="lg p wd">✓</i>Asistió y Wise dice falta: actualizar Wise</span></div>
     ${admin && sob ? `<div class="wr-sob">${sob} alumno${sob === 1 ? '' : 's'} del Class Roll no ${sob === 1 ? 'está' : 'están'} en la planilla · <button class="link-btn" data-wcmp>Ver y agregar</button></div>` : ''}</div>`;
 }
 function bindWiseRollBar(cls, root, wFill, rerender){
