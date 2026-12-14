@@ -338,7 +338,51 @@ button.ent-chip:hover{background:var(--blue-100)}
 .wy-fechas>span{padding-bottom:11px;color:var(--muted);font-weight:700}
 .wy-ro{border:1.5px solid var(--border);border-radius:12px;padding:9px 13px;min-width:150px;font-weight:700;background:var(--soft);color:var(--ink)}
 .wy-res{border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px}
-.wy-body .cal-mh b{color:#1E6F8C;font:700 13.5px 'Manrope'}
+.wy-cal .cal-mh b,.fer-cal .cal-mh b{color:#1E6F8C;font:700 13.5px 'Manrope'}
+.wy-resg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 10px}
+span.wy-d{display:grid;place-items:center;cursor:default}
+span.wy-d:not(.on):not(.sug):hover{background:#fff}
+span.wy-d.sug:hover{background:#DCE1E4}
+.sheet.wide.xwide{max-width:min(1180px,calc(100vw - 40px))}
+.sheet.xwide .cal-months.wy-cal{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+/* Administración en PC: tarjetas en dos columnas; Seminario e Instituto lado a lado */
+.adm-cols>.adm-col+.adm-col,.adm-cols+.card{margin-top:14px}
+.per-hints{display:grid;gap:0 26px}
+.per-hints .hint{margin:0 0 8px}
+.per-progs{display:grid;gap:4px 30px;margin-top:6px}
+.per-prog{margin-bottom:14px;min-width:0}
+.per-prog-t{color:var(--navy);font:800 15px 'Manrope'}
+@media(min-width:1000px){
+  .adm-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start}
+  .adm-cols>.adm-col+.adm-col{margin-top:0}
+  .per-hints{grid-template-columns:1fr 1fr}
+  .per-progs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Feriados y días sin clase: un calendario por año académico */
+.fer-sec{margin-top:6px;padding-top:16px;border-top:1px solid var(--line)}
+.fer-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-bottom:12px}
+.fer-head>div:first-child{flex:1 1 460px;min-width:0}
+.fer-head h3{margin:0;font:800 16.5px 'Manrope';color:var(--ink)}
+.fer-tabs{margin:0;border-bottom-width:2px}
+.fer-wrap{display:grid;gap:18px}
+.cal-months.fer-cal{grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px 22px}
+.fer-cal .wy-d,.fer-cal .wy-x{height:36px}
+.wy-d{position:relative}
+.fd{position:absolute;left:0;right:0;bottom:3px;display:flex;justify-content:center;gap:3px;pointer-events:none}
+.fd i,.fd-l,.fer-pg i{width:5px;height:5px;border-radius:50%;display:inline-block}
+.fd-l{width:9px;height:9px}
+.fd i.s,.fd-l.s,.fer-pg i.s{background:#2453C8}.fd i.i,.fd-l.i,.fer-pg i.i{background:#D9822B}
+.wy-d.on .fd i.s{background:#A9C1FF}.wy-d.on .fd i.i{background:#FFC88F}
+.fer-gap{color:#DDE2E5}
+.fer-dom{color:#B4BCC2}
+.fer-side>b{color:var(--ink);font:800 14px 'Manrope'}
+.fer-side .hol-list{max-height:560px;margin-top:8px}
+.hol-i.off{background:#F6F7F8;color:var(--muted)}
+.fer-li{min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fer-nom{width:auto!important;flex:1 1 130px;min-width:110px;padding:4px 8px!important;font-size:13px!important;border-radius:8px!important}
+.fer-ac{display:flex;align-items:center;gap:6px;flex:none}
+.fer-pg{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:800;color:var(--muted)}
+@media(min-width:1000px){.fer-wrap{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.fer-side{position:sticky;top:calc(var(--top) + 16px)}}
 .wy-d{height:38px;border:0;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;padding:0;transition:background .12s}
 .wy-d:hover{background:#EDF1F3}
 .wy-d.sug{background:#DCE1E4;color:#44525C}
@@ -1770,14 +1814,43 @@ function easter(y){
 /* Feriados nacionales del Perú + los días que agregue el administrador */
 const PE_FIXED = [['01-01','Año Nuevo'],['05-01','Día del Trabajo'],['06-07','Batalla de Arica y Día de la Bandera'],['06-29','San Pedro y San Pablo'],['07-23','Día de la Fuerza Aérea del Perú'],['07-28','Fiestas Patrias'],['07-29','Fiestas Patrias'],['08-06','Batalla de Junín'],['08-30','Santa Rosa de Lima'],['10-08','Combate de Angamos'],['11-01','Día de Todos los Santos'],['12-08','Inmaculada Concepción'],['12-09','Batalla de Ayacucho'],['12-25','Navidad']];
 let HOL_CACHE = {};
-function holidaysOf(y){
-  if(HOL_CACHE[y]) return HOL_CACHE[y];
+function feriadosNacionales(y){
   const map = {};
   PE_FIXED.forEach(([md, n]) => map[`${y}-${md}`] = n);
   const ea = easter(y);
   const th = new Date(ea); th.setDate(ea.getDate()-3); map[iso(th)] = 'Jueves Santo';
   const fr = new Date(ea); fr.setDate(ea.getDate()-2); map[iso(fr)] = 'Viernes Santo';
+  return map;
+}
+/* Rango del año académico: del primer inicio al último fin de los periodos de Seminario e Instituto que empiezan ese año. */
+function rangoAnio(st, a){
+  const ps = ['S', 'I'].flatMap(pg => ((st && st.periods || {})[pg] || []).filter(p => p && !p._quitar && p.s && p.e && p.e >= p.s && p.s.slice(0, 4) === String(a)));
+  return ps.length ? { s: ps.map(p => p.s).sort()[0], e: ps.map(p => p.e).sort().pop() } : null;
+}
+/* Días sin clase de un año académico (calendario de Feriados, uno solo para Seminario e Instituto): los marcados a mano
+   (st.feriados[año]); si aún no se marcaron, los agregados a mano y, si el año ya empezó, los feriados que la app ya usaba. */
+function diasSinClaseAnio(st, a){
+  const r = rangoAnio(st, a); if(!r) return [];
+  const man = (st.feriados || {})[a];
+  if(Array.isArray(man)) return [...new Set(man)].filter(d => d >= r.s && d <= r.e).sort();
+  const set = new Set();
+  (st.holidays || []).forEach(h => { if(h.d && h.d >= r.s && h.d <= r.e) set.add(h.d); });
+  ['S', 'I'].forEach(pg => ((st.periods || {})[pg] || []).forEach(p => ((p && p.w) || []).forEach(d => { if(d >= r.s && d <= r.e) set.add(d); })));
+  if(r.s <= todayISO()) for(let y = +r.s.slice(0, 4); y <= +r.e.slice(0, 4); y++) Object.keys(feriadosNacionales(y)).forEach(d => { if(d >= r.s && d <= r.e) set.add(d); });
+  return [...set].sort();
+}
+/* Feriados: nacionales del Perú + los que agregó el administrador. En un año académico con días sin clase marcados
+   a mano, dentro de su rango solo cuentan los marcados. */
+function holidaysOf(y){
+  if(HOL_CACHE[y]) return HOL_CACHE[y];
+  const map = feriadosNacionales(y);
   (SETTINGS.holidays||[]).forEach(h => { if(h.d && h.d.startsWith(String(y))) map[h.d] = h.n || 'Día no laborable'; });
+  Object.entries(SETTINGS.feriados || {}).forEach(([a, marc]) => {
+    const r = Array.isArray(marc) && rangoAnio(SETTINGS, a); if(!r) return;
+    const set = new Set(marc);
+    Object.keys(map).forEach(d => { if(d >= r.s && d <= r.e && !set.has(d)) delete map[d]; });
+    marc.forEach(d => { if(String(d).startsWith(String(y)) && d >= r.s && d <= r.e && !map[d]) map[d] = 'Día no laborable'; });
+  });
   return HOL_CACHE[y] = map;
 }
 /* Devuelve el motivo si ese día no hay clase (domingo o feriado); vacío si es un día normal. */
@@ -9716,67 +9789,73 @@ function WISE_PASE(){
   })();
 }
 /* ---------- Crear el año académico en Wise2 ----------
-   En Periodos y feriados, cada año de Seminario o Instituto tiene un calendario de "días sin clase" por periodo: se marcan
-   a mano (los feriados del Perú y los que agregó el administrador se sugieren en gris). "Copiar para Wise" copia el curso
-   académico, los periodos y esos días; en Wise2 → Crear curso académico, el botón de favoritos "Crear año en Wise"
-   escribe las fechas y marca los días en cada pestaña. No crea nada: el administrador revisa y presiona
-   "Crear curso académico". Se repite en cada estaca sin volver a copiar. */
+   Los días sin clase se marcan en Periodos y feriados → "Feriados y días sin clase" (un solo calendario para Seminario e
+   Instituto, del inicio al fin del año). "Crear año en Wise2" (junto a cada año de un programa) muestra, como en Wise2, el
+   curso académico, las fechas de cada periodo y los días sin clase que caen en cada periodo; "Copiar para Wise" los copia.
+   En Wise2 → Crear curso académico, el botón de favoritos "Crear año en Wise" escribe las fechas y marca los días en cada
+   pestaña. No crea nada: el administrador revisa y presiona "Crear curso académico". Se repite en cada estaca sin volver a copiar. */
 const WISE_ANIO_TAG = 'CA-WISEANIO';
-// Días sin clase guardados de un periodo (p.w), dentro de sus fechas y ordenados.
-function diasSinClase(p){ return p && p.s && p.e ? [...new Set(p.w || [])].filter(f => f >= p.s && f <= p.e).sort() : []; }
-// Feriados (nacionales + agregados) según unos ajustes que aún no se guardan.
-function feriadosDe(ajustes, years){
-  const saved = SETTINGS; SETTINGS = ajustes; HOL_CACHE = {};
-  try{ return Object.assign({}, ...years.map(y => holidaysOf(y))); }
-  finally{ SETTINGS = saved; HOL_CACHE = {}; }
+let FER_ANIO = '';   // año abierto en el calendario de Feriados
+// Días sin clase de cada periodo de un programa en un año académico.
+function diasPorPeriodo(st, pg, a){
+  const m = diasSinClaseAnio(st, a);
+  return ((st.periods || {})[pg] || []).filter(p => p && !p._quitar && p.s && p.e && p.s.slice(0, 4) === String(a)).map(p => ({ p, w: m.filter(f => f >= p.s && f <= p.e) }));
 }
-function abrirAnioWise(draft, pg, anio, guardar){
+// Un mes como en Wise2 (lunes primero); cell(fecha, día) arma cada casilla.
+function mesCalHTML(y, mo, cell){
+  const first = (new Date(y, mo, 1).getDay() + 6) % 7, dim = new Date(y, mo + 1, 0).getDate(), key = `${y}-${pad2(mo + 1)}`;
+  let cells = '';
+  for(let k = 0; k < first; k++) cells += '<span></span>';
+  for(let d = 1; d <= dim; d++) cells += cell(`${key}-${pad2(d)}`, d);
+  return `<div class="cal-m"><div class="cal-mh"><b>${MES_L[mo]} de ${y}</b></div><div class="cal-g">${['lun','mar','mié','jue','vie','sáb','dom'].map(z => `<span class="cal-dow">${z}</span>`).join('')}${cells}</div></div>`;
+}
+function mesesEntre(s, e){ const out = [], c = parseISO(s); c.setDate(1); const fin = parseISO(e); while(c <= fin && out.length < 24){ out.push([c.getFullYear(), c.getMonth()]); c.setMonth(c.getMonth() + 1); } return out; }
+function abrirAnioWise(draft, pg, anio, guardar, verFeriados){
   const Y = new Date().getFullYear(), prog = pg === 'S' ? 'Seminario' : 'Instituto';
   const per = (draft.periods[pg] || []).map((p, i) => ({ p, i })).filter(x => !x.p._quitar && perAnio(pg, x.p, x.i, Y) === anio)
-    .map(x => ({ i: x.i, n: x.p.n || `Periodo ${x.i + 1}`, s: x.p.s || '', e: x.p.e || '', w: new Set(x.p.w || []) }));
+    .map(x => ({ i: x.i, n: x.p.n || `Periodo ${x.i + 1}`, s: x.p.s || '', e: x.p.e || '' }));
   if(!per.length){ toast(`No hay periodos de ${prog} en ${anio}`, 'warn'); return; }
-  const hol = feriadosDe(draft, [+anio - 1, +anio, +anio + 1]);
   const listo = x => !!(x.s && x.e && x.e >= x.s);
   const enRango = (x, f) => listo(x) && f >= x.s && f <= x.e;
-  const marcados = x => [...x.w].filter(f => enRango(x, f)).sort();
-  const sugeridos = x => Object.keys(hol).filter(f => enRango(x, f)).sort();
+  // Ajustes con las fechas escritas aquí: el rango del año y los días marcados en Feriados.
+  const ajustes = () => Object.assign({}, draft, { periods: Object.assign({}, draft.periods, { [pg]: draft.periods[pg].map((p, i) => { const x = per.find(z => z.i === i); return x ? Object.assign({}, p, { s: x.s, e: x.e }) : p; }) }) });
+  let marc = new Set(), nac = {};
+  const calcular = () => { marc = new Set(diasSinClaseAnio(ajustes(), anio)); nac = Object.assign({}, feriadosNacionales(+anio), feriadosNacionales(+anio + 1)); };
+  const marcados = x => [...marc].filter(f => enRango(x, f)).sort();
   const curso = () => per.every(listo) ? { s: per.map(x => x.s).sort()[0], e: per.map(x => x.e).sort().pop() } : null;
   const dm = f => `${f.slice(8)}/${f.slice(5, 7)}`;
   let tab = 0;
   sheet(`<div id="wyBox"></div>`, { wide: true, onMount(el, close){
+    el.classList.add('xwide');
     const box = $('#wyBox', el);
-    const mesHTML = (x, y, mo) => {
-      const first = (new Date(y, mo, 1).getDay() + 6) % 7, dim = new Date(y, mo + 1, 0).getDate(), key = `${y}-${pad2(mo + 1)}`;
-      let cells = '';
-      for(let k = 0; k < first; k++) cells += '<span></span>';
-      for(let d = 1; d <= dim; d++){
-        const f = `${key}-${pad2(d)}`, h = hol[f];
-        cells += enRango(x, f)
-          ? `<button type="button" class="wy-d${x.w.has(f) ? ' on' : ''}${h ? ' sug' : ''}" data-f="${f}" title="${esc(fmtDate(f) + (h ? ' · ' + h : ''))}">${d}</button>`
-          : `<span class="wy-x">${d}</span>`;
-      }
-      return `<div class="cal-m"><div class="cal-mh"><b>${MES_L[mo]} de ${y}</b></div><div class="cal-g">${['lun','mar','mié','jue','vie','sáb','dom'].map(z => `<span class="cal-dow">${z}</span>`).join('')}${cells}</div></div>`;
-    };
     const cursoHTML = () => { const c = curso(); return `<div class="wy-sec"><h4>Curso académico</h4>
         <div class="wy-fechas"><div class="wy-l">Fecha de inicio<div class="wy-ro">${c ? fmtDMY(c.s) : 'dd/mm/aaaa'}</div></div><span>→</span><div class="wy-l">Fecha de finalización<div class="wy-ro">${c ? fmtDMY(c.e) : 'dd/mm/aaaa'}</div></div></div>
         <p class="hint" style="margin:6px 0 0">${c ? 'Se toma del inicio del primer periodo y del fin del último.' : 'Escribe las fechas de cada periodo en sus pestañas y el curso académico se completa solo.'}</p></div>
       <div class="wy-sec"><h4>Tipo de período</h4><div>${per.length === 2 ? 'Semestre: se cursan dos periodos en el año.' : `${per.length} periodo${per.length > 1 ? 's' : ''} en el año.`}</div></div>
-      <div class="wy-sec"><h4>Lo que se copiará para Wise2</h4>${per.map((x, k) => { const w = marcados(x); return `<div class="wy-res"><b>Periodo ${k + 1}</b> <span class="hint">· ${esc(x.n)}</span>
+      <div class="wy-sec"><h4>Lo que se copiará para Wise2</h4><div class="wy-resg">${per.map((x, k) => { const w = marcados(x); return `<div class="wy-res"><b>Periodo ${k + 1}</b> <span class="hint">· ${esc(x.n)}</span>
         <div>${listo(x) ? `${fmtDMY(x.s)} → ${fmtDMY(x.e)}` : '<b style="color:var(--red)">Faltan las fechas</b>'}</div>
-        <div class="hint">${w.length ? `${w.length} día${w.length > 1 ? 's' : ''} sin clase: ${w.map(dm).join(', ')}` : 'Sin días sin clase marcados'}</div></div>`; }).join('')}</div>`; };
+        <div class="hint">${w.length ? `${w.length} día${w.length > 1 ? 's' : ''} sin clase: ${w.map(dm).join(', ')}` : 'Sin días sin clase'}</div></div>`; }).join('')}</div>
+        <p class="hint" style="margin:8px 0 0">Los días sin clase salen del calendario <b>Feriados y días sin clase</b> (uno solo para Seminario e Instituto): a ${prog} le tocan los que caen en sus periodos. <button type="button" class="link-btn" data-fer>Editar días sin clase</button></p></div>`; };
     const perHTML = x => {
-      const sug = sugeridos(x), faltan = sug.filter(f => !x.w.has(f)), m = marcados(x), meses = [];
-      if(listo(x)){ const c = parseISO(x.s); c.setDate(1); const fin = parseISO(x.e); while(c <= fin && meses.length < 14){ meses.push([c.getFullYear(), c.getMonth()]); c.setMonth(c.getMonth() + 1); } }
+      const m = marcados(x);
+      const cell = (f, d) => !enRango(x, f) ? `<span class="wy-x">${d}</span>`
+        : `<span class="wy-d${marc.has(f) ? ' on' : nac[f] ? ' sug' : ''}" title="${esc(fmtDate(f) + (nac[f] ? ' · ' + nac[f] + (marc.has(f) ? '' : ' (sin marcar: hay clase)') : ''))}">${d}</span>`;
       return `<div class="wy-sec"><h4>Fechas de los periodos</h4>
         <div class="wy-fechas"><label>Fecha de inicio<input class="inp" type="date" id="wyS" value="${esc(x.s)}"></label><span>→</span><label>Fecha de finalización<input class="inp" type="date" id="wyE" value="${esc(x.e)}"></label></div></div>
       <div class="wy-sec"><h4>Periodo de vacaciones</h4>
-        <p class="hint" style="margin:0 0 10px">Selecciona en el calendario las vacaciones y los días en los que no habrá clase. En gris, los feriados sugeridos${sug.length ? ` (${sug.length})` : ''}: toca cada día para marcarlo o quitarlo.</p>
-        ${listo(x) ? `<div class="cal-legend"><span><i class="lgd wy-on"></i>Sin clase · ${m.length}</span><span><i class="lgd wy-sug"></i>Feriado sugerido</span>
-            <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${faltan.length ? `<button type="button" class="btn sm" id="wySug">${ICON.check} Marcar ${faltan.length} feriado${faltan.length > 1 ? 's' : ''} sugerido${faltan.length > 1 ? 's' : ''}</button>` : ''}${m.length ? '<button type="button" class="btn sm ghost" id="wyClr">Quitar todos</button>' : ''}</span></div>
-          <div class="cal-months">${meses.map(([y, mo]) => mesHTML(x, y, mo)).join('')}</div>`
+        <p class="hint" style="margin:0 0 10px">Así quedará en Wise2. Los días se marcan en <b>Feriados y días sin clase</b>, un solo calendario para Seminario e Instituto; aquí se pasan los que caen en este periodo.</p>
+        ${listo(x) ? `<div class="cal-legend"><span><i class="lgd wy-on"></i>Sin clase · ${m.length}</span><span><i class="lgd wy-sug"></i>Feriado nacional sin marcar</span>
+            <span style="margin-left:auto"><button type="button" class="btn sm" data-fer>${ICON.edit} Editar días sin clase</button></span></div>
+          <div class="cal-months wy-cal">${mesesEntre(x.s, x.e).map(([y, mo]) => mesCalHTML(y, mo, cell)).join('')}</div>`
         : `<div class="empty">${x.s && x.e ? 'La fecha de finalización debe ser posterior a la de inicio.' : 'Escribe la fecha de inicio y de finalización para ver el calendario.'}</div>`}</div>`;
     };
-    // Guarda en la tabla de periodos (y en el entorno); con copiar, antes copia el año para Wise2.
+    // Pasa las fechas escritas aquí a la tabla de periodos (sin guardar).
+    const aLaTabla = () => per.forEach(x => {
+      const p = draft.periods[pg][x.i]; p.s = x.s; p.e = x.e;
+      const r = $(`#perCard .per-row[data-pg="${pg}"][data-i="${x.i}"]`);
+      if(r){ $('.per-s', r).value = x.s; $('.per-e', r).value = x.e; }
+    });
+    // Guarda (tabla de periodos y entorno); con copiar, antes copia el año para Wise2.
     const terminar = copiar => {
       if(copiar){
         const bad = per.find(x => !listo(x));
@@ -9786,17 +9865,11 @@ function abrirAnioWise(draft, pg, anio, guardar){
         const nd = datos.per.reduce((a, x) => a + x.w.length, 0);
         copyText(WISE_ANIO_TAG + '|' + JSON.stringify(datos), `✓ Copiado ${prog} ${anio}: ${orden.length} periodos y ${nd} días sin clase. En Wise2 → Crear curso académico, toca “Crear año en Wise”.`);
       }
-      per.forEach(x => {
-        const p = draft.periods[pg][x.i], w = marcados(x);
-        p.s = x.s; p.e = x.e; if(w.length) p.w = w; else delete p.w;
-        const r = $(`#perCard .per-row[data-pg="${pg}"][data-i="${x.i}"]`);
-        if(r){ $('.per-s', r).value = x.s; $('.per-e', r).value = x.e; }
-      });
-      close();
-      guardar();
+      aLaTabla(); close(); guardar();
       if(copiar) try{ if(!localStorage.getItem('ca_wise_anio_ok')){ localStorage.setItem('ca_wise_anio_ok', '1'); setTimeout(ayudaAnioWise, 900); } }catch(e){}
     };
     const render = () => {
+      calcular();
       const top = el.scrollTop;
       box.innerHTML = `${sheetHead(`Crear año en Wise2 · ${prog} ${esc(anio)}`, 'Como en Wise2: curso académico, fechas de cada periodo y días sin clase')}
         <div class="wy-tabs">${['Curso académico', ...per.map((x, k) => `Periodo ${k + 1}`)].map((t, k) => { const ok = k ? listo(per[k - 1]) : !!curso(); return `<button type="button" class="${k === tab ? 'on' : ''}" data-tab="${k}"><span class="wy-ic${ok ? ' ok' : ''}">${ok ? ICON.check : ''}</span>${t}${k ? ` <small>${esc(per[k - 1].n)}</small>` : ''}</button>`; }).join('')}</div>
@@ -9805,6 +9878,7 @@ function abrirAnioWise(draft, pg, anio, guardar){
       el.scrollTop = top;
       $$('[data-close]', box).forEach(b => b.onclick = close);
       $$('[data-tab]', box).forEach(b => b.onclick = () => { tab = +b.dataset.tab; render(); el.scrollTop = 0; });
+      $$('[data-fer]', box).forEach(b => b.onclick = () => { aLaTabla(); close(); if(verFeriados) verFeriados(anio); });
       $('#wyHelp', box).onclick = () => ayudaAnioWise();
       $('#wyGuardar', box).onclick = () => terminar(false);
       $('#wyCopiar', box).onclick = () => terminar(true);
@@ -9812,9 +9886,6 @@ function abrirAnioWise(draft, pg, anio, guardar){
       const x = per[tab - 1];
       $('#wyS', box).onchange = e => { x.s = e.target.value; render(); };
       $('#wyE', box).onchange = e => { x.e = e.target.value; render(); };
-      $$('.wy-d', box).forEach(b => b.onclick = () => { const f = b.dataset.f; if(x.w.has(f)) x.w.delete(f); else x.w.add(f); render(); });
-      const bs = $('#wySug', box); if(bs) bs.onclick = () => { sugeridos(x).forEach(f => x.w.add(f)); render(); };
-      const bc = $('#wyClr', box); if(bc) bc.onclick = () => { x.w.clear(); render(); };
     };
     render();
   } });
@@ -9825,7 +9896,7 @@ function ayudaAnioWise(){
     <p style="margin:0 0 6px"><b>Una sola vez:</b> arrastra este botón a tu <b>barra de favoritos</b> (si no la ves: Ctrl+Shift+B).</p>
     <p style="text-align:center;margin:14px 0"><a class="btn primary" id="waLink" href="${wiseAnioHref()}" draggable="true" style="cursor:grab">${ICON.cal} Crear año en Wise</a></p>
     <ol class="hint" style="margin:0 0 6px;padding-left:18px;line-height:1.6">
-      <li>Aquí, en <b>Periodos y feriados</b>, toca <b>Crear año en Wise2</b> junto al año, marca los días sin clase de cada periodo y toca <b>Copiar para Wise</b>.</li>
+      <li>Aquí, en <b>Periodos y feriados</b>, marca los días sin clase en <b>Feriados y días sin clase</b> (uno solo para Seminario e Instituto). Luego toca <b>Crear año en Wise2</b> junto al año del programa y <b>Copiar para Wise</b>: se copian los días que caen en sus periodos.</li>
       <li>En Wise2 entra a la estaca y abre <b>Crear curso académico</b> (pestañas <i>Curso académico · Periodo 1 · Periodo 2</i>).</li>
       <li>Toca <b>Crear año en Wise</b> en tus favoritos: escribe las fechas del curso y de cada periodo, y marca los días sin clase en cada pestaña.</li>
       <li>Revisa cada pestaña (y los <i>Horarios</i>) y presiona <b>Crear curso académico</b>.</li>
@@ -10709,11 +10780,11 @@ function renderAdmin(){
   const P = ROSTER.people;
   const byStake = {}; P.forEach(p => { const k = p.k || '(sin estaca)'; const o = byStake[k] = byStake[k] || {t:0}; o.t++; });
   const manualN = P.filter(p => p.src === 'manual').length;
-  app.innerHTML = topbar({ back:'#/', title:'Administración', sub:SB.on() ? 'Base de personas y periodos' : 'Base de datos y sincronización' }) + `<main class="wrap">
+  app.innerHTML = topbar({ back:'#/', title:'Administración', sub:SB.on() ? 'Base de personas y periodos' : 'Base de datos y sincronización' }) + `<main class="wrap full adm"><div class="adm-cols"><div class="adm-col">
     <section class="card"><h2>${ICON.db} Base de datos</h2>
       <div class="kpis"><div class="kpi"><b>${P.length.toLocaleString('es-PE')}</b><span>personas</span></div><div class="kpi"><b>${Object.keys(byStake).length}</b><span>estacas</span></div><div class="kpi"><b>${manualN}</b><span>agregadas a mano</span></div><div class="kpi"><b style="font-size:15px">${fmtVersion(ROSTER.v)}</b><span>versión · ${esc(ROSTER.src)}</span></div></div>
       <table class="mini"><thead><tr><th>Estaca</th><th class="r">Personas</th></tr></thead><tbody>${Object.entries(byStake).sort((a,b)=>b[1].t-a[1].t).map(([k,o]) => `<tr><td>${esc(k)}</td><td class="r">${o.t}</td></tr>`).join('')}</tbody></table>
-    </section>
+    </section></div><div class="adm-col">
     ${SB.on() && SB.admin ? `<section class="card"><h2>${ICON.users} Directorio de maestros</h2>
       <p class="hint" style="margin-top:0">Excel con todas las clases ordenadas por <b>programa</b>, <b>estaca</b> y <b>maestro</b>. Escribe el celular de cada maestro en la última columna y vuelve a subirlo: el número queda guardado para ese maestro (en todas sus clases) y listo para escribirle por WhatsApp.</p>
       <div class="btn-row"><button class="btn primary" id="dirDl">${ICON.download} Descargar directorio (Excel)</button><label class="btn" style="cursor:pointer">${ICON.upload} Importar directorio<input type="file" id="dirUp" accept=".xlsx" class="sr"></label></div>
@@ -10733,7 +10804,7 @@ function renderAdmin(){
     <section class="card"><h2>${ICON.search} Buscar, editar o eliminar</h2>
       <div class="search-box sm"><span class="si">${ICON.search}</span><input id="aq" type="search" placeholder="Nombre o apellido…" autocomplete="off"></div>
       <div id="ares" class="results" style="margin-top:10px"></div>
-    </section>
+    </section></div></div>
     <section class="card"><h2>${ICON.cloud} Publicar la data</h2>
       <p class="hint" style="margin-top:0">Los cambios se guardan primero en este dispositivo. Para que lleguen a todos:</p>
       <div class="btn-row"><button class="btn primary" id="pubCloud" ${Sync.on()?'':'disabled'}>${ICON.cloud} Publicar a todos los dispositivos</button><button class="btn" id="dlHtml">${ICON.download} Descargar HTML actualizado</button></div>
@@ -10741,18 +10812,20 @@ function renderAdmin(){
       <div class="btn-row"><button class="btn" id="expDb">${ICON.download} Exportar base a Excel</button><button class="btn danger" id="reset">${ICON.refresh} Volver a la data original</button></div>
     </section>
     <section class="card" id="perCard"><h2>${ICON.cal} Periodos y feriados</h2>
-      <p class="hint" style="margin-top:0">Al crear una clase se usa automáticamente el periodo vigente: los maestros verán todos los días de clase desde el inicio para marcar los pendientes. Domingos y feriados quedan bloqueados.</p>
+      <div class="per-hints">
+      <p class="hint">Al crear una clase se usa automáticamente el periodo vigente: los maestros verán todos los días de clase desde el inicio para marcar los pendientes. Domingos y feriados quedan bloqueados.</p>
       <p class="hint">Puedes ir creando los periodos del año siguiente con <b>Agregar periodo</b>: la app los empieza a usar recién en su fecha, y al limpiar el año que terminó se conservan.</p>
       <p class="hint">Al terminar un periodo, toca <b>Cerrar periodo</b>: sus clases siguen visibles para los maestros y para ti, opacas y solo para consultar, y ya no se puede marcar asistencia en sus fechas. Si una clase sigue en el periodo siguiente, sus fechas nuevas se marcan normalmente. <b>Reabrir</b> permite corregir algo.</p>
-      <p class="hint">Con <b>Crear año en Wise2</b> (junto a cada año) marcas en el calendario los días sin clase de cada periodo y los copias una sola vez: en Wise2, el botón de favoritos <b>Crear año en Wise</b> llena <i>Crear curso académico</i> en cada estaca. <button type="button" class="link-btn" id="wyAyuda">¿Cómo se usa?</button></p>
-      ${['S','I'].map(pg => { const Y = new Date().getFullYear(); let antes = ''; return `<div style="margin-bottom:14px"><b style="color:var(--navy)">${pg === 'S' ? 'Seminario' : 'Instituto'}</b>
-        ${(SETTINGS.periods[pg] || []).map((p, i) => { const anio = perAnio(pg, p, i, Y), nW = anio !== antes ? (SETTINGS.periods[pg] || []).filter((q, j) => perAnio(pg, q, j, Y) === anio).reduce((a, q) => a + diasSinClase(q).length, 0) : 0;
-          const cab = anio !== antes ? `<div class="per-anio"><span>${anio}</span><button type="button" class="btn sm ghost" data-wiseanio="${pg}${anio}" title="Marca los días sin clase de cada periodo y cópialos para crear el año en Wise2">${ICON.cal} Crear año en Wise2${nW ? ` · ${nW} día${nW > 1 ? 's' : ''} sin clase` : ''}</button></div>` : ''; antes = anio; return `${cab}<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label>
+      <p class="hint">Los días sin clase se marcan abajo, en <b>Feriados y días sin clase</b>. Con <b>Crear año en Wise2</b> (junto a cada año) revisas el año como en Wise2 y lo copias una sola vez: en Wise2, el botón de favoritos <b>Crear año en Wise</b> llena <i>Crear curso académico</i> en cada estaca. <button type="button" class="link-btn" id="wyAyuda">¿Cómo se usa?</button></p>
+      </div>
+      <div class="per-progs">
+      ${['S','I'].map(pg => { const Y = new Date().getFullYear(); let antes = ''; return `<div class="per-prog"><b class="per-prog-t">${pg === 'S' ? 'Seminario' : 'Instituto'}</b>
+        ${(SETTINGS.periods[pg] || []).map((p, i) => { const anio = perAnio(pg, p, i, Y), nW = anio !== antes ? diasPorPeriodo(SETTINGS, pg, anio).reduce((a, x) => a + x.w.length, 0) : 0;
+          const cab = anio !== antes ? `<div class="per-anio"><span>${anio}</span><button type="button" class="btn sm ghost" data-wiseanio="${pg}${anio}" title="Revisa el año como en Wise2 y cópialo para crearlo en cada estaca">${ICON.cal} Crear año en Wise2${nW ? ` · ${nW} día${nW > 1 ? 's' : ''} sin clase` : ''}</button></div>` : ''; antes = anio; return `${cab}<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label>
           ${p.s && p.e && (p.c || p.s <= todayISO()) ? `<div class="per-cerr">${p.c ? `<span class="badge b-cerr">🔒 Cerrado el ${esc(fmtDMY(String(p.c).slice(0, 10)))}</span><button class="btn sm ghost" data-reabrir="${pg}${i}">Reabrir</button>` : `<button class="btn sm" data-cerrar="${pg}${i}">${ICON.lock} Cerrar periodo</button>`}</div>` : ''}${i >= PERIOD_DEFS[pg].length && !(p.s && p.s <= todayISO()) ? `<div class="per-cerr"><button class="btn sm ghost danger" data-quitar="${pg}${i}">${ICON.trash} Quitar</button></div>` : ''}</div>`; }).join('')}
         <button class="btn sm" data-agregar="${pg}" style="margin-top:10px">${ICON.plus} Agregar periodo de ${Y + 1}</button></div>`; }).join('')}
-      <b style="color:var(--navy)">Feriados ${new Date().getFullYear()} (Perú)</b>
-      <div class="hol-list" id="holList"></div>
-      <div class="per-row" style="grid-template-columns:150px 1fr auto"><input class="inp" type="date" id="hD"><input class="inp" id="hN" placeholder="Día no laborable o feriado local (ej. Semana de exámenes)"><button class="btn sm" id="hAdd">${ICON.plus} Agregar</button></div>
+      </div>
+      <div class="fer-sec" id="ferSec"></div>
       <div class="btn-row" style="margin-top:12px"><button class="btn primary" id="perSave">${ICON.save} Guardar periodos y feriados</button></div>
       <p class="hint">Luego toca <b>Publicar</b> o <b>Descargar HTML actualizado</b> para que lleguen a todos los celulares.</p>
     </section>
@@ -10803,22 +10876,67 @@ function renderAdmin(){
   $('#logout').onclick = () => { try{ sessionStorage.removeItem('ca_admin'); }catch(e){} go('#/'); };
   // Periodos y feriados
   const draft = JSON.parse(JSON.stringify(SETTINGS));
-  const paintHol = () => {
-    const y = new Date().getFullYear();
-    const saved = SETTINGS; SETTINGS = draft; HOL_CACHE = {};
-    const map = Object.assign({}, holidaysOf(y), holidaysOf(y+1));
-    SETTINGS = saved; HOL_CACHE = {};
-    const custom = new Set((draft.holidays||[]).map(h => h.d));
-    $('#holList').innerHTML = Object.entries(map).filter(([d]) => d >= `${y}-01-01`).sort().map(([d, n]) => `<div class="hol-i"><span><b>${esc(fmtDate(d))}</b> · ${esc(n)}</span>${custom.has(d) ? `<button class="icon-btn sm danger" data-hdel="${d}" aria-label="Quitar">${ICON.x}</button>` : '<span class="badge b-ro">Nacional</span>'}</div>`).join('');
-    $$('[data-hdel]').forEach(b => b.onclick = () => { draft.holidays = draft.holidays.filter(h => h.d !== b.dataset.hdel); paintHol(); });
+  // Lo escrito en la tabla de periodos (aunque no esté guardado) pasa al borrador.
+  const leerFilas = () => $$('#perCard .per-row[data-pg]').forEach(r => { const pg = r.dataset.pg, i = +r.dataset.i, p = draft.periods[pg][i]; if(!p) return; p.n = $('.per-n', r).value.trim() || PERIOD_DEFS[pg][i] || p.n; p.s = $('.per-s', r).value; p.e = $('.per-e', r).value; });
+  /* Feriados y días sin clase: un solo calendario para Seminario e Instituto, del inicio al fin del año académico.
+     Toca un día para marcarlo o quitarlo; los feriados nacionales sin marcar se ven en gris. */
+  const Y0 = new Date().getFullYear();
+  if(!FER_ANIO) FER_ANIO = String(new Date().getMonth() >= 9 ? Y0 + 1 : Y0);
+  const ferAnios = () => { const s = new Set([String(Y0), String(Y0 + 1), FER_ANIO]); ['S', 'I'].forEach(pg => (draft.periods[pg] || []).forEach(p => { if(p.s) s.add(p.s.slice(0, 4)); })); return [...s].sort(); };
+  const paintFer = () => {
+    const a = FER_ANIO, r = rangoAnio(draft, a), sec = $('#ferSec'); if(!sec) return;
+    const tabs = `<div class="wy-tabs fer-tabs">${ferAnios().map(y => `<button type="button" class="${y === a ? 'on' : ''}" data-fy="${y}">${y}</button>`).join('')}</div>`;
+    let body = `<div class="empty">Escribe las fechas de los periodos de ${a} (arriba) para ver su calendario.</div>`;
+    if(r){
+      const marc = new Set(diasSinClaseAnio(draft, a)), conf = Array.isArray((draft.feriados || {})[a]);
+      const nac = {}; for(let y = +r.s.slice(0, 4); y <= +r.e.slice(0, 4); y++) Object.assign(nac, feriadosNacionales(y));
+      const nombres = {}; (draft.holidays || []).forEach(h => { if(h.d) nombres[h.d] = h.n; });
+      const pers = pg => (draft.periods[pg] || []).filter(p => !p._quitar && p.s && p.e && p.s.slice(0, 4) === a);
+      const PS = pers('S'), PI = pers('I');
+      const progDe = f => (PS.some(p => f >= p.s && f <= p.e) ? 'S' : '') + (PI.some(p => f >= p.s && f <= p.e) ? 'I' : '');
+      const progTxt = g => g === 'SI' ? 'Seminario e Instituto' : g === 'S' ? 'Seminario' : g === 'I' ? 'Instituto' : 'sin clases';
+      const sug = Object.keys(nac).filter(f => f >= r.s && f <= r.e && progDe(f) && !marc.has(f)).sort();
+      const puntos = g => `<span class="fd">${g.includes('S') ? '<i class="s"></i>' : ''}${g.includes('I') ? '<i class="i"></i>' : ''}</span>`;
+      const cell = (f, d) => {
+        if(f < r.s || f > r.e) return `<span class="wy-x">${d}</span>`;
+        const g = progDe(f), on = marc.has(f), n = nac[f];
+        if(!g && !on) return `<span class="wy-x fer-gap" title="${esc(fmtDate(f))} · sin clases de Seminario ni de Instituto">${d}</span>`;
+        if(parseISO(f).getDay() === 0 && !on && !n) return `<span class="wy-x fer-dom" title="Domingo">${d}</span>`;
+        const t = `${fmtDate(f)}${on || n ? ' · ' + (n || nombres[f] || 'Día no laborable') : ''} · ${progTxt(g)}`;
+        return `<button type="button" class="wy-d${on ? ' on' : n ? ' sug' : ''}" data-fd="${f}" title="${esc(t)}">${d}${on || n ? puntos(g) : ''}</button>`;
+      };
+      const cuenta = P => [...marc].filter(f => P.some(p => f >= p.s && f <= p.e)).length;
+      const lista = [...new Set([...marc, ...sug])].sort().map(f => {
+        const on = marc.has(f), n = nac[f], g = progDe(f);
+        return `<div class="hol-i${on ? '' : ' off'}"><span class="fer-li"><b>${esc(fmtDate(f).replace(/\s\d{4}$/, ''))}</b>${n ? ` · ${esc(n)}` : ` <input class="inp fer-nom" data-fn="${f}" value="${esc(nombres[f] || 'Día no laborable')}" aria-label="Motivo">`}</span>
+          <span class="fer-ac">${g ? `<span class="fer-pg" title="${esc(progTxt(g))}">${g.includes('S') ? '<i class="s"></i>S' : ''}${g.includes('I') ? '<i class="i"></i>I' : ''}</span>` : ''}${on ? `<button type="button" class="icon-btn sm" data-fq="${f}" aria-label="Quitar" title="Quitar">${ICON.x}</button>` : `<button type="button" class="btn sm ghost" data-fd="${f}">Marcar</button>`}</span></div>`;
+      }).join('');
+      body = `${conf ? '' : `<div class="info-box" style="margin:0 0 10px">${r.s <= todayISO() ? `${a} ya empezó: se ven marcados los feriados que la app ya está usando.` : `Aún no marcaste los días sin clase de ${a}; mientras tanto la app usa los feriados nacionales.`} Al marcar o quitar un día, entre el ${fmtDMY(r.s)} y el ${fmtDMY(r.e)} solo quedan sin clase los días marcados.</div>`}
+        <div class="cal-legend"><span><i class="lgd wy-on"></i>Sin clase · ${marc.size}</span><span><i class="lgd wy-sug"></i>Feriado sugerido · ${sug.length}</span><span><i class="fd-l s"></i>Seminario</span><span><i class="fd-l i"></i>Instituto</span>
+          <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${sug.length ? `<button type="button" class="btn sm" id="ferSug">${ICON.check} Marcar ${sug.length} sugerido${sug.length > 1 ? 's' : ''}</button>` : ''}${marc.size ? '<button type="button" class="btn sm ghost" id="ferClr">Quitar todos</button>' : ''}</span></div>
+        <div class="fer-wrap"><div class="cal-months fer-cal">${mesesEntre(r.s, r.e).map(([y, mo]) => mesCalHTML(y, mo, cell)).join('')}</div>
+          <aside class="fer-side"><b>Días sin clase de ${a}</b><div class="hint">Del ${fmtDMY(r.s)} al ${fmtDMY(r.e)}. A Wise2 pasan ${cuenta(PS)} a Seminario y ${cuenta(PI)} a Instituto (los que caen en sus periodos).</div>
+            <div class="hol-list">${lista || '<div class="empty" style="margin:8px">Aún no hay días marcados.</div>'}</div></aside></div>`;
+    }
+    sec.innerHTML = `<div class="fer-head"><div><h3>Feriados y días sin clase</h3><p class="hint" style="margin:2px 0 0">Un solo calendario para Seminario e Instituto, del inicio al fin del año. Toca un día para marcarlo o quitarlo; en gris, los feriados nacionales sugeridos. Los días marcados quedan sin clase en la app y, con <b>Crear año en Wise2</b>, pasan a Wise2 según los periodos de cada programa.</p></div>${tabs}</div>${body}`;
+    $$('[data-fy]', sec).forEach(b => b.onclick = () => { FER_ANIO = b.dataset.fy; paintFer(); });
+    const marcar = (fs, on) => {
+      const cur = new Set(diasSinClaseAnio(draft, a));
+      fs.forEach(f => on ? cur.add(f) : cur.delete(f));
+      draft.feriados = Object.assign({}, draft.feriados, { [a]: [...cur].sort() });
+      if(!on) draft.holidays = (draft.holidays || []).filter(h => !fs.includes(h.d));
+      paintFer();
+    };
+    $$('[data-fd]', sec).forEach(b => b.onclick = () => { const f = b.dataset.fd; marcar([f], !diasSinClaseAnio(draft, a).includes(f)); });
+    $$('[data-fq]', sec).forEach(b => b.onclick = () => marcar([b.dataset.fq], false));
+    const bs = $('#ferSug', sec); if(bs) bs.onclick = () => marcar([...sec.querySelectorAll('.wy-d.sug')].map(x => x.dataset.fd), true);
+    const bc = $('#ferClr', sec); if(bc) bc.onclick = () => marcar(diasSinClaseAnio(draft, a), false);
+    $$('.fer-nom', sec).forEach(i => i.onchange = () => { const f = i.dataset.fn, n = i.value.trim() || 'Día no laborable'; draft.holidays = (draft.holidays || []).filter(h => h.d !== f).concat([{ d: f, n }]).sort((x, y) => x.d.localeCompare(y.d)); });
   };
-  paintHol();
-  $('#hAdd').onclick = () => {
-    const d = $('#hD').value, n = $('#hN').value.trim();
-    if(!d){ toast('Elige la fecha','error'); return; }
-    draft.holidays = (draft.holidays||[]).filter(h => h.d !== d).concat([{ d, n: n || 'Día no laborable' }]).sort((a,b) => a.d.localeCompare(b.d));
-    $('#hD').value = ''; $('#hN').value = ''; paintHol();
-  };
+  paintFer();
+  // Al cambiar las fechas de un periodo, el calendario de feriados se ajusta al nuevo rango.
+  $$('#perCard .per-s, #perCard .per-e').forEach(i => i.addEventListener('change', () => { leerFilas(); paintFer(); }));
+  const verFeriados = anio => { leerFilas(); FER_ANIO = anio; paintFer(); const s = $('#ferSec'); if(s) s.scrollIntoView({ behavior:'smooth', block:'start' }); };
   // Periodos del año siguiente: se agregan al final (con lo que esté escrito) y se escriben sus fechas.
   $$('[data-agregar]').forEach(b => b.onclick = () => {
     const pg = b.dataset.agregar, Y = new Date().getFullYear();
@@ -10835,8 +10953,8 @@ function renderAdmin(){
   });
   // Crear el año en Wise2: toma lo escrito en la tabla (aunque no esté guardado) y abre el calendario de ese año.
   $$('[data-wiseanio]').forEach(b => b.onclick = () => {
-    $$('#perCard .per-row[data-pg]').forEach(r => { const pg = r.dataset.pg, i = +r.dataset.i, p = draft.periods[pg][i]; p.n = $('.per-n', r).value.trim() || PERIOD_DEFS[pg][i] || p.n; p.s = $('.per-s', r).value; p.e = $('.per-e', r).value; });
-    abrirAnioWise(draft, b.dataset.wiseanio[0], b.dataset.wiseanio.slice(1), () => $('#perSave').click());
+    leerFilas();
+    abrirAnioWise(draft, b.dataset.wiseanio[0], b.dataset.wiseanio.slice(1), () => $('#perSave').click(), verFeriados);
   });
   const wya = $('#wyAyuda'); if(wya) wya.onclick = () => ayudaAnioWise();
   // Cerrar o reabrir un periodo: se guarda al instante (con lo que esté escrito en Periodos y feriados).
@@ -10862,6 +10980,8 @@ function renderAdmin(){
     });
     if(bad){ toast(`Revisa las fechas de “${bad}”: necesita inicio y fin, y el fin debe ser posterior.`, 'error', {ms:4500}); return; }
     ['S', 'I'].forEach(pg => { draft.periods[pg] = (draft.periods[pg] || []).filter(p => !p._quitar); });
+    // Los días sin clase del año se guardan en draft.feriados; los marcados por periodo (versión anterior) ya no hacen falta.
+    ['S', 'I'].forEach(pg => draft.periods[pg].forEach(p => { if(p.w && p.s && Array.isArray((draft.feriados || {})[p.s.slice(0, 4)])) delete p.w; }));
     saveSettingsLocal(draft);
     // En línea: los periodos y feriados son del entorno (los ven sus maestros y sus informes).
     if(SB.on() && SB.admin && SB.entorno){
