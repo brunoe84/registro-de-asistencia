@@ -319,7 +319,34 @@ button.ent-chip:hover{background:var(--blue-100)}
 .pg-t .up{color:var(--green)}.pg-t .down{color:var(--red)}
 .pg-t td.tot{font:800 14px 'Manrope'}
 .pg-desde{display:block;color:var(--muted);font-size:12px;font-weight:500}
-.per-anio{margin:14px 0 2px;font:800 12px 'Manrope';letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px}
+.per-anio{margin:14px 0 2px;font:800 12px 'Manrope';letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.per-anio .btn{letter-spacing:0;font-family:'Inter',system-ui,sans-serif;min-height:32px;padding:5px 10px;font-size:12.5px}
+/* Crear el año en Wise2: pestañas y calendario de días sin clase (parecido a Wise2) */
+.wy-tabs{display:flex;gap:2px;border-bottom:3px solid #0B5F7A;margin:0 0 16px;overflow-x:auto}
+.wy-tabs button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;padding:9px 12px 8px;font-size:13px;font-weight:700;color:#7D8C96;white-space:nowrap;border-radius:8px 8px 0 0;cursor:pointer}
+.wy-tabs button:hover{color:var(--ink)}
+.wy-tabs button.on{background:#E4E8EA;color:var(--ink)}
+.wy-tabs small{font-weight:600;font-size:11px;color:var(--faint)}
+.wy-ic{width:17px;height:17px;border-radius:50%;border:1.5px dashed #9AA8B1;display:inline-grid;place-items:center;flex:none}
+.wy-ic.ok{border:0;background:#2E8540;color:#fff}
+.wy-ic svg{width:11px;height:11px;stroke-width:3.5}
+.wy-sec{margin:0 0 18px}
+.wy-sec h4{margin:0 0 8px;font:800 14.5px 'Manrope';color:var(--ink)}
+.wy-fechas{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.wy-fechas label,.wy-fechas .wy-l{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.wy-fechas label .inp{width:auto;min-width:160px;padding:9px 11px}
+.wy-fechas>span{padding-bottom:11px;color:var(--muted);font-weight:700}
+.wy-ro{border:1.5px solid var(--border);border-radius:12px;padding:9px 13px;min-width:150px;font-weight:700;background:var(--soft);color:var(--ink)}
+.wy-res{border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.wy-body .cal-mh b{color:#1E6F8C;font:700 13.5px 'Manrope'}
+.wy-d{height:38px;border:0;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;padding:0;transition:background .12s}
+.wy-d:hover{background:#EDF1F3}
+.wy-d.sug{background:#DCE1E4;color:#44525C}
+.wy-d.sug:hover{background:#CCD4D9}
+.wy-d.on,.wy-d.on:hover{background:#0B5F7A;color:#fff;font-weight:800}
+.wy-x{height:38px;display:grid;place-items:center;font-size:12.5px;color:#CFD5D9}
+.lgd.wy-on{background:#0B5F7A;border-color:#0B5F7A}.lgd.wy-sug{background:#DCE1E4;border-color:#C2CBD0}
+#wyBox .sh-foot #wyHelp{flex:0 0 auto}
 .per-cerr{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .badge.b-cerr{background:#EEF0F4;color:#4B5563;border:1px solid #D5DAE3;font-weight:700}
 .item.cerrada{opacity:.55;filter:grayscale(.6)}
@@ -9688,6 +9715,383 @@ function WISE_PASE(){
       + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB">Revisa los verdes, completa los ausentes (<i>Mark All Unmarked</i> en rojo) y presiona <b>Save</b>.</div>', !faltan.length && !fallo.length);
   })();
 }
+/* ---------- Crear el año académico en Wise2 ----------
+   En Periodos y feriados, cada año de Seminario o Instituto tiene un calendario de "días sin clase" por periodo: se marcan
+   a mano (los feriados del Perú y los que agregó el administrador se sugieren en gris). "Copiar para Wise" copia el curso
+   académico, los periodos y esos días; en Wise2 → Crear curso académico, el botón de favoritos "Crear año en Wise"
+   escribe las fechas y marca los días en cada pestaña. No crea nada: el administrador revisa y presiona
+   "Crear curso académico". Se repite en cada estaca sin volver a copiar. */
+const WISE_ANIO_TAG = 'CA-WISEANIO';
+// Días sin clase guardados de un periodo (p.w), dentro de sus fechas y ordenados.
+function diasSinClase(p){ return p && p.s && p.e ? [...new Set(p.w || [])].filter(f => f >= p.s && f <= p.e).sort() : []; }
+// Feriados (nacionales + agregados) según unos ajustes que aún no se guardan.
+function feriadosDe(ajustes, years){
+  const saved = SETTINGS; SETTINGS = ajustes; HOL_CACHE = {};
+  try{ return Object.assign({}, ...years.map(y => holidaysOf(y))); }
+  finally{ SETTINGS = saved; HOL_CACHE = {}; }
+}
+function abrirAnioWise(draft, pg, anio, guardar){
+  const Y = new Date().getFullYear(), prog = pg === 'S' ? 'Seminario' : 'Instituto';
+  const per = (draft.periods[pg] || []).map((p, i) => ({ p, i })).filter(x => !x.p._quitar && perAnio(pg, x.p, x.i, Y) === anio)
+    .map(x => ({ i: x.i, n: x.p.n || `Periodo ${x.i + 1}`, s: x.p.s || '', e: x.p.e || '', w: new Set(x.p.w || []) }));
+  if(!per.length){ toast(`No hay periodos de ${prog} en ${anio}`, 'warn'); return; }
+  const hol = feriadosDe(draft, [+anio - 1, +anio, +anio + 1]);
+  const listo = x => !!(x.s && x.e && x.e >= x.s);
+  const enRango = (x, f) => listo(x) && f >= x.s && f <= x.e;
+  const marcados = x => [...x.w].filter(f => enRango(x, f)).sort();
+  const sugeridos = x => Object.keys(hol).filter(f => enRango(x, f)).sort();
+  const curso = () => per.every(listo) ? { s: per.map(x => x.s).sort()[0], e: per.map(x => x.e).sort().pop() } : null;
+  const dm = f => `${f.slice(8)}/${f.slice(5, 7)}`;
+  let tab = 0;
+  sheet(`<div id="wyBox"></div>`, { wide: true, onMount(el, close){
+    const box = $('#wyBox', el);
+    const mesHTML = (x, y, mo) => {
+      const first = (new Date(y, mo, 1).getDay() + 6) % 7, dim = new Date(y, mo + 1, 0).getDate(), key = `${y}-${pad2(mo + 1)}`;
+      let cells = '';
+      for(let k = 0; k < first; k++) cells += '<span></span>';
+      for(let d = 1; d <= dim; d++){
+        const f = `${key}-${pad2(d)}`, h = hol[f];
+        cells += enRango(x, f)
+          ? `<button type="button" class="wy-d${x.w.has(f) ? ' on' : ''}${h ? ' sug' : ''}" data-f="${f}" title="${esc(fmtDate(f) + (h ? ' · ' + h : ''))}">${d}</button>`
+          : `<span class="wy-x">${d}</span>`;
+      }
+      return `<div class="cal-m"><div class="cal-mh"><b>${MES_L[mo]} de ${y}</b></div><div class="cal-g">${['lun','mar','mié','jue','vie','sáb','dom'].map(z => `<span class="cal-dow">${z}</span>`).join('')}${cells}</div></div>`;
+    };
+    const cursoHTML = () => { const c = curso(); return `<div class="wy-sec"><h4>Curso académico</h4>
+        <div class="wy-fechas"><div class="wy-l">Fecha de inicio<div class="wy-ro">${c ? fmtDMY(c.s) : 'dd/mm/aaaa'}</div></div><span>→</span><div class="wy-l">Fecha de finalización<div class="wy-ro">${c ? fmtDMY(c.e) : 'dd/mm/aaaa'}</div></div></div>
+        <p class="hint" style="margin:6px 0 0">${c ? 'Se toma del inicio del primer periodo y del fin del último.' : 'Escribe las fechas de cada periodo en sus pestañas y el curso académico se completa solo.'}</p></div>
+      <div class="wy-sec"><h4>Tipo de período</h4><div>${per.length === 2 ? 'Semestre: se cursan dos periodos en el año.' : `${per.length} periodo${per.length > 1 ? 's' : ''} en el año.`}</div></div>
+      <div class="wy-sec"><h4>Lo que se copiará para Wise2</h4>${per.map((x, k) => { const w = marcados(x); return `<div class="wy-res"><b>Periodo ${k + 1}</b> <span class="hint">· ${esc(x.n)}</span>
+        <div>${listo(x) ? `${fmtDMY(x.s)} → ${fmtDMY(x.e)}` : '<b style="color:var(--red)">Faltan las fechas</b>'}</div>
+        <div class="hint">${w.length ? `${w.length} día${w.length > 1 ? 's' : ''} sin clase: ${w.map(dm).join(', ')}` : 'Sin días sin clase marcados'}</div></div>`; }).join('')}</div>`; };
+    const perHTML = x => {
+      const sug = sugeridos(x), faltan = sug.filter(f => !x.w.has(f)), m = marcados(x), meses = [];
+      if(listo(x)){ const c = parseISO(x.s); c.setDate(1); const fin = parseISO(x.e); while(c <= fin && meses.length < 14){ meses.push([c.getFullYear(), c.getMonth()]); c.setMonth(c.getMonth() + 1); } }
+      return `<div class="wy-sec"><h4>Fechas de los periodos</h4>
+        <div class="wy-fechas"><label>Fecha de inicio<input class="inp" type="date" id="wyS" value="${esc(x.s)}"></label><span>→</span><label>Fecha de finalización<input class="inp" type="date" id="wyE" value="${esc(x.e)}"></label></div></div>
+      <div class="wy-sec"><h4>Periodo de vacaciones</h4>
+        <p class="hint" style="margin:0 0 10px">Selecciona en el calendario las vacaciones y los días en los que no habrá clase. En gris, los feriados sugeridos${sug.length ? ` (${sug.length})` : ''}: toca cada día para marcarlo o quitarlo.</p>
+        ${listo(x) ? `<div class="cal-legend"><span><i class="lgd wy-on"></i>Sin clase · ${m.length}</span><span><i class="lgd wy-sug"></i>Feriado sugerido</span>
+            <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${faltan.length ? `<button type="button" class="btn sm" id="wySug">${ICON.check} Marcar ${faltan.length} feriado${faltan.length > 1 ? 's' : ''} sugerido${faltan.length > 1 ? 's' : ''}</button>` : ''}${m.length ? '<button type="button" class="btn sm ghost" id="wyClr">Quitar todos</button>' : ''}</span></div>
+          <div class="cal-months">${meses.map(([y, mo]) => mesHTML(x, y, mo)).join('')}</div>`
+        : `<div class="empty">${x.s && x.e ? 'La fecha de finalización debe ser posterior a la de inicio.' : 'Escribe la fecha de inicio y de finalización para ver el calendario.'}</div>`}</div>`;
+    };
+    // Guarda en la tabla de periodos (y en el entorno); con copiar, antes copia el año para Wise2.
+    const terminar = copiar => {
+      if(copiar){
+        const bad = per.find(x => !listo(x));
+        if(bad){ toast(`Faltan las fechas de ${bad.n}`, 'error'); tab = per.indexOf(bad) + 1; render(); return; }
+        const orden = per.slice().sort((a, b) => a.s.localeCompare(b.s));
+        const datos = { p: pg, prog, y: anio, c: curso(), per: orden.map(x => ({ n: x.n, s: x.s, e: x.e, w: marcados(x) })) };
+        const nd = datos.per.reduce((a, x) => a + x.w.length, 0);
+        copyText(WISE_ANIO_TAG + '|' + JSON.stringify(datos), `✓ Copiado ${prog} ${anio}: ${orden.length} periodos y ${nd} días sin clase. En Wise2 → Crear curso académico, toca “Crear año en Wise”.`);
+      }
+      per.forEach(x => {
+        const p = draft.periods[pg][x.i], w = marcados(x);
+        p.s = x.s; p.e = x.e; if(w.length) p.w = w; else delete p.w;
+        const r = $(`#perCard .per-row[data-pg="${pg}"][data-i="${x.i}"]`);
+        if(r){ $('.per-s', r).value = x.s; $('.per-e', r).value = x.e; }
+      });
+      close();
+      guardar();
+      if(copiar) try{ if(!localStorage.getItem('ca_wise_anio_ok')){ localStorage.setItem('ca_wise_anio_ok', '1'); setTimeout(ayudaAnioWise, 900); } }catch(e){}
+    };
+    const render = () => {
+      const top = el.scrollTop;
+      box.innerHTML = `${sheetHead(`Crear año en Wise2 · ${prog} ${esc(anio)}`, 'Como en Wise2: curso académico, fechas de cada periodo y días sin clase')}
+        <div class="wy-tabs">${['Curso académico', ...per.map((x, k) => `Periodo ${k + 1}`)].map((t, k) => { const ok = k ? listo(per[k - 1]) : !!curso(); return `<button type="button" class="${k === tab ? 'on' : ''}" data-tab="${k}"><span class="wy-ic${ok ? ' ok' : ''}">${ok ? ICON.check : ''}</span>${t}${k ? ` <small>${esc(per[k - 1].n)}</small>` : ''}</button>`; }).join('')}</div>
+        <div class="wy-body">${tab ? perHTML(per[tab - 1]) : cursoHTML()}</div>
+        <div class="sh-foot"><button type="button" class="btn ghost" id="wyHelp">${ICON.help} Botón de favoritos</button><button type="button" class="btn" id="wyGuardar">${ICON.save} Guardar</button><button type="button" class="btn primary" id="wyCopiar">${ICON.copy} Copiar para Wise</button></div>`;
+      el.scrollTop = top;
+      $$('[data-close]', box).forEach(b => b.onclick = close);
+      $$('[data-tab]', box).forEach(b => b.onclick = () => { tab = +b.dataset.tab; render(); el.scrollTop = 0; });
+      $('#wyHelp', box).onclick = () => ayudaAnioWise();
+      $('#wyGuardar', box).onclick = () => terminar(false);
+      $('#wyCopiar', box).onclick = () => terminar(true);
+      if(!tab) return;
+      const x = per[tab - 1];
+      $('#wyS', box).onchange = e => { x.s = e.target.value; render(); };
+      $('#wyE', box).onchange = e => { x.e = e.target.value; render(); };
+      $$('.wy-d', box).forEach(b => b.onclick = () => { const f = b.dataset.f; if(x.w.has(f)) x.w.delete(f); else x.w.add(f); render(); });
+      const bs = $('#wySug', box); if(bs) bs.onclick = () => { sugeridos(x).forEach(f => x.w.add(f)); render(); };
+      const bc = $('#wyClr', box); if(bc) bc.onclick = () => { x.w.clear(); render(); };
+    };
+    render();
+  } });
+}
+function wiseAnioHref(){ return 'javascript:' + encodeURIComponent('(' + WISE_ANIO.toString() + ')();void 0'); }
+function ayudaAnioWise(){
+  sheet(`${sheetHead('Crear el año en Wise2', 'Escribe las fechas y marca los días sin clase; tú revisas y creas')}
+    <p style="margin:0 0 6px"><b>Una sola vez:</b> arrastra este botón a tu <b>barra de favoritos</b> (si no la ves: Ctrl+Shift+B).</p>
+    <p style="text-align:center;margin:14px 0"><a class="btn primary" id="waLink" href="${wiseAnioHref()}" draggable="true" style="cursor:grab">${ICON.cal} Crear año en Wise</a></p>
+    <ol class="hint" style="margin:0 0 6px;padding-left:18px;line-height:1.6">
+      <li>Aquí, en <b>Periodos y feriados</b>, toca <b>Crear año en Wise2</b> junto al año, marca los días sin clase de cada periodo y toca <b>Copiar para Wise</b>.</li>
+      <li>En Wise2 entra a la estaca y abre <b>Crear curso académico</b> (pestañas <i>Curso académico · Periodo 1 · Periodo 2</i>).</li>
+      <li>Toca <b>Crear año en Wise</b> en tus favoritos: escribe las fechas del curso y de cada periodo, y marca los días sin clase en cada pestaña.</li>
+      <li>Revisa cada pestaña (y los <i>Horarios</i>) y presiona <b>Crear curso académico</b>.</li>
+      <li>Abre <i>Crear curso académico</i> en la siguiente estaca y repite el paso 3: no hace falta volver a copiar. Para Instituto, copia el año de Instituto.</li>
+    </ol>
+    <p class="hint" style="margin:8px 0 0">Si Edge pregunta si Wise2 puede ver el portapapeles, elige <b>Permitir</b> (si no, te pedirá pegar con Ctrl+V). Si algo no se pudo hacer, el recuadro lo dice y ofrece <b>Copiar diagnóstico</b> para revisarlo.</p>
+    <div class="sh-foot"><button class="btn" data-close>Listo</button></div>`, {
+    onMount(el){ $('#waLink', el).onclick = e => { e.preventDefault(); toast('Arrástralo a la barra de favoritos; se usa dentro de Wise2', 'warn', {ms:3600}); }; }
+  });
+}
+// Se ejecuta DENTRO de Wise2 (botón de favoritos "Crear año en Wise"). Debe ser autónoma: no usa nada de esta app.
+function WISE_ANIO(){
+  const TAG = 'CA-WISEANIO', VER = 'v1';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const pausa = ms => new Promise(r => setTimeout(r, ms));
+  const iso = (y, m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  const fl = f => f ? String(f).split('-').reverse().join('/') : '';
+  const MES = { enero:1, febrero:2, marzo:3, abril:4, mayo:5, junio:6, julio:7, agosto:8, septiembre:9, setiembre:9, octubre:10, noviembre:11, diciembre:12, january:1, february:2, march:3, april:4, may:5, june:6, july:7, august:8, september:9, october:10, november:11, december:12 };
+  const notas = [];
+  const visible = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  /* ---- Toques (igual que Pasar asistencia) ---- */
+  const props = el => { const k = el && Object.keys(el).find(x => x.startsWith('__reactProps$')); return k ? el[k] : null; };
+  const secuencia = el => {
+    const r = el.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, composed: true, view: window, button: 0, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+    const P = window.PointerEvent || MouseEvent;
+    el.dispatchEvent(new P('pointerover', o)); el.dispatchEvent(new MouseEvent('mouseover', o));
+    el.dispatchEvent(new P('pointerdown', o)); el.dispatchEvent(new MouseEvent('mousedown', o));
+    try{ el.focus(); }catch(e){}
+    el.dispatchEvent(new P('pointerup', Object.assign({}, o, { buttons: 0 }))); el.dispatchEvent(new MouseEvent('mouseup', Object.assign({}, o, { buttons: 0 })));
+    el.dispatchEvent(new MouseEvent('click', Object.assign({}, o, { buttons: 0, detail: 1 })));
+  };
+  const directo = el => {
+    for(let e = el, i = 0; e && i < 4; e = e.parentElement, i++){
+      const p = props(e); if(!p) continue;
+      const fn = p.onClick || p.onMouseUp || p.onPointerUp || p.onMouseDown || p.onPointerDown;
+      if(fn){ const ev = { type: 'click', target: el, currentTarget: e, button: 0, detail: 1, preventDefault(){}, stopPropagation(){}, persist(){}, isDefaultPrevented: () => false, isPropagationStopped: () => false, nativeEvent: new MouseEvent('click') }; try{ fn(ev); return true; }catch(err){ return false; } }
+    }
+    return false;
+  };
+  /* ---- Pestañas: Curso académico · Periodo 1 · Periodo 2 … ---- */
+  const RE_CURSO = /^(curso academico|ano academico|academic year)$/;
+  const PER = '(periodo|trimestre|semestre|bimestre|cuatrimestre|termino|term|period)';
+  const rePer = k => new RegExp('^' + PER + ' ' + k + '$');
+  const barra = () => {
+    const re1 = new RegExp('\\b' + PER + ' 1\\b');
+    for(const c of document.querySelectorAll('body *')){
+      if(c.textContent.length > 40 || !RE_CURSO.test(norm(c.textContent)) || !visible(c)) continue;
+      for(let a = c.parentElement, k = 0; a && a !== document.body && k < 7; a = a.parentElement, k++){
+        const t = norm(a.textContent);
+        if(t.length > 200) break;
+        if(re1.test(t)) return a;
+      }
+    }
+    return null;
+  };
+  const pestana = (bar, k) => { if(!bar) return null; const re = k ? rePer(k) : RE_CURSO; for(const e of bar.querySelectorAll('*')) if(e.textContent.length < 40 && re.test(norm(e.textContent)) && visible(e)) return e; return null; };
+  const nPestanas = bar => { let n = 0; while(bar && n < 9 && pestana(bar, n + 1)) n++; return n; };
+  // Pestaña abierta (por atributos o por un fondo distinto); -1 si no se sabe.
+  const activa = bar => {
+    if(!bar) return -1;
+    const tabs = [pestana(bar, 0)]; for(let k = 1; k <= 9; k++){ const t = pestana(bar, k); if(!t) break; tabs.push(t); }
+    const sel = t => { for(let e = t, i = 0; e && e !== bar && i < 3; e = e.parentElement, i++){ if(e.getAttribute('aria-selected') === 'true' || /^(true|step|page)$/.test(e.getAttribute('aria-current') || '') || /(^|[\s_-])(active|selected|current)([\s_-]|$)/i.test(String(e.className))) return true; } return false; };
+    const marc = tabs.map(t => !!t && sel(t));
+    if(marc.filter(Boolean).length === 1) return marc.indexOf(true);
+    const bg = tabs.map(t => t ? getComputedStyle(t).backgroundColor : ''), n = {};
+    bg.forEach(b => { n[b] = (n[b] || 0) + 1; });
+    const unicos = bg.filter(b => n[b] === 1);
+    return tabs.length > 2 && unicos.length === 1 ? bg.indexOf(unicos[0]) : -1;
+  };
+  const hay = re => { for(const e of document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,span,div,label,legend,strong,b')) if(e.textContent.length < 60 && re.test(norm(e.textContent)) && visible(e)) return true; return false; };
+  const vistaPeriodo = () => hay(/^(fechas de los periodos|fechas del periodo|periodo de vacaciones)$/);
+  /* ---- Fechas ---- */
+  const fechasVisibles = () => [...document.querySelectorAll('input')].filter(i => (i.type === 'date' || /dd\s*\/\s*mm/i.test(i.placeholder || '')) && visible(i));
+  const valorISO = i => { const v = String((i && i.value) || '').trim(); if(/^\d{4}-\d{2}-\d{2}$/.test(v)) return v; const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? iso(m[3], m[2], m[1]) : ''; };
+  const setValor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  const escribir = async (i, f) => {
+    if(!i || valorISO(i) === f || i.disabled || i.readOnly) return;
+    i.scrollIntoView({ block: 'center' });
+    try{ i.focus(); }catch(e){}
+    setValor.call(i, i.type === 'date' ? f : fl(f));
+    i.dispatchEvent(new Event('input', { bubbles: true }));
+    i.dispatchEvent(new Event('change', { bubbles: true }));
+    try{ i.blur(); }catch(e){}
+    i.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await pausa(300);
+  };
+  const ponerFechas = async (s, e) => {
+    for(let intento = 0; intento < 2; intento++){
+      let ins = fechasVisibles(); if(ins.length < 2) return 'no encontré las casillas de fecha';
+      await escribir(ins[0], s);
+      ins = fechasVisibles(); await escribir(ins[1], e);
+      await pausa(350);
+      ins = fechasVisibles();
+      if(ins.length >= 2 && valorISO(ins[0]) === s && valorISO(ins[1]) === e) return '';
+    }
+    const ins = fechasVisibles();
+    notas.push('fechas: ' + ins.map(i => i.type + '=' + i.value + (i.disabled ? ' (disabled)' : '') + (i.readOnly ? ' (readonly)' : '')).join(', '));
+    return 'las fechas quedaron en ' + (fl(valorISO(ins[0])) || 'vacío') + ' → ' + (fl(valorISO(ins[1])) || 'vacío');
+  };
+  /* ---- Calendario de vacaciones: cada día con su fecha ---- */
+  const fechaDe = t => { const a = t.querySelector('abbr'); const l = norm((a && a.getAttribute('aria-label')) || t.getAttribute('aria-label') || ''); let m = l.match(/(\d{1,2}) de ([a-z]+) de (\d{4})/); if(m && MES[m[2]]) return iso(m[3], MES[m[2]], m[1]); m = l.match(/([a-z]+) (\d{1,2}) (\d{4})/); if(m && MES[m[1]]) return iso(m[3], MES[m[1]], m[2]); return ''; };
+  const meses = () => {
+    const out = [];
+    for(const e of document.querySelectorAll('body *')){
+      const tx = e.textContent; if(tx.length > 30 || tx.length < 6) continue;
+      const t = norm(tx), m = t.match(/^([a-z]+) (?:de )?(\d{4})$/);
+      if(!m || !MES[m[1]] || [...e.children].some(c => norm(c.textContent) === t) || !visible(e)) continue;
+      out.push({ el: e, y: +m[2], m: MES[m[1]] });
+    }
+    return out;
+  };
+  const hojasNum = a => [...a.querySelectorAll('*')].filter(x => !x.children.length && /^\d{1,2}$/.test(x.textContent.trim()) && visible(x));
+  const exterior = (h, tope) => { let el = h; for(let p = h.parentElement; p && p !== tope && p !== document.body && p.textContent.trim() === h.textContent.trim(); p = p.parentElement) el = p; return el; };
+  // Sin react-calendar: busca cada "febrero de 2027" y los números de su cuadrícula.
+  const diasGenericos = () => {
+    const ms = meses(), out = [];
+    ms.forEach(M => {
+      let cont = null;
+      for(let a = M.el.parentElement, k = 0; a && a !== document.body && k < 7; a = a.parentElement, k++){
+        if(ms.filter(o => a.contains(o.el)).length > 1) break;
+        if(hojasNum(a).length >= 28){ cont = a; break; }
+      }
+      if(!cont) return;
+      const porDia = {};
+      hojasNum(cont).forEach(h => { const d = +h.textContent.trim(); (porDia[d] = porDia[d] || []).push(h); });
+      const dim = new Date(M.y, M.m, 0).getDate();
+      for(let d = 1; d <= dim; d++){ const l = porDia[d]; if(l) out.push({ f: iso(M.y, M.m, d), el: exterior(d <= 15 ? l[0] : l[l.length - 1], cont) }); }
+    });
+    return out;
+  };
+  const dias = () => {
+    const vistos = {}, rc = [];
+    document.querySelectorAll('.react-calendar__tile').forEach(t => {
+      if(!visible(t)) return; const f = fechaDe(t); if(!f) return;
+      const vecino = /neighboringMonth/.test(String(t.className));
+      if(vistos[f] !== undefined){ if(!vecino && rc[vistos[f]].vecino) rc[vistos[f]] = { f, el: t, vecino }; return; }
+      vistos[f] = rc.length; rc.push({ f, el: t, vecino });
+    });
+    if(rc.length >= 20) return rc;
+    const al = [], v2 = {};
+    document.querySelectorAll('[aria-label]').forEach(x => { if(!/^\d{1,2}$/.test(x.textContent.trim()) || !visible(x)) return; const f = fechaDe(x); if(f && !v2[f]){ v2[f] = 1; al.push({ f, el: exterior(x, null) }); } });
+    return al.length >= 20 ? al : diasGenericos();
+  };
+  const buscar = f => dias().find(d => d.f === f) || null;
+  const rgb = s => (String(s).match(/[\d.]+/g) || []).map(Number);
+  const lum = c => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+  const fondoOscuro = e => { const c = rgb(getComputedStyle(e).backgroundColor); return c.length >= 3 && (c.length < 4 || c[3] > 0.5) && lum(c) < 0.55; };
+  const letraBlanca = e => { const c = rgb(getComputedStyle(e).color); return c.length >= 3 && lum(c) > 0.95; };
+  const capas = el => { const l = [el, ...el.querySelectorAll('*')].slice(0, 4), p = el.parentElement; if(p && p.textContent.trim() === el.textContent.trim()) l.push(p); return l; };
+  // Día ya elegido como vacaciones: en Wise2 se ve con fondo oscuro y número blanco.
+  const marcado = el => !!el && (el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true' || capas(el).some(e => fondoOscuro(e) || (letraBlanca(e) && !!e.textContent.trim())));
+  const deshabilitado = el => !!(el.disabled || el.getAttribute('aria-disabled') === 'true' || /(^|[\s_-])disabled([\s_-]|$)/i.test(String(el.className)) || el.closest('[disabled],[aria-disabled="true"]'));
+  const marcarDia = async f => {
+    let x = buscar(f);
+    if(!x) return 'novis';
+    if(deshabilitado(x.el)) return 'deshab';
+    if(marcado(x.el)) return 'ya';
+    x.el.scrollIntoView({ block: 'center' }); await pausa(80);
+    x = buscar(f) || x;
+    const esperar = async ms => { for(let w = 0; w < ms; w += 100){ await pausa(100); const y = buscar(f); if(y && marcado(y.el)) return true; } return false; };
+    secuencia(x.el); try{ x.el.blur(); }catch(e){}
+    if(await esperar(1200)) return 'ok';
+    const y = buscar(f);
+    if(y && !marcado(y.el) && directo(y.el)){ try{ y.el.blur(); }catch(e){} if(await esperar(1200)) return 'ok'; }
+    return 'fallo';
+  };
+  const esperarCal = async (s, e) => { for(let w = 0; w < 4000; w += 200){ const l = dias(); if(l.some(d => d.f.slice(0, 7) === s.slice(0, 7)) && l.some(d => d.f.slice(0, 7) === e.slice(0, 7))){ await pausa(250); return true; } await pausa(200); } return false; };
+  /* ---- Ir a una pestaña y esperar a que cambie la vista ---- */
+  const firma = () => { const m = meses()[0]; return fechasVisibles().map(i => i.value).join('|') + '#' + (vistaPeriodo() ? 'P' : 'C') + '#' + (m ? m.y + '-' + m.m : ''); };
+  const irA = async k => {
+    const enEsa = () => { const a = activa(barra()); return a === k ? true : a >= 0 ? false : null; };
+    const ahora = enEsa();
+    if(ahora === true || (ahora === null && k === 0 && !vistaPeriodo())) return true;
+    const t = pestana(barra(), k); if(!t) return false;
+    const antes = firma();
+    const cambio = async ms => { for(let w = 0; w < ms; w += 100){ await pausa(100); if(firma() !== antes || enEsa() === true){ await pausa(350); return true; } } return false; };
+    t.scrollIntoView({ block: 'center' }); await pausa(150);
+    secuencia(t); try{ t.blur(); }catch(e){}
+    if(await cambio(2000)) return true;
+    const t2 = pestana(barra(), k);
+    if(t2 && directo(t2) && await cambio(1500)) return true;
+    const re = k ? rePer(k) : RE_CURSO, hoja = t2 && [...t2.querySelectorAll('*')].reverse().find(e => re.test(norm(e.textContent)));
+    if(hoja){ secuencia(hoja); if(await cambio(1500)) return true; }
+    notas.push('pestaña ' + k + ': no cambió la vista (activa=' + activa(barra()) + ')');
+    return false;
+  };
+  /* ---- Recuadro de avance y resumen ---- */
+  const copiar = async t => { try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} ta.remove(); return ok; } };
+  const diagnostico = () => {
+    let raiz = barra();
+    for(let k = 0; raiz && k < 12 && !(raiz.querySelector('input') && raiz.textContent.length > 300); k++) raiz = raiz.parentElement;
+    if(raiz && raiz.parentElement && raiz.parentElement !== document.documentElement) raiz = raiz.parentElement;
+    raiz = raiz || document.querySelector('main') || document.body;
+    const c = raiz.cloneNode(true);
+    c.querySelectorAll('svg,script,style,img,noscript').forEach(x => x.replaceWith(document.createTextNode('[' + x.tagName.toLowerCase() + ']')));
+    return 'CA-DIAG ' + VER + ' ' + location.pathname + '\nfechas: ' + fechasVisibles().map(i => i.type + '=' + i.value).join(', ')
+      + '\ndias: ' + dias().length + ' · meses: ' + meses().length + ' · react-calendar: ' + document.querySelectorAll('.react-calendar__tile').length + ' · pestaña activa: ' + activa(barra())
+      + '\n' + notas.join('\n') + '\n\n' + c.outerHTML.replace(/\sstyle="[^"]*"/g, '').slice(0, 150000);
+  };
+  const caja = (html, ok, conDiag) => {
+    let d = document.getElementById('ca-wise-box');
+    if(!d){ d = document.createElement('div'); d.id = 'ca-wise-box'; document.body.appendChild(d); }
+    d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:2147483647;width:400px;max-width:calc(100vw - 36px);max-height:72vh;overflow:auto;background:#fff;border:2px solid ' + (ok ? '#0B5F7A' : '#C2591C') + ';border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px 16px;font:14px/1.45 Segoe UI,system-ui,sans-serif;color:#17262E';
+    d.innerHTML = '<button type="button" id="ca-wx" style="float:right;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#5C7080">×</button><div style="font-weight:800;margin-bottom:6px">Crear año académico · Check-in <span style="font-weight:600;color:#8A9AA5;font-size:12px">' + VER + '</span></div>' + html
+      + (conDiag ? '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB"><button type="button" id="ca-wdiag" style="border:1px solid #C9D3D9;background:#F4F7F8;border-radius:8px;padding:6px 10px;font:600 12.5px Segoe UI,system-ui,sans-serif;cursor:pointer">Copiar diagnóstico</button> <span style="font-size:12px;color:#5C7080">para revisar el botón (luego vuelve a copiar el año en Check-in)</span></div>' : '');
+    d.querySelector('#ca-wx').onclick = () => d.remove();
+    const b = d.querySelector('#ca-wdiag'); if(b) b.onclick = async () => { b.textContent = (await copiar(diagnostico())) ? '✓ Diagnóstico copiado' : 'No se pudo copiar'; };
+  };
+  (async () => {
+    if(!/wise2?\.churchofjesuschrist\.org/i.test(location.hostname)) return caja('Abre Wise2 en la pantalla <b>Crear curso académico</b> y vuelve a tocar este botón.');
+    let txt = '';
+    try{ txt = await navigator.clipboard.readText(); }catch(e){}
+    if(!String(txt).startsWith(TAG + '|')) txt = prompt('Pega aquí (Ctrl+V) lo copiado con “Copiar para Wise” en Check-in → Periodos y feriados → Crear año en Wise2:') || '';
+    if(!String(txt).startsWith(TAG + '|')) return caja('No encontré los datos del año. En Check-in → <b>Administración → Periodos y feriados</b>, toca <b>Crear año en Wise2</b> junto al año y luego <b>Copiar para Wise</b>.');
+    let D; try{ D = JSON.parse(txt.slice(TAG.length + 1)); }catch(e){ return caja('Los datos copiados están incompletos. Vuelve a tocar <b>Copiar para Wise</b> en Check-in.'); }
+    if(!D || !D.c || !Array.isArray(D.per) || !D.per.length) return caja('Los datos copiados no tienen periodos. Revisa el año en Check-in y vuelve a copiarlo.');
+    if(!barra()) return caja('Abre en Wise2 la pantalla <b>Crear curso académico</b> (la de las pestañas <i>Curso académico · Periodo 1 · Periodo 2</i>) y vuelve a tocar este botón.', false, true);
+    const titulo = '<b>' + esc(D.prog || '') + ' ' + esc(D.y || '') + '</b>';
+    // 1) Curso académico
+    caja(titulo + '<br>Curso académico: escribiendo ' + fl(D.c.s) + ' → ' + fl(D.c.e) + '…', true);
+    if(!(await irA(0))) return caja(titulo + '<br>No pude abrir la pestaña <b>Curso académico</b>. Ábrela y vuelve a tocar este botón.', false, true);
+    let err = await ponerFechas(D.c.s, D.c.e);
+    if(err) return caja(titulo + '<br><b>Curso académico</b>: ' + esc(err) + '.<br>Escríbelas a mano (<b>' + fl(D.c.s) + ' → ' + fl(D.c.e) + '</b>) y vuelve a tocar este botón.', false, true);
+    await pausa(500);
+    const nT = nPestanas(barra());
+    // 2) Cada periodo: fechas y días sin clase
+    const res = [];
+    for(let k = 1; k <= D.per.length; k++){
+      const P = D.per[k - 1], w = (P.w || []).slice().sort(), r = { fechas: '', total: w.length, hechos: 0, ya: 0, noVis: [], deshab: [], fallo: [], extra: [] };
+      res.push(r);
+      if(k > nT){ r.fechas = 'Wise no tiene la pestaña Periodo ' + k; continue; }
+      caja(titulo + '<br>Periodo ' + k + ': abriendo la pestaña…', true);
+      if(!(await irA(k))){ r.fechas = 'No pude abrir la pestaña Periodo ' + k + ': ábrela y vuelve a tocar este botón'; break; }
+      caja(titulo + '<br>Periodo ' + k + ': escribiendo ' + fl(P.s) + ' → ' + fl(P.e) + '…', true);
+      err = await ponerFechas(P.s, P.e);
+      if(err){ r.fechas = err; break; }
+      r.fechas = 'ok';
+      if(!w.length) continue;
+      if(!(await esperarCal(P.s, P.e))){ notas.push('periodo ' + k + ': sin calendario (dias=' + dias().length + ', meses=' + meses().length + ')'); r.noVis = w.map(fl); continue; }
+      for(let j = 0; j < w.length; j++){
+        caja(titulo + '<br>Periodo ' + k + ': marcando días sin clase… ' + (j + 1) + ' de ' + w.length + '<br><small>' + fl(w[j]) + '</small>', true);
+        const st = await marcarDia(w[j]);
+        if(st === 'ok') r.hechos++; else if(st === 'ya') r.ya++; else if(st === 'novis') r.noVis.push(fl(w[j])); else if(st === 'deshab') r.deshab.push(fl(w[j])); else r.fallo.push(fl(w[j]));
+      }
+      const quiero = new Set(w);
+      r.extra = dias().filter(d => d.f >= P.s && d.f <= P.e && !quiero.has(d.f) && !deshabilitado(d.el) && marcado(d.el)).map(d => fl(d.f));
+      if(r.fallo.length) notas.push('periodo ' + k + ': fallaron ' + r.fallo.join(', '));
+    }
+    // 3) Resumen
+    const lista = (t, a, col) => a.length ? '<div style="margin-top:3px;font-size:13px;color:' + col + '"><b>' + t + ' (' + a.length + '):</b> ' + a.join(', ') + '</div>' : '';
+    let malo = false;
+    const filas = D.per.map((P, i) => {
+      const r = res[i], cab = '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #E1E8EB"><b>Periodo ' + (i + 1) + '</b> · ' + fl(P.s) + ' → ' + fl(P.e);
+      if(!r){ malo = true; return cab + '<div style="color:#A8670A">No se llegó a hacer.</div></div>'; }
+      if(r.fechas !== 'ok'){ malo = true; return cab + '<div style="color:#C0392B">' + esc(r.fechas) + '.</div></div>'; }
+      if(r.noVis.length || r.deshab.length || r.fallo.length || r.extra.length) malo = true;
+      return cab + ' ✓<div style="font-size:13.5px"><b style="color:#0B5F7A">' + (r.hechos + r.ya) + ' de ' + r.total + ' días sin clase marcados</b>' + (r.ya ? ' · ' + r.ya + ' ya estaban' : '') + '</div>'
+        + lista('No aparecen en el calendario', r.noVis, '#A8670A') + lista('Wise no deja marcarlos', r.deshab, '#A8670A') + lista('No se pudieron marcar', r.fallo, '#C0392B') + lista('También marcados en Wise (no están en Check-in)', r.extra, '#1E5F8C') + '</div>';
+    }).join('');
+    caja(titulo + '<div>Curso académico ' + fl(D.c.s) + ' → ' + fl(D.c.e) + ' ✓</div>' + filas
+      + (nT !== D.per.length ? '<div style="margin-top:8px;color:#A8670A">Wise tiene ' + nT + ' periodo' + (nT === 1 ? '' : 's') + ' y Check-in ' + D.per.length + '.</div>' : '')
+      + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB">Revisa cada pestaña (y los <i>Horarios</i>) y presiona <b>Crear curso académico</b>. Para la siguiente estaca, abre su <i>Crear curso académico</i> y vuelve a tocar este botón.</div>', !malo, malo);
+  })();
+}
 function renderClassShare(cls, body){
   if(cls.remote) return renderRemoteShare(cls, body);
   const ro = !cls.canEdit; const code = cls.code;
@@ -10340,8 +10744,10 @@ function renderAdmin(){
       <p class="hint" style="margin-top:0">Al crear una clase se usa automáticamente el periodo vigente: los maestros verán todos los días de clase desde el inicio para marcar los pendientes. Domingos y feriados quedan bloqueados.</p>
       <p class="hint">Puedes ir creando los periodos del año siguiente con <b>Agregar periodo</b>: la app los empieza a usar recién en su fecha, y al limpiar el año que terminó se conservan.</p>
       <p class="hint">Al terminar un periodo, toca <b>Cerrar periodo</b>: sus clases siguen visibles para los maestros y para ti, opacas y solo para consultar, y ya no se puede marcar asistencia en sus fechas. Si una clase sigue en el periodo siguiente, sus fechas nuevas se marcan normalmente. <b>Reabrir</b> permite corregir algo.</p>
+      <p class="hint">Con <b>Crear año en Wise2</b> (junto a cada año) marcas en el calendario los días sin clase de cada periodo y los copias una sola vez: en Wise2, el botón de favoritos <b>Crear año en Wise</b> llena <i>Crear curso académico</i> en cada estaca. <button type="button" class="link-btn" id="wyAyuda">¿Cómo se usa?</button></p>
       ${['S','I'].map(pg => { const Y = new Date().getFullYear(); let antes = ''; return `<div style="margin-bottom:14px"><b style="color:var(--navy)">${pg === 'S' ? 'Seminario' : 'Instituto'}</b>
-        ${(SETTINGS.periods[pg] || []).map((p, i) => { const anio = perAnio(pg, p, i, Y), cab = anio !== antes ? `<div class="per-anio">${anio}</div>` : ''; antes = anio; return `${cab}<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label>
+        ${(SETTINGS.periods[pg] || []).map((p, i) => { const anio = perAnio(pg, p, i, Y), nW = anio !== antes ? (SETTINGS.periods[pg] || []).filter((q, j) => perAnio(pg, q, j, Y) === anio).reduce((a, q) => a + diasSinClase(q).length, 0) : 0;
+          const cab = anio !== antes ? `<div class="per-anio"><span>${anio}</span><button type="button" class="btn sm ghost" data-wiseanio="${pg}${anio}" title="Marca los días sin clase de cada periodo y cópialos para crear el año en Wise2">${ICON.cal} Crear año en Wise2${nW ? ` · ${nW} día${nW > 1 ? 's' : ''} sin clase` : ''}</button></div>` : ''; antes = anio; return `${cab}<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label>
           ${p.s && p.e && (p.c || p.s <= todayISO()) ? `<div class="per-cerr">${p.c ? `<span class="badge b-cerr">🔒 Cerrado el ${esc(fmtDMY(String(p.c).slice(0, 10)))}</span><button class="btn sm ghost" data-reabrir="${pg}${i}">Reabrir</button>` : `<button class="btn sm" data-cerrar="${pg}${i}">${ICON.lock} Cerrar periodo</button>`}</div>` : ''}${i >= PERIOD_DEFS[pg].length && !(p.s && p.s <= todayISO()) ? `<div class="per-cerr"><button class="btn sm ghost danger" data-quitar="${pg}${i}">${ICON.trash} Quitar</button></div>` : ''}</div>`; }).join('')}
         <button class="btn sm" data-agregar="${pg}" style="margin-top:10px">${ICON.plus} Agregar periodo de ${Y + 1}</button></div>`; }).join('')}
       <b style="color:var(--navy)">Feriados ${new Date().getFullYear()} (Perú)</b>
@@ -10427,6 +10833,12 @@ function renderAdmin(){
     p._quitar = true;
     $('#perSave').click();
   });
+  // Crear el año en Wise2: toma lo escrito en la tabla (aunque no esté guardado) y abre el calendario de ese año.
+  $$('[data-wiseanio]').forEach(b => b.onclick = () => {
+    $$('#perCard .per-row[data-pg]').forEach(r => { const pg = r.dataset.pg, i = +r.dataset.i, p = draft.periods[pg][i]; p.n = $('.per-n', r).value.trim() || PERIOD_DEFS[pg][i] || p.n; p.s = $('.per-s', r).value; p.e = $('.per-e', r).value; });
+    abrirAnioWise(draft, b.dataset.wiseanio[0], b.dataset.wiseanio.slice(1), () => $('#perSave').click());
+  });
+  const wya = $('#wyAyuda'); if(wya) wya.onclick = () => ayudaAnioWise();
   // Cerrar o reabrir un periodo: se guarda al instante (con lo que esté escrito en Periodos y feriados).
   $$('[data-cerrar],[data-reabrir]').forEach(b => b.onclick = async () => {
     const cerrar = !!b.dataset.cerrar, key = b.dataset.cerrar || b.dataset.reabrir, pg = key[0], i = +key.slice(1);
