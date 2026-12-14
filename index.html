@@ -1792,7 +1792,7 @@ function getPath(cls, p){
 /* ============================================================
    PERIODOS Y FERIADOS (los configura el administrador)
    ============================================================ */
-const PERIOD_DEFS = { S:['Periodo 1','Periodo 2'], I:['Trimestre 1','Trimestre 2','Trimestre 3'] };
+const PERIOD_DEFS = { S:['Primer Periodo','Segundo Periodo'], I:['Primer Periodo','Segundo Periodo','Tercer Periodo'] };
 function defaultSettings(){ return { v:'', periods:{ S:PERIOD_DEFS.S.map(n => ({n, s:'', e:''})), I:PERIOD_DEFS.I.map(n => ({n, s:'', e:''})) }, holidays:[] }; }
 let SETTINGS = defaultSettings();
 function loadSettings(){
@@ -1863,7 +1863,14 @@ function blockedReason(ds){
 function periodsOf(prog){ return ((SETTINGS.periods||{})[prog] || []).map((p, i) => Object.assign({ key: prog+i }, p)).filter(p => p.s && p.e); }
 // Año de un periodo en la pantalla de periodos: el de su inicio; sin fechas, los agregados son del año siguiente.
 const perAnio = (pg, p, i, Y) => p.s ? p.s.slice(0, 4) : String(i >= PERIOD_DEFS[pg].length ? Y + 1 : Y);
-const ORDINAL_PER = ['1er', '2do', '3er', '4to', '5to', '6to'];
+const ORDINAL_PER = ['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto', 'Sexto'];
+// Nombre del periodo como en Wise2 ("1er Periodo", "Periodo 1" o "Trimestre 1" → "Primer Periodo"); otros nombres se respetan.
+function nombreWise(n, k){
+  const t = String(n || '').trim().replace(/\s+/g, ' ');
+  const m = t.match(/^(?:(\d)\s*(?:er|ro|do|to|vo|no|mo|°|º)?\.?\s*(?:periodo|período|trimestre)|(?:periodo|período|trimestre)\s*(\d))$/i);
+  const i = m ? +(m[1] || m[2]) - 1 : (t ? -1 : k);
+  return i >= 0 && ORDINAL_PER[i] ? `${ORDINAL_PER[i]} Periodo` : t;
+}
 /* Periodos cerrados por el administrador (p.c = fecha del cierre): sus fechas quedan solo para consultar. */
 const periodoCerradoDe = (prog, ds) => periodsOf(prog).find(p => p.c && ds >= p.s && ds <= p.e) || null;
 // La clase quedó en el periodo anterior: todos los periodos que toca ya están cerrados (devuelve el último).
@@ -9824,6 +9831,8 @@ function abrirAnioWise(draft, pg, anio, guardar, verFeriados){
   const marcados = x => [...marc].filter(f => enRango(x, f)).sort();
   const curso = () => per.every(listo) ? { s: per.map(x => x.s).sort()[0], e: per.map(x => x.e).sort().pop() } : null;
   const dm = f => `${f.slice(8)}/${f.slice(5, 7)}`;
+  // Nombre con que se escribe en Wise2 (en Instituto, Wise2 lo pide): el del periodo en la app.
+  const nomW = x => nombreWise(x.n, per.slice().sort((a, b) => (a.s || '9').localeCompare(b.s || '9') || a.i - b.i).indexOf(x));
   let tab = 0;
   sheet(`<div id="wyBox"></div>`, { wide: true, onMount(el, close){
     el.classList.add('xwide');
@@ -9832,7 +9841,7 @@ function abrirAnioWise(draft, pg, anio, guardar, verFeriados){
         <div class="wy-fechas"><div class="wy-l">Fecha de inicio<div class="wy-ro">${c ? fmtDMY(c.s) : 'dd/mm/aaaa'}</div></div><span>→</span><div class="wy-l">Fecha de finalización<div class="wy-ro">${c ? fmtDMY(c.e) : 'dd/mm/aaaa'}</div></div></div>
         <p class="hint" style="margin:6px 0 0">${c ? 'Se toma del inicio del primer periodo y del fin del último.' : 'Escribe las fechas de cada periodo en sus pestañas y el curso académico se completa solo.'}</p></div>
       <div class="wy-sec"><h4>Tipo de período</h4><div>${per.length === 2 ? 'Semestre: se cursan dos periodos en el año.' : `${per.length} periodo${per.length > 1 ? 's' : ''} en el año.`}</div></div>
-      <div class="wy-sec"><h4>Lo que se copiará para Wise2</h4><div class="wy-resg">${per.map((x, k) => { const w = marcados(x); return `<div class="wy-res"><b>Periodo ${k + 1}</b> <span class="hint">· ${esc(x.n)}</span>
+      <div class="wy-sec"><h4>Lo que se copiará para Wise2</h4><div class="wy-resg">${per.map((x, k) => { const w = marcados(x); return `<div class="wy-res"><b>Periodo ${k + 1}</b> <span class="hint">· ${esc(nomW(x))}</span>
         <div>${listo(x) ? `${fmtDMY(x.s)} → ${fmtDMY(x.e)}` : '<b style="color:var(--red)">Faltan las fechas</b>'}</div>
         <div class="hint">${w.length ? `${w.length} día${w.length > 1 ? 's' : ''} sin clase: ${w.map(dm).join(', ')}` : 'Sin días sin clase'}</div></div>`; }).join('')}</div>
         <p class="hint" style="margin:8px 0 0">Los días sin clase salen del calendario <b>Feriados y días sin clase</b> (uno solo para Seminario e Instituto): a ${prog} le tocan los que caen en sus periodos. <button type="button" class="link-btn" data-fer>Editar días sin clase</button></p></div>`; };
@@ -9840,7 +9849,9 @@ function abrirAnioWise(draft, pg, anio, guardar, verFeriados){
       const m = marcados(x);
       const cell = (f, d) => !enRango(x, f) ? `<span class="wy-x">${d}</span>`
         : `<span class="wy-d${marc.has(f) ? ' on' : nac[f] ? ' sug' : ''}" title="${esc(fmtDate(f) + (nac[f] ? ' · ' + nac[f] + (marc.has(f) ? '' : ' (sin marcar: hay clase)') : ''))}">${d}</span>`;
-      return `<div class="wy-sec"><h4>Fechas de los periodos</h4>
+      return `${pg === 'I' ? `<div class="wy-sec"><h4>Nombre del periodo</h4><div class="wy-ro" style="display:inline-block;min-width:260px">${esc(nomW(x))}</div>
+          <p class="hint" style="margin:6px 0 0">Wise2 lo pide en Instituto. Sale del nombre del periodo en la app${nomW(x) !== x.n ? ` («${esc(x.n)}» se escribe como «${esc(nomW(x))}»)` : ''}.</p></div>` : ''}
+        <div class="wy-sec"><h4>Fechas de los periodos</h4>
         <div class="wy-fechas"><label>Fecha de inicio<input class="inp" type="date" id="wyS" value="${esc(x.s)}"></label><span>→</span><label>Fecha de finalización<input class="inp" type="date" id="wyE" value="${esc(x.e)}"></label></div></div>
       <div class="wy-sec"><h4>Periodo de vacaciones</h4>
         <p class="hint" style="margin:0 0 10px">Así quedará en Wise2. Los días se marcan en <b>Feriados y días sin clase</b>, un solo calendario para Seminario e Instituto; aquí se pasan los que caen en este periodo.</p>
@@ -9861,7 +9872,7 @@ function abrirAnioWise(draft, pg, anio, guardar, verFeriados){
         const bad = per.find(x => !listo(x));
         if(bad){ toast(`Faltan las fechas de ${bad.n}`, 'error'); tab = per.indexOf(bad) + 1; render(); return; }
         const orden = per.slice().sort((a, b) => a.s.localeCompare(b.s));
-        const datos = { p: pg, prog, y: anio, c: curso(), per: orden.map(x => ({ n: x.n, s: x.s, e: x.e, w: marcados(x) })) };
+        const datos = { p: pg, prog, y: anio, c: curso(), per: orden.map(x => ({ n: nomW(x), s: x.s, e: x.e, w: marcados(x) })) };
         const nd = datos.per.reduce((a, x) => a + x.w.length, 0);
         copyText(WISE_ANIO_TAG + '|' + JSON.stringify(datos), `✓ Copiado ${prog} ${anio}: ${orden.length} periodos y ${nd} días sin clase. En Wise2 → Crear curso académico, toca “Crear año en Wise”.`);
       }
@@ -9872,7 +9883,7 @@ function abrirAnioWise(draft, pg, anio, guardar, verFeriados){
       calcular();
       const top = el.scrollTop;
       box.innerHTML = `${sheetHead(`Crear año en Wise2 · ${prog} ${esc(anio)}`, 'Como en Wise2: curso académico, fechas de cada periodo y días sin clase')}
-        <div class="wy-tabs">${['Curso académico', ...per.map((x, k) => `Periodo ${k + 1}`)].map((t, k) => { const ok = k ? listo(per[k - 1]) : !!curso(); return `<button type="button" class="${k === tab ? 'on' : ''}" data-tab="${k}"><span class="wy-ic${ok ? ' ok' : ''}">${ok ? ICON.check : ''}</span>${t}${k ? ` <small>${esc(per[k - 1].n)}</small>` : ''}</button>`; }).join('')}</div>
+        <div class="wy-tabs">${['Curso académico', ...per.map((x, k) => `Periodo ${k + 1}`)].map((t, k) => { const ok = k ? listo(per[k - 1]) : !!curso(); return `<button type="button" class="${k === tab ? 'on' : ''}" data-tab="${k}"><span class="wy-ic${ok ? ' ok' : ''}">${ok ? ICON.check : ''}</span>${t}${k ? ` <small>${esc(nomW(per[k - 1]))}</small>` : ''}</button>`; }).join('')}</div>
         <div class="wy-body">${tab ? perHTML(per[tab - 1]) : cursoHTML()}</div>
         <div class="sh-foot"><button type="button" class="btn ghost" id="wyHelp">${ICON.help} Botón de favoritos</button><button type="button" class="btn" id="wyGuardar">${ICON.save} Guardar</button><button type="button" class="btn primary" id="wyCopiar">${ICON.copy} Copiar para Wise</button></div>`;
       el.scrollTop = top;
@@ -9909,7 +9920,7 @@ function ayudaAnioWise(){
 }
 // Se ejecuta DENTRO de Wise2 (botón de favoritos "Crear año en Wise"). Debe ser autónoma: no usa nada de esta app.
 function WISE_ANIO(){
-  const TAG = 'CA-WISEANIO', VER = 'v1';
+  const TAG = 'CA-WISEANIO', VER = 'v2';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
   const pausa = ms => new Promise(r => setTimeout(r, ms));
@@ -9997,6 +10008,32 @@ function WISE_ANIO(){
     const ins = fechasVisibles();
     notas.push('fechas: ' + ins.map(i => i.type + '=' + i.value + (i.disabled ? ' (disabled)' : '') + (i.readOnly ? ' (readonly)' : '')).join(', '));
     return 'las fechas quedaron en ' + (fl(valorISO(ins[0])) || 'vacío') + ' → ' + (fl(valorISO(ins[1])) || 'vacío');
+  };
+  /* ---- Nombre del periodo (Wise2 lo pide en Instituto; sin él no deja pasar a la pestaña siguiente) ---- */
+  const campoNombre = () => {
+    for(const e of document.querySelectorAll('label,span,div,p,legend')){
+      if(e.textContent.length > 40 || norm(e.textContent) !== 'nombre del periodo' || !visible(e)) continue;
+      if(e.htmlFor){ const i = document.getElementById(e.htmlFor); if(i) return i; }
+      const dentro = e.querySelector('input,textarea'); if(dentro) return dentro;
+      const sig = [...document.querySelectorAll('input,textarea')].find(i => !/^(hidden|checkbox|radio|date|button|submit)$/i.test(i.type || '') && visible(i) && (e.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if(sig) return sig;
+    }
+    return null;
+  };
+  const ponerNombre = async n => {
+    const i = campoNombre(); if(!i) return 'sin';
+    if(String(i.value || '').trim() === n) return 'ok';
+    const set = Object.getOwnPropertyDescriptor(i.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set;
+    i.scrollIntoView({ block: 'center' });
+    try{ i.focus(); }catch(e){}
+    set.call(i, n);
+    i.dispatchEvent(new Event('input', { bubbles: true }));
+    i.dispatchEvent(new Event('change', { bubbles: true }));
+    try{ i.blur(); }catch(e){}
+    i.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await pausa(300);
+    const j = campoNombre();
+    return j && String(j.value || '').trim() === n ? 'ok' : 'fallo';
   };
   /* ---- Calendario de vacaciones: cada día con su fecha ---- */
   const fechaDe = t => { const a = t.querySelector('abbr'); const l = norm((a && a.getAttribute('aria-label')) || t.getAttribute('aria-label') || ''); let m = l.match(/(\d{1,2}) de ([a-z]+) de (\d{4})/); if(m && MES[m[2]]) return iso(m[3], MES[m[2]], m[1]); m = l.match(/([a-z]+) (\d{1,2}) (\d{4})/); if(m && MES[m[1]]) return iso(m[3], MES[m[1]], m[2]); return ''; };
@@ -10131,7 +10168,12 @@ function WISE_ANIO(){
       res.push(r);
       if(k > nT){ r.fechas = 'Wise no tiene la pestaña Periodo ' + k; continue; }
       caja(titulo + '<br>Periodo ' + k + ': abriendo la pestaña…', true);
-      if(!(await irA(k))){ r.fechas = 'No pude abrir la pestaña Periodo ' + k + ': ábrela y vuelve a tocar este botón'; break; }
+      if(!(await irA(k))){ r.fechas = 'No pude abrir la pestaña Periodo ' + k + (k > 1 && res[k - 2] && res[k - 2].nombre === 'fallo' ? ' (falta el nombre del Periodo ' + (k - 1) + ')' : '') + ': ábrela y vuelve a tocar este botón'; break; }
+      if(P.n){
+        caja(titulo + '<br>Periodo ' + k + ': escribiendo el nombre «' + esc(P.n) + '»…', true);
+        r.nombre = await ponerNombre(P.n);
+        if(r.nombre === 'fallo') notas.push('periodo ' + k + ': no se pudo escribir el nombre');
+      }
       caja(titulo + '<br>Periodo ' + k + ': escribiendo ' + fl(P.s) + ' → ' + fl(P.e) + '…', true);
       err = await ponerFechas(P.s, P.e);
       if(err){ r.fechas = err; break; }
@@ -10151,11 +10193,12 @@ function WISE_ANIO(){
     const lista = (t, a, col) => a.length ? '<div style="margin-top:3px;font-size:13px;color:' + col + '"><b>' + t + ' (' + a.length + '):</b> ' + a.join(', ') + '</div>' : '';
     let malo = false;
     const filas = D.per.map((P, i) => {
-      const r = res[i], cab = '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #E1E8EB"><b>Periodo ' + (i + 1) + '</b> · ' + fl(P.s) + ' → ' + fl(P.e);
+      const r = res[i], cab = '<div style="margin-top:8px;padding-top:6px;border-top:1px solid #E1E8EB"><b>Periodo ' + (i + 1) + '</b>' + (r && r.nombre === 'ok' ? ' · ' + esc(P.n) : '') + ' · ' + fl(P.s) + ' → ' + fl(P.e);
+      const nomMal = r && r.nombre === 'fallo' ? '<div style="color:#C0392B;font-size:13px">No pude escribir el nombre: escríbelo a mano («' + esc(P.n) + '»).</div>' : '';
       if(!r){ malo = true; return cab + '<div style="color:#A8670A">No se llegó a hacer.</div></div>'; }
-      if(r.fechas !== 'ok'){ malo = true; return cab + '<div style="color:#C0392B">' + esc(r.fechas) + '.</div></div>'; }
-      if(r.noVis.length || r.deshab.length || r.fallo.length || r.extra.length) malo = true;
-      return cab + ' ✓<div style="font-size:13.5px"><b style="color:#0B5F7A">' + (r.hechos + r.ya) + ' de ' + r.total + ' días sin clase marcados</b>' + (r.ya ? ' · ' + r.ya + ' ya estaban' : '') + '</div>'
+      if(r.fechas !== 'ok'){ malo = true; return cab + nomMal + '<div style="color:#C0392B">' + esc(r.fechas) + '.</div></div>'; }
+      if(nomMal || r.noVis.length || r.deshab.length || r.fallo.length || r.extra.length) malo = true;
+      return cab + ' ✓' + nomMal + '<div style="font-size:13.5px"><b style="color:#0B5F7A">' + (r.hechos + r.ya) + ' de ' + r.total + ' días sin clase marcados</b>' + (r.ya ? ' · ' + r.ya + ' ya estaban' : '') + '</div>'
         + lista('No aparecen en el calendario', r.noVis, '#A8670A') + lista('Wise no deja marcarlos', r.deshab, '#A8670A') + lista('No se pudieron marcar', r.fallo, '#C0392B') + lista('También marcados en Wise (no están en Check-in)', r.extra, '#1E5F8C') + '</div>';
     }).join('');
     caja(titulo + '<div>Curso académico ' + fl(D.c.s) + ' → ' + fl(D.c.e) + ' ✓</div>' + filas
