@@ -167,6 +167,48 @@ button:focus-visible,a:focus-visible,summary:focus-visible,label:focus-visible,[
 .hist-t2{width:100%;border-collapse:collapse;font-size:12.5px}
 .hist-t2 td{padding:5px 10px;border-top:1px solid var(--line)}
 .hist-acc{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border-top:1px solid var(--line)}
+/* Elección de cursos (formulario del maestro e informe) */
+.ec-sec{margin-top:20px}
+.ec-sec:first-child{margin-top:0}
+.ec-sec>h3{display:flex;align-items:center;gap:9px;font-size:15px;margin:0 0 10px;color:var(--ink)}
+.ec-n{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font:800 12.5px 'Manrope';flex-shrink:0}
+.ec-names{display:grid;gap:8px}
+@media(min-width:640px){.ec-names{grid-template-columns:1fr 1fr}}
+.ec-names .person[disabled]{opacity:.55;cursor:not-allowed;background:var(--soft)}
+.ec-ok{width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.ec-ok svg{width:17px;height:17px}
+.ec-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.ec-dias .chip{padding:9px 0;text-align:center;text-transform:capitalize;min-width:0}
+.ec-dias .chip.on::before{content:none}
+.ec-dias .chip[disabled]{opacity:.4;text-decoration:line-through;cursor:not-allowed}
+.ec-ocup{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+.ec-ocup b{color:var(--text)}
+.ec-form select.inp{font-size:14.5px}
+.ec-link{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.ec-link .field{flex:1 1 300px}
+.ec-link input{font-size:13px}
+.ec-link .btn-row>.btn{flex:0 0 auto}
+@media(max-width:640px){.ec-link .btn-row>.btn{flex:1 1 130px}}
+.ec-grid>.card{margin:0}
+.ec-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+@media(max-width:760px){.ec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ec-grid{display:grid;gap:14px;align-items:start}
+@media(min-width:1100px){.ec-grid{grid-template-columns:1fr 1fr}}
+.ec-card{padding:14px 16px}
+.ec-ch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.ec-ch h3{margin:0;font:800 14px 'Manrope';letter-spacing:.06em;color:var(--ink)}
+.ec-ch small{color:var(--muted);font-size:12.5px}
+.ec-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.ec-t th{text-align:left;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;border-bottom:1px solid var(--border)}
+.ec-t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ec-t td small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+.ec-t td:last-child{width:1%;white-space:nowrap;padding:2px 0}
+.ec-t .ec-dh{white-space:nowrap}
+.ec-f{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--border)}
+.ec-f.ok{background:var(--green-50);border-color:var(--green-100);color:var(--green-2);font-weight:700;font-size:13px}
+.ec-fh{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.ec-falta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ec-falta .badge{font-size:12px;font-weight:600}
 /* Informe Modelo Coordinador */
 .wrap.full .inf-f.mc-f{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr) auto}
 .mc-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
@@ -4202,6 +4244,7 @@ const INFORMES = [
   { id:'progreso', t:'Progreso de maestro', s:'App y Class Roll de Wise · alumnos enrolados y asistiendo por semana o mes, y tabla de mérito de los maestros que más crecen', ico:'users' },
   { id:'coordinador', t:'Modelo Coordinador', s:'Maestros y supervisores del Class Roll · capacitaciones por semana y conversaciones del mes, con resumen y Excel', ico:'check' },
   { id:'presidentes', t:'Presidentes de estaca', s:'Seminarios e Institutos por barrio · potencial, enrolados, preparación misional, nuevos conversos, misioneros retornados y maestros', ico:'grid' },
+  { id:'cursos', t:'Elección de cursos', s:'Institutos · enlace para que cada maestro elija curso, día y hora del próximo periodo sin cruzarse en su estaca, y quiénes faltan', ico:'book' },
   { id:'regional', t:'Resumen regional', s:'Todos los programas lado a lado · inscripción, Audit (% de retraso) y Centros JAS, con detalle por estaca', ico:'eye', general:true }
 ];
 function renderInformes(){
@@ -4510,6 +4553,315 @@ async function renderInformeRegional(){
     if(vigente()) conservarVista(body, paint);
   }
 }
+/* ---------- Elección de cursos (Institutos) ----------
+   El administrador comparte un enlace (?ec=CLAVE → #/cursos/CLAVE) y cada maestro elige, para el periodo que viene,
+   su curso, el día y la hora. En una misma estaca no se repite el curso ni el mismo día a la misma hora, así las
+   clases no se cruzan (lo cuida la base: migración 0054). El informe muestra las respuestas y quiénes faltan:
+   los maestros del Class Roll de Wise del periodo anterior en cada estaca. */
+// Cursos de Institutos con su código (documento «Cursos de Institutos»). El tercer dato distingue las dos partes.
+const CURSOS_I = [
+  ['110', 'Coro sin audición'], ['121', 'El Libro de Mormón', '1 Nefi a Alma 29'], ['122', 'El Libro de Mormón', 'Alma 30 a Moroni'],
+  ['150', 'El Evangelio y la vida productiva'], ['180', 'Principios de Liderazgo'], ['190', 'Coro con audición'],
+  ['200', 'La Familia Eterna'], ['211', 'Nuevo Testamento', 'Mateo a Juan'], ['212', 'Nuevo Testamento', 'Hechos a Apocalipsis'],
+  ['215', 'El estudio de las Escrituras – El poder de la palabra'], ['225', 'Fundamentos de la Restauración'],
+  ['234', 'Preparémonos para un matrimonio eterno'], ['235', 'Edifiquemos un matrimonio eterno'], ['250', 'Jesucristo y Su evangelio sempiterno'],
+  ['261', 'Introducción a la Historia Familiar'], ['275', 'Enseñanzas y doctrina del Libro de Mormón'], ['280', 'Responder mis preguntas del Evangelio'],
+  ['290', 'Divino Don del Perdón'], ['301', 'Antiguo Testamento', 'Génesis a 2 Samuel'], ['302', 'Antiguo Testamento', '1 Reyes a Malaquías'],
+  ['324', 'Doctrina y Convenios', 'secciones 1 a 75'], ['325', 'Doctrina y Convenios', 'secciones 76 a 138'], ['327', 'La Perla de Gran Precio'],
+  ['333', 'Enseñanzas de los profetas vivientes'], ['341', 'La historia de los Santos de los Últimos Días 1815–1846'],
+  ['342', 'La historia de los Santos de los Últimos Días – Brigham Young – Lorenzo Snow'], ['343', 'La historia de los Santos de los Últimos Días – Joseph F. Smith – el presente'],
+  ['345', 'Presidentes de la Iglesia'], ['351', 'El Evangelio Restaurado y las Religiones del Mundo'], ['352', 'El Evangelio restaurado y la historia del cristianismo'],
+  ['380', 'Himnos de los Santos de los Últimos Días'], ['381', 'Enseñanzas del profeta José Smith'], ['382', 'Enseñanzas del Presidente Russell M. Nelson'],
+  ['383', 'El libro de Isaías'], ['384', 'Las Parábolas de Jesús'], ['387', 'Los escritos de Juan el Amado'], ['388', 'Mujeres en las Escrituras'],
+  ['390R', 'Discípulos de Jesucristo'], ['430', 'Doctrina del Evangelio – Parte 1'], ['431', 'Doctrina del Evangelio – Parte 2']
+];
+const CURSOS_FUND = ['200', '225', '250', '275'];
+const CURSOS_LIBRO = { NT:['211', '212'], AT:['301', '302'], DYC:['324', '325'], LM:['121', '122'] };
+const LIBRO_N = { NT:'Nuevo Testamento', AT:'Antiguo Testamento', DYC:'Doctrina y Convenios', LM:'Libro de Mormón' };
+const CURSOS_PROF = ['333', '345', '381', '382'];
+// Libro de Ven, sígueme de cada año: 2023 Nuevo Testamento, 2024 Libro de Mormón, 2025 Doctrina y Convenios, 2026 Antiguo Testamento…
+const venSigueme = y => ['NT', 'LM', 'DYC', 'AT'][(((+y || 2027) - 2023) % 4 + 4) % 4];
+// Orden de la lista: fundamentales, libros de Escritura (primero el de Ven, sígueme del año; luego Antiguo Testamento,
+// Doctrina y Convenios y Libro de Mormón; al final la Perla de Gran Precio), profetas y electivos.
+function cursosOrden(anio){
+  const vs = venSigueme(anio), libros = [vs, ...['NT', 'AT', 'DYC', 'LM'].filter(k => k !== vs)];
+  const de = c => CURSOS_I.find(x => x[0] === c);
+  const escr = [...libros.flatMap(k => CURSOS_LIBRO[k]), '327'];
+  const usados = new Set([...CURSOS_FUND, ...escr, ...CURSOS_PROF]);
+  return [
+    { t:'Cursos fundamentales', l:CURSOS_FUND.map(de) },
+    { t:`Libros de Escritura (Ven, sígueme ${anio}: ${LIBRO_N[vs]})`, l:escr.map(de) },
+    { t:'Cursos de los profetas', l:CURSOS_PROF.map(de) },
+    { t:'Cursos electivos', l:CURSOS_I.filter(x => !usados.has(x[0])) }
+  ];
+}
+const cursoTxt = c => { const x = CURSOS_I.find(y => y[0] === c); return x ? `${x[0]} · ${x[1]}${x[2] ? ' (' + x[2] + ')' : ''}` : String(c || ''); };
+const EC_DIAS = [1, 2, 3, 4, 5, 6, 0];   // lunes a domingo
+const EC_HORAS = Array.from({ length:16 }, (_, i) => String(i + 6).padStart(2, '0') + ':00');   // 6:00 a. m. a 9:00 p. m.
+const horaTxt = h => { const [H, M] = String(h || '0:0').split(':').map(Number); return `${(H + 11) % 12 + 1}:${String(M || 0).padStart(2, '0')} ${H < 12 ? 'a. m.' : 'p. m.'}`; };
+const diaTxt = d => (DOW_L[d] || '').replace(/^./, c => c.toUpperCase());
+const ecNombrePer = p => p ? `${nombreWise(p.n, -1) || 'Periodo'} ${String(p.s || '').slice(0, 4)}` : '';
+// Mismo maestro escrito distinto: todas las palabras del nombre más corto están en el otro (al menos dos).
+const ecMismo = (a, b) => { const A = wiseTokens(a || ''), B = wiseTokens(b || ''); const c = wiseComunes(A, B); return c >= 2 && c === Math.min(A.length, B.length); };
+
+/* Formulario público del maestro. */
+const EC_P = { clave:'', d:null, k:'', nom:'', nk:'', otro:false, curso:'', dia:null, hora:'', editar:false, enviando:false };
+const ecToks = () => LS.get('ca_ec_tok', {}) || {};
+async function renderCursosPublico(clave){
+  CUR = { type:'qr', code:null };
+  Object.assign(EC_P, { clave, d:null, k:'', nom:'', nk:'', otro:false, curso:'', dia:null, hora:'', editar:false, enviando:false });
+  pedirAlmacenPersistente();
+  app.innerHTML = qrShell(loadingHTML('Abriendo el formulario…'));
+  await ecCargar();
+}
+async function ecCargar(){
+  let d;
+  try{ d = await SB.rpc('cursos_eleccion_publico', { clave_enlace:EC_P.clave, token_resp:ecToks()[EC_P.clave] || null }); }
+  catch(e){
+    console.error(e);
+    const main = $('#qrMain'); if(!main) return;
+    main.innerHTML = `<div class="empty">No se pudo abrir el formulario. Revisa tu internet.<br><br><button class="btn primary" id="qrRe">Intentar otra vez</button></div>`;
+    $('#qrRe').onclick = () => renderCursosPublico(EC_P.clave); return;
+  }
+  if(!d){ $('#qrMain').innerHTML = `<div class="empty">Este enlace ya no está activo. Pide el enlace actualizado al administrador.</div>`; return; }
+  EC_P.d = d;
+  // Lo que ya eligió otro maestro (por ejemplo, mientras este llenaba el formulario) se quita de su selección.
+  const o = ecOcupados();
+  if(EC_P.curso && o.some(x => x.curso === EC_P.curso)) EC_P.curso = '';
+  if(EC_P.hora && o.some(x => x.dia === EC_P.dia && x.hora === EC_P.hora)) EC_P.hora = '';
+  ecPintar();
+}
+// Lo elegido por otros maestros en la estaca elegida.
+const ecOcupados = () => { const n = nucleoEstaca(EC_P.k); return n && EC_P.d ? (EC_P.d.ocupados || []).filter(o => !o.mio && nucleoEstaca(o.estaca) === n) : []; };
+const ecListaNombres = () => { const n = nucleoEstaca(EC_P.k), M = (EC_P.d && EC_P.d.maestros) || {}; const k = Object.keys(M).find(x => nucleoEstaca(x) === n); return k ? (M[k] || []).slice().sort((a, b) => a.localeCompare(b, 'es')) : []; };
+function ecPintar(){
+  const d = EC_P.d, main = $('#qrMain'); if(!main || !d) return;
+  const anio = String(d.periodo || '').slice(0, 4) || todayISO().slice(0, 4);
+  const mio = (d.ocupados || []).find(o => o.mio);
+  const head = `<section class="card qr-ev"><small>Institutos de Religión${d.programa ? ' · ' + esc(d.programa) : ''}</small><h1>Elige tu curso del ${esc(d.nombre || 'próximo periodo')}</h1>
+    <p class="meta">${d.periodo ? `Del ${fmtDMY(d.periodo)}${d.fin ? ' al ' + fmtDMY(d.fin) : ''}. ` : ''}En cada estaca, un curso y un horario son de un solo maestro: lo que ya eligió otro aparece ocupado, así las clases no se cruzan.</p></section>`;
+  if(mio && !EC_P.editar){
+    main.innerHTML = head + `<section class="card qr-done">${OK_ANIM}<h2>Ya enviaste tu elección</h2>
+      <p><b>${esc(mio.nombre)}</b> · ${esc(stakeShort(mio.estaca))}<br>${esc(cursoTxt(mio.curso))}<br>${esc(diaTxt(mio.dia))} · ${esc(horaTxt(mio.hora))}</p>
+      ${d.abierto ? '<p class="who"><button id="ecCambiar">Cambiar mi elección</button></p>' : '<p class="hint" style="margin-top:10px">El formulario ya se cerró. Para cambiarla, habla con el administrador.</p>'}</section>`;
+    const b = $('#ecCambiar');
+    if(b) b.onclick = () => {
+      Object.assign(EC_P, { editar:true, k:mio.estaca, nom:mio.nombre, nk:mio.nombre_clave, curso:mio.curso, dia:mio.dia, hora:mio.hora });
+      EC_P.otro = !ecListaNombres().some(n => presMaeClave(n) === mio.nombre_clave);
+      ecPintar();
+    };
+    return;
+  }
+  if(!d.abierto){ main.innerHTML = head + `<div class="empty">El formulario está cerrado. Si necesitas elegir o cambiar tu curso, habla con el administrador.</div>`; return; }
+  const ests = (d.estacas || []).slice().sort((a, b) => a.localeCompare(b, 'es'));
+  if(ests.length === 1 && !EC_P.k) EC_P.k = ests[0];
+  const otros = ecOcupados(), lista = ecListaNombres();
+  const cursoDe = c => otros.find(o => o.curso === c);
+  const horaDe = (dia, h) => otros.find(o => o.dia === dia && o.hora === h);
+  const yaResp = c => otros.find(o => o.nombre_clave === c);
+  const sec = (n, t, html) => `<div class="ec-sec"><h3><span class="ec-n">${n}</span>${t}</h3>${html}</div>`;
+  let html = sec(1, 'Tu estaca', `<div class="chips">${ests.map(k => `<button type="button" class="chip${nucleoEstaca(k) === nucleoEstaca(EC_P.k) ? ' on' : ''}" data-k="${esc(k)}">${esc(stakeShort(k))}</button>`).join('')}</div>`);
+  if(EC_P.k){
+    html += sec(2, 'Tu nombre', (lista.length ? `<div class="ec-names">${lista.map(n => { const c = presMaeClave(n), r = yaResp(c), on = !EC_P.otro && EC_P.nk === c;
+        return `<button type="button" class="person${on ? ' is-marked' : ''}" data-n="${esc(n)}" ${r ? 'disabled' : ''}><span class="av">${esc(initials(n))}</span><span class="pi"><b>${esc(n)}</b><small>${r ? 'Ya eligió: ' + esc(cursoTxt(r.curso)) : 'Maestro del periodo anterior'}</small></span>${on ? `<span class="ec-ok">${ICON.check}</span>` : ''}</button>`; }).join('')}</div>` : '')
+      + (EC_P.otro || !lista.length
+        ? `<div class="field" style="margin:${lista.length ? '12px' : '0'} 0 0"><label for="ecNom">${lista.length ? 'No estás en la lista: escribe tus' : 'Tus'} nombres y apellidos</label><input id="ecNom" autocomplete="name" autocapitalize="words" placeholder="Ej.: Juan Carlos Pérez Rojas" value="${esc(EC_P.otro || !lista.length ? EC_P.nom : '')}"></div>`
+        : `<button type="button" class="manual-cta" id="ecOtro" style="margin-top:12px"><span class="mc-ico">${ICON.userPlus}</span><span><b>No estoy en la lista</b><small>Escribe tu nombre</small></span>${ICON.next}</button>`));
+    html += sec(3, 'Tu curso', `<select class="inp" id="ecCurso"><option value="">Elige tu curso…</option>${cursosOrden(anio).map(g => `<optgroup label="${esc(g.t)}">${g.l.map(([c, n, s]) => { const o = cursoDe(c);
+        return `<option value="${esc(c)}" ${o ? 'disabled' : ''} ${EC_P.curso === c ? 'selected' : ''}>${esc(c + ' · ' + n + (s ? ' (' + s + ')' : '') + (o ? ' — ya lo eligió ' + o.nombre : ''))}</option>`; }).join('')}</optgroup>`).join('')}</select>
+      <p class="hint" style="margin:6px 2px 0">Primero los fundamentales; luego los libros de Escritura, empezando por el de Ven, sígueme ${esc(anio)}; luego los de los profetas y los electivos. Los que ya eligió otro maestro de tu estaca no se pueden elegir.</p>`);
+    html += sec(4, 'Día y hora', `<div class="ec-dias">${EC_DIAS.map(n => { const libres = EC_HORAS.filter(h => !horaDe(n, h)).length;
+        return `<button type="button" class="chip${EC_P.dia === n ? ' on' : ''}" data-dia="${n}" ${libres ? '' : 'disabled'} title="${esc(diaTxt(n))}">${esc(DOW_L[n].slice(0, 3))}</button>`; }).join('')}</div>
+      <select class="inp" id="ecHora" style="margin-top:10px" ${EC_P.dia == null ? 'disabled' : ''}><option value="">${EC_P.dia == null ? 'Primero elige el día' : 'Elige la hora…'}</option>${EC_P.dia == null ? '' : EC_HORAS.map(h => { const o = horaDe(EC_P.dia, h);
+        return `<option value="${h}" ${o ? 'disabled' : ''} ${EC_P.hora === h ? 'selected' : ''}>${esc(horaTxt(h) + (o ? ' — ocupado: ' + o.curso + ' · ' + o.nombre : ''))}</option>`; }).join('')}</select>
+      ${otros.length ? `<div class="ec-ocup"><b>Ya elegidos en ${esc(stakeShort(EC_P.k))}:</b> ${otros.slice().sort((a, b) => EC_DIAS.indexOf(a.dia) - EC_DIAS.indexOf(b.dia) || a.hora.localeCompare(b.hora)).map(o => `${esc(diaTxt(o.dia))} ${esc(horaTxt(o.hora))} (${esc(o.curso)})`).join(' · ')}</div>` : ''}`);
+  }
+  const listo = !!(EC_P.k && EC_P.nom.trim() && EC_P.curso && EC_P.dia != null && EC_P.hora);
+  main.innerHTML = head + `<section class="card ec-form">${html}
+    <div class="btn-row" style="margin-top:20px">${EC_P.editar ? '<button type="button" class="btn" id="ecCancel">Cancelar</button>' : ''}<button type="button" class="btn primary" id="ecEnviar" style="flex:1" ${listo && !EC_P.enviando ? '' : 'disabled'}>${ICON.check} ${EC_P.editar ? 'Guardar el cambio' : 'Enviar mi elección'}</button></div></section>`;
+  const repintar = () => conservarVista(main, ecPintar);
+  $$('[data-k]', main).forEach(b => b.onclick = () => {
+    if(nucleoEstaca(b.dataset.k) === nucleoEstaca(EC_P.k)) return;
+    Object.assign(EC_P, { k:b.dataset.k, nom:'', nk:'', otro:false, curso:'', dia:null, hora:'' }); repintar();
+  });
+  $$('[data-n]', main).forEach(b => b.onclick = () => { Object.assign(EC_P, { nom:b.dataset.n, nk:presMaeClave(b.dataset.n), otro:false }); repintar(); });
+  const otro = $('#ecOtro'); if(otro) otro.onclick = () => { Object.assign(EC_P, { otro:true, nom:'', nk:'' }); ecPintar(); setTimeout(() => { const i = $('#ecNom'); if(i) i.focus(); }, 50); };
+  const nomI = $('#ecNom');
+  if(nomI) nomI.oninput = () => {
+    EC_P.nom = nomI.value; EC_P.nk = presMaeClave(nomI.value);
+    const b = $('#ecEnviar'); if(b) b.disabled = !(EC_P.k && EC_P.nom.trim() && EC_P.curso && EC_P.dia != null && EC_P.hora);
+  };
+  const cur = $('#ecCurso'); if(cur) cur.onchange = () => { EC_P.curso = cur.value; repintar(); };
+  $$('[data-dia]', main).forEach(b => b.onclick = () => { EC_P.dia = +b.dataset.dia; if(EC_P.hora && horaDe(EC_P.dia, EC_P.hora)) EC_P.hora = ''; repintar(); });
+  const hr = $('#ecHora'); if(hr) hr.onchange = () => { EC_P.hora = hr.value; repintar(); };
+  const can = $('#ecCancel'); if(can) can.onclick = () => { EC_P.editar = false; ecPintar(); };
+  $('#ecEnviar').onclick = ecEnviar;
+}
+async function ecEnviar(){
+  const nom = titleCase(EC_P.nom.replace(/\s+/g, ' ').trim());
+  if(!(EC_P.k && nom && EC_P.curso && EC_P.dia != null && EC_P.hora)) return;
+  if(wiseTokens(nom).length < 2) return toast('Escribe tu nombre y tu apellido.', 'warn');
+  const ok = await confirmBox(`<b>${esc(nom)}</b> · ${esc(stakeShort(EC_P.k))}<br>${esc(cursoTxt(EC_P.curso))}<br>${esc(diaTxt(EC_P.dia))} a las ${esc(horaTxt(EC_P.hora))}`, { title:'¿Enviar tu elección?', ok:EC_P.editar ? 'Guardar' : 'Enviar' });
+  if(!ok) return;
+  EC_P.enviando = true; const b = $('#ecEnviar'); if(b) b.disabled = true;
+  const x = CURSOS_I.find(y => y[0] === EC_P.curso);
+  let r;
+  try{
+    r = await SB.rpc('cursos_eleccion_responder', { clave_enlace:EC_P.clave, su_estaca:EC_P.k, su_nombre:nom, su_clave:presMaeClave(nom), su_curso:EC_P.curso,
+      su_curso_nombre:x ? x[1] + (x[2] ? ' (' + x[2] + ')' : '') : '', su_dia:EC_P.dia, su_hora:EC_P.hora, token_resp:ecToks()[EC_P.clave] || null });
+  }catch(e){ console.error(e); EC_P.enviando = false; if(b) b.disabled = false; toast('No se pudo enviar: ' + errMsg(e), 'error'); return; }
+  EC_P.enviando = false;
+  if(r && r.ok){
+    const t = ecToks(); t[EC_P.clave] = r.token; LS.set('ca_ec_tok', t);
+    if(navigator.vibrate) navigator.vibrate(40);
+    EC_P.editar = false; toast(r.estado === 'actualizado' ? '✓ Cambio guardado' : '✓ Elección enviada', 'ok');
+    return ecCargar();
+  }
+  const err = (r && r.error) || '';
+  const msg = {
+    curso:`El curso ${cursoTxt(EC_P.curso)} ya lo eligió ${(r && r.con) || 'otro maestro'} en tu estaca. Elige otro.`,
+    horario:`El ${diaTxt(EC_P.dia).toLowerCase()} a las ${horaTxt(EC_P.hora)} ya lo tiene ${(r && r.con) || 'otro maestro'} en tu estaca. Elige otro día u otra hora.`,
+    maestro:`Ya hay una elección con tu nombre en tu estaca${r && r.curso ? ` (${cursoTxt(r.curso)}, ${diaTxt(r.dia).toLowerCase()} ${horaTxt(r.hora)})` : ''}. Si quieres cambiarla, pide al administrador que la borre.`,
+    cerrado:'El formulario ya se cerró.', enlace:'Este enlace ya no está activo. Pide el enlace actualizado al administrador.',
+    estaca:'Esa estaca no está en este formulario.', datos:'Faltan datos: revisa tu estaca, tu nombre, el curso, el día y la hora.',
+    lleno:'El formulario ya no recibe más respuestas. Habla con el administrador.', ocupado:'Otro maestro eligió lo mismo hace un momento. Revisa y vuelve a enviar.'
+  }[err] || 'No se pudo enviar. Intenta otra vez.';
+  if(err === 'curso') EC_P.curso = '';
+  if(err === 'horario') EC_P.hora = '';
+  toast(msg, 'error', { ms:7000 });
+  ecCargar();
+}
+
+/* Informe del administrador: enlace, respuestas por estaca y quiénes faltan. */
+const EC = { per:'', k:'' };
+const ecPeriodos = () => periodsOf('I').slice().sort((a, b) => a.s.localeCompare(b.s));
+// Por defecto, el periodo que viene (el primero que todavía no empieza); si no hay, el actual.
+function ecPeriodoPorDefecto(){ const t = todayISO(), L = ecPeriodos(); return L.find(p => p.s > t) || currentPeriod('I') || L[L.length - 1] || null; }
+// Estacas de Instituto del entorno del administrador.
+const ecEstacas = () => { const l = [...new Set(((SB.entorno && SB.entorno.estacas) || []).filter(x => x.programa === 'I').map(x => x.estaca))].sort((a, b) => a.localeCompare(b, 'es')); return l.length ? l : PROG_STAKES.slice(); };
+// Maestros del Class Roll de Wise con clases en ese periodo (fechas dentro del periodo o del mismo "Término"), por estaca.
+function ecMaestrosDe(ws, per, ests){
+  const M = new Map(ests.map(k => [k, new Map()]));
+  if(!per) return M;
+  const filas = (ws || []).filter(w => w.programa === 'I' && !w.ignorada && w.maestro);
+  const conFecha = filas.filter(w => (w.fechas || []).some(f => f >= per.s && f <= per.e));
+  const terms = new Set(conFecha.map(w => w.periodo).filter(Boolean));
+  filas.filter(w => conFecha.includes(w) || (w.periodo && terms.has(w.periodo))).forEach(w => {
+    const k = estacaCanon(w.estaca || w.unidad, ests); if(!k) return;
+    const c = presMaeClave(w.maestro); if(!c) return;
+    if(!M.get(k).has(c)) M.get(k).set(c, titleCase(rollANombre(w.maestro)));
+  });
+  return M;
+}
+async function renderInformeCursos(){
+  const YO = CUR = { type:'informe-ec', code:null };
+  app.innerHTML = topbar({ back:'#/informes', title:'Elección de cursos', sub:'Informes · Institutos' }) + `<main class="wrap wide full"><div id="ecBody">${loadingHTML('Cargando el formulario…')}</div></main>`;
+  bindTop();
+  const body = $('#ecBody');
+  const pers = ecPeriodos();
+  if(!pers.length){ body.innerHTML = `<div class="warn-box">Escribe las fechas de los periodos de Instituto en <b>Administración → Periodos y feriados</b>.</div>`; return; }
+  if(!pers.some(p => p.s === EC.per)){ const p = ecPeriodoPorDefecto(); EC.per = p ? p.s : pers[pers.length - 1].s; }
+  const ESTS = ecEstacas();
+  if(EC.k && !ESTS.includes(EC.k)) EC.k = '';
+  const per = () => pers.find(p => p.s === EC.per);
+  const ant = () => { const i = pers.findIndex(p => p.s === EC.per); return i > 0 ? pers[i - 1] : null; };
+  let ws = null, D = null, M = new Map();
+  // Con "escribir", guarda en el formulario el nombre del periodo, las estacas y la lista de maestros del periodo anterior.
+  const cargar = async escribir => {
+    if(!ws) ws = (await SB.rpc('wise_clases_admin')) || [];
+    M = ecMaestrosDe(ws, ant(), ESTS);
+    const p = per();
+    const datos = escribir ? { nombre:ecNombrePer(p), fin:p.e, estacas:ESTS, maestros:Object.fromEntries([...M].map(([k, m]) => [k, [...m.values()].sort((a, b) => a.localeCompare(b, 'es'))])) } : null;
+    D = await SB.rpc('cursos_eleccion_admin', { periodo_ini:p.s, datos, renovar:false });
+  };
+  const falla = e => { console.error(e); const s = String(e && (e.message || e.code));
+    body.innerHTML = `<div class="warn-box">${/cursos_eleccion|schema cache|PGRST202|does not exist|42P01|42883/i.test(s) ? 'Falta actualizar la base de datos (migración 0054).' : esc(errMsg(e))}</div>`; };
+  try{ await cargar(true); }catch(e){ falla(e); return; }
+
+  const grupos = () => ESTS.map(k => {
+    const n = nucleoEstaca(k), lista = M.get(k) || new Map();
+    const resp = (D.respuestas || []).filter(r => nucleoEstaca(r.estaca) === n);
+    const esAnt = r => lista.has(r.nombre_clave) || [...lista.values()].some(x => ecMismo(x, r.nombre));
+    const faltan = [...lista].filter(([c, x]) => !resp.some(r => r.nombre_clave === c || ecMismo(r.nombre, x))).map(([, x]) => x).sort((a, b) => a.localeCompare(b, 'es'));
+    return { k, resp:resp.slice().sort((a, b) => EC_DIAS.indexOf(a.dia) - EC_DIAS.indexOf(b.dia) || a.hora.localeCompare(b.hora)), lista, faltan, esAnt };
+  });
+  const url = () => appLink('ec', D.clave);
+  const msgEnlace = () => `Hola 👋 Para el *${ecNombrePer(per())}* de Institutos, elige aquí tu *curso, día y hora*. En tu estaca, cada curso y cada horario es de un solo maestro: lo que ya eligió otro aparece ocupado, así no se cruzan las clases.\n${url()}`;
+  const resumenTxt = G => [`*Elección de cursos · ${ecNombrePer(per())}* (Institutos)`, ...G.flatMap(g => ['', `*${stakeShort(g.k)}* · ${g.resp.length} curso${g.resp.length === 1 ? '' : 's'}${g.lista.size ? ` · respondieron ${g.lista.size - g.faltan.length} de ${g.lista.size}` : ''}`,
+    ...g.resp.map(r => `• ${cursoTxt(r.curso)} — ${r.nombre} · ${diaTxt(r.dia).toLowerCase()} ${horaTxt(r.hora)}`),
+    ...(g.faltan.length ? [`Faltan: ${g.faltan.join(', ')}`] : [])])].join('\n');
+  const paint = () => {
+    const p = per(), a = ant(), G = grupos(), V = G.filter(g => !EC.k || g.k === EC.k);
+    const tot = V.reduce((s, g) => s + g.resp.length, 0), totL = V.reduce((s, g) => s + g.lista.size, 0), totF = V.reduce((s, g) => s + g.faltan.length, 0);
+    const nuevos = V.reduce((s, g) => s + g.resp.filter(r => !g.esAnt(r)).length, 0);
+    const kpi = (t, v, sub, de) => `<div class="mc-kpi"><span>${t}</span><b>${v}${de != null ? `<small> / ${de}</small>` : ''}</b>${de != null ? `<span class="mc-bar"><i style="width:${de ? Math.round(v / de * 100) : 0}%"></i></span>` : ''}<small>${sub}</small></div>`;
+    body.innerHTML = `<section class="card">
+        <div class="inf-top"><div><h2 style="margin:0">Elección de cursos <span class="badge ${D.abierto ? 'b-ok' : 'b-ro'}">${D.abierto ? 'Formulario abierto' : 'Formulario cerrado'}</span></h2>
+          <p class="meta" style="margin:2px 0 0">Cada maestro de Instituto elige su curso, día y hora del <b>${esc(ecNombrePer(p))}</b> (${fmtDMY(p.s)} al ${fmtDMY(p.e)}). En una estaca no se repite el curso ni el mismo día a la misma hora. ${a ? `Quiénes faltan sale del Class Roll del <b>${esc(ecNombrePer(a))}</b>.` : 'No hay un periodo anterior para saber quiénes faltan.'}</p></div></div>
+        <div class="inf-f">
+          <label>Periodo<select class="inp" id="ecPer">${pers.map(x => `<option value="${x.s}" ${x.s === EC.per ? 'selected' : ''}>${esc(ecNombrePer(x))} · ${fmtShort(x.s)} al ${fmtShort(x.e)}</option>`).join('')}</select></label>
+          <label>Estaca<select class="inp" id="ecK"><option value="">Todas</option>${ESTS.map(k => `<option value="${esc(k)}" ${EC.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>
+          <div class="btn-row" style="margin:0"><button class="btn" id="ecRe">${ICON.refresh} Actualizar</button><button class="btn" id="ecRes">${ICON.chat} Copiar resumen</button></div>
+        </div>
+        <div class="ec-link">
+          <label class="field" style="margin:0"><span class="hint" style="font-weight:700">Enlace para los maestros</span><input id="ecUrl" readonly value="${esc(url())}"></label>
+          <div class="btn-row"><button class="btn" id="ecCopy">${ICON.copy} Copiar</button><button class="btn wa-btn" id="ecWa">${ICON.wa} Enviar</button><button class="btn" id="ecVer">${ICON.eye} Ver</button><button class="btn" id="ecAb">${D.abierto ? ICON.lock + ' Cerrar formulario' : ICON.check + ' Abrir formulario'}</button><button class="btn" id="ecRen" title="El enlace actual deja de servir">${ICON.refresh} Cambiar enlace</button></div>
+        </div>
+      </section>
+      <section class="ec-kpis">
+        ${kpi('Cursos elegidos', tot, `en ${V.length} estaca${V.length === 1 ? '' : 's'}`)}
+        ${kpi('Respondieron', totL - totF, a ? `maestros del ${esc(ecNombrePer(a))}` : 'sin periodo anterior', totL)}
+        ${kpi('Faltan contestar', totF, totF ? 'abajo, por estaca' : (totL ? '¡todos respondieron!' : '—'))}
+        ${kpi('Nuevos', nuevos, 'no estaban en el periodo anterior')}
+      </section>
+      <div class="ec-grid">${V.map(g => `<section class="card ec-card">
+        <div class="ec-ch"><h3>${esc(stakeShort(g.k).toUpperCase())}</h3><small>${g.resp.length} curso${g.resp.length === 1 ? '' : 's'}${g.lista.size ? ` · respondieron ${g.lista.size - g.faltan.length} de ${g.lista.size}` : ''}</small></div>
+        ${g.resp.length ? `<div class="inf-scroll"><table class="ec-t"><thead><tr><th>Maestro</th><th>Curso</th><th>Día y hora</th><th></th></tr></thead><tbody>
+          ${g.resp.map(r => `<tr><td><b>${esc(r.nombre)}</b>${g.esAnt(r) ? '' : ' <span class="badge b-new">nuevo</span>'}<small>${esc(fechaCorta(r.actualizado_en || r.creado_en))}</small></td><td>${esc(cursoTxt(r.curso))}</td><td class="ec-dh">${esc(diaTxt(r.dia))}<small>${esc(horaTxt(r.hora))}</small></td>
+            <td><button class="btn sm ghost" data-del="${esc(r.id)}" title="Borrar esta respuesta: el curso y el horario quedan libres" aria-label="Borrar">${ICON.trash}</button></td></tr>`).join('')}
+        </tbody></table></div>` : '<p class="hint" style="margin:0 0 4px">Todavía nadie de esta estaca eligió su curso.</p>'}
+        ${g.faltan.length ? `<div class="ec-f"><div class="ec-fh"><b>Faltan contestar (${g.faltan.length})</b><button class="btn sm wa-btn" data-rec="${esc(g.k)}">${ICON.wa} Recordar</button></div><div class="ec-falta">${g.faltan.map(n => `<span class="badge b-ro">${esc(n)}</span>`).join('')}</div></div>`
+          : g.lista.size ? '<div class="ec-f ok">✓ Respondieron todos los maestros del periodo anterior.</div>' : `<p class="hint" style="margin:8px 0 0">${a ? `No hay maestros de esta estaca en el Class Roll del ${esc(ecNombrePer(a))}.` : ''}</p>`}
+      </section>`).join('')}</div>
+      <p class="hint" style="margin:8px 2px">Los maestros abren el enlace, eligen su estaca y su nombre (o lo escriben si no están en la lista), un curso, el día y la hora. Lo que ya eligió otro maestro de su estaca les aparece ocupado. Desde el mismo celular pueden cambiar su elección mientras el formulario esté abierto. Si borras una respuesta, ese curso y ese horario quedan libres.</p>`;
+    $('#ecPer').onchange = async e => { EC.per = e.target.value; body.innerHTML = loadingHTML('Cargando el periodo…'); try{ await cargar(true); paint(); }catch(err){ falla(err); } };
+    $('#ecK').onchange = e => { EC.k = e.target.value; paint(); };
+    $('#ecRe').onclick = async () => { try{ await cargar(false); paint(); toast('✓ Actualizado', 'ok'); }catch(err){ toast(errMsg(err), 'error'); } };
+    $('#ecRes').onclick = () => copyText(resumenTxt(V), 'Resumen copiado');
+    $('#ecUrl').onclick = e => e.target.select();
+    $('#ecCopy').onclick = () => copyText(url(), 'Enlace copiado');
+    $('#ecWa').onclick = () => { copyText(msgEnlace(), 'Mensaje copiado'); waOpen(msgEnlace()); };
+    $('#ecVer').onclick = () => window.open(url(), '_blank', 'noopener');
+    $('#ecAb').onclick = async () => {
+      try{ D = await SB.rpc('cursos_eleccion_admin', { periodo_ini:p.s, datos:{ abierto:!D.abierto }, renovar:false }); toast(D.abierto ? '✓ Formulario abierto' : 'Formulario cerrado: ya no recibe respuestas', 'ok'); paint(); }
+      catch(err){ toast(errMsg(err), 'error'); }
+    };
+    $('#ecRen').onclick = async () => {
+      if(!(await confirmBox('El enlace actual dejará de servir. Las respuestas no se borran. Tendrás que enviar el enlace nuevo a los maestros.', { title:'Cambiar enlace', ok:'Cambiar' }))) return;
+      try{ D = await SB.rpc('cursos_eleccion_admin', { periodo_ini:p.s, datos:null, renovar:true }); toast('Enlace nuevo: el anterior ya no sirve', 'ok'); paint(); }
+      catch(err){ toast(errMsg(err), 'error'); }
+    };
+    $$('[data-rec]', body).forEach(b => b.onclick = () => {
+      const g = G.find(x => x.k === b.dataset.rec); if(!g) return;
+      const t = `Hola 👋 Maestros de Instituto de *${stakeShort(g.k)}*: para el *${ecNombrePer(p)}* elijan su *curso, día y hora* en este enlace (lo que ya eligió otro aparece ocupado, así no se cruzan las clases):\n${url()}\n\nFaltan: ${g.faltan.join(', ')}`;
+      copyText(t, 'Recordatorio copiado'); waOpen(t);
+    });
+    $$('[data-del]', body).forEach(b => b.onclick = async () => {
+      const r = (D.respuestas || []).find(x => x.id === b.dataset.del); if(!r) return;
+      if(!(await confirmBox(`Se borra la elección de <b>${esc(r.nombre)}</b>: ${esc(cursoTxt(r.curso))}, ${esc(diaTxt(r.dia).toLowerCase())} ${esc(horaTxt(r.hora))}. El curso y el horario quedan libres para otro maestro.`, { title:'Borrar respuesta', ok:'Borrar', danger:true }))) return;
+      try{ await SB.rpc('cursos_eleccion_borrar', { respuesta:r.id }); await cargar(false); conservarVista(body, paint); toast('Respuesta borrada', 'ok'); }
+      catch(err){ toast(errMsg(err), 'error'); }
+    });
+  };
+  paint();
+  // Las respuestas llegan solas mientras el informe está abierto.
+  const iv = setInterval(async () => {
+    if(CUR !== YO){ clearInterval(iv); return; }
+    if(document.hidden || layer.innerHTML) return;
+    try{ const antes = JSON.stringify(D && D.respuestas); await cargar(false); if(CUR === YO && JSON.stringify(D.respuestas) !== antes) conservarVista(body, paint); }catch(e){}
+  }, 30000);
+}
+
 /* ---------- Informe «Modelo Coordinador» ----------
    Seguimiento mensual de maestros y supervisores: capacitaciones (semanas 1 a 4) y conversaciones.
    Los maestros salen del Class Roll de Wise de las clases del periodo (siempre al día); los supervisores
@@ -6375,6 +6727,7 @@ function route(){
   if(parts[0] === 'insc' && parts[1]) return renderInscripcionPublica(parts[1]);
   if(parts[0] === 'ficha' && parts[1]) return renderFichaPublica(parts[1]);
   if(parts[0] === 'ip' && parts[1]) return renderInformePresidentes({ enlace:parts[1] });
+  if(parts[0] === 'cursos' && parts[1]) return renderCursosPublico(parts[1]);
   if(parts[0] === 'terminos' || parts[0] === 'privacidad') return renderLegal(parts[0]);
   if(parts[0] === 'entrar') return renderEntrar();
   if(parts[0] === 'supervisor') return renderSupervisor();
@@ -6382,7 +6735,7 @@ function route(){
   if(parts[0] === 'coordinador' && parts[1]) return renderModeloCR({ ent:parts[1] });
   if(parts[0] === 'administradores'){ if(SB.admin && SB.entorno && SB.entorno.general) return renderAdministradores(); go('#/'); return; }
   if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio'].includes(parts[0])){
-    if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : renderInformes();
+    if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : parts[1] === 'cursos' ? renderInformeCursos() : renderInformes();
     if(!SB.admin){ go('#/'); return; }
     if(parts[0] === 'wiseroll') return renderWiseRoll();
     if(parts[0] === 'retrasos') return renderRetrasos();
@@ -11333,6 +11686,9 @@ if(fichaTok){ history.replaceState(null, '', location.pathname + '#/ficha/' + fi
 // Informe para presidentes compartido: ?ip=estaca-CLAVE abre solo ese informe (lectura, sin nombres).
 const ipTok = (params.get('ip') || '').replace(/[^A-Za-z0-9_-]/g, '');
 if(ipTok){ history.replaceState(null, '', location.pathname + '#/ip/' + ipTok); }
+// Elección de cursos de Institutos: ?ec=CLAVE abre el formulario donde el maestro elige curso, día y hora.
+const ecTok = (params.get('ec') || '').replace(/[^A-Za-z0-9_-]/g, '');
+if(ecTok){ history.replaceState(null, '', location.pathname + '#/cursos/' + ecTok); }
 SB.init();
 route();
 // El enlace se abre cuando la conexión ya está lista: al terminar de conectarse la app vuelve a
