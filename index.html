@@ -10617,14 +10617,14 @@ function wiseClaseMitad(){ const n = Math.round(+LS.get('ca_wc_mitad', 107)); re
 function wiseClaseHref(){ return 'javascript:' + encodeURIComponent('(' + WISE_CLASE.toString().replace(/const MITAD = \d+;/, 'const MITAD = ' + wiseClaseMitad() + ';').replace(/\n\s+/g, '\n') + ')();void 0'); }
 function ayudaClaseWise(){
   const m = wiseClaseMitad();
-  sheet(`${sheetHead('Crear clase en Wise2', 'Copia una clase que ya existe en Wise2 a la clase nueva; tú revisas y creas')}
+  sheet(`${sheetHead('Crear clase en Wise2', 'Copia una clase que ya existe en Wise2 y crea la nueva igual')}
     <p style="margin:0 0 6px"><b>Una sola vez:</b> arrastra este botón a tu <b>barra de favoritos</b> (si no la ves: Ctrl+Shift+B).</p>
     <p style="text-align:center;margin:14px 0"><a class="btn primary" id="wcLink" href="${wiseClaseHref()}" draggable="true" style="cursor:grab">${ICON.copy} Crear clase en Wise</a></p>
     <ol class="hint" style="margin:0 0 6px;padding-left:18px;line-height:1.6">
       <li>En Wise2 abre la <b>clase del año anterior</b> que quieres repetir (aunque esté cerrada) y toca <b>Crear clase en Wise</b>: copia el maestro, tipo de clase, edificio, salón, cupo, idiomas, país y el horario (<i>Period</i>).</li>
-      <li>Entra a la estaca, al año y periodo nuevos, abre <b>Add Class</b> y vuelve a tocar el botón. Llena <i>Details</i>, elige el <i>Period</i> en <i>Class Sessions</i> (las fechas no se tocan) y en <i>Lessons → Auto Create</i> elige de la primera lección a la ${m} en el Periodo 1, o de la ${m + 1} a la última en el Periodo 2, y presiona <i>Apply Schedule</i>.</li>
-      <li>Revisa las tres pestañas y presiona <b>Create a New Class</b>.</li>
-      <li>Para la siguiente clase, repite desde el paso 1.</li>
+      <li>Entra a la estaca, al año y periodo nuevos, abre <b>Add Class</b> y vuelve a tocar el botón. Llena <i>Details</i>; en <i>Class Sessions</i> elige el <i>Period</i> y marca de lunes a viernes (las fechas no se tocan); en <i>Lessons</i> usa <i>Lesson Tools → Auto Create</i> y elige de la primera lección a la ${m} en el Periodo 1, o de la ${m + 1} a la última en el Periodo 2; presiona <i>Apply Schedule</i> y <b>Create a New Class</b>.</li>
+      <li>Si algo no se pudo, no crea la clase: lo marca con ✗ o ⚠ y deja resaltado <b>Create a New Class</b> para que lo completes y lo presiones tú.</li>
+      <li>En el aviso «Class Created» de Wise toca <i>Continue</i>. Para la siguiente clase, repite desde el paso 1.</li>
     </ol>
     <p class="hint" style="margin:8px 0 0">La lección donde termina el Periodo 1 se cambia en <b>Administración → Herramientas</b>. Si algo no se pudo hacer, el recuadro lo dice y ofrece <b>Copiar diagnóstico</b> para revisarlo.</p>
     <div class="sh-foot"><button class="btn" data-close>Listo</button></div>`, {
@@ -10632,10 +10632,11 @@ function ayudaClaseWise(){
   });
 }
 // Se ejecuta DENTRO de Wise2 (botón de favoritos "Crear clase en Wise"). Debe ser autónoma: no usa nada de esta app.
-// En una clase que ya existe copia sus datos (Details, Period y días); en Add Class los escribe, elige las lecciones
-// del periodo en Auto Create y presiona Apply Schedule. "Create a New Class" lo presiona la persona después de revisar.
+// En una clase que ya existe copia sus datos (Details, Period y días); en Add Class los escribe, marca lunes a viernes,
+// en Lessons toca el 3er modo de selección, Lesson Tools → Auto Create, la lección inicial y la final del Lesson Pool y
+// Apply Schedule. Si todo salió bien presiona "Create a New Class"; si algo falló, lo deja resaltado para completar a mano.
 function WISE_CLASE(){
-  const TAG = 'CA-WISECLASE', VER = 'v1', KEY = 'ca-wise-clase';
+  const TAG = 'CA-WISECLASE', VER = 'v2', KEY = 'ca-wise-clase';
   const MITAD = 107;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -10960,49 +10961,112 @@ function WISE_CLASE(){
     document.querySelectorAll('a,span,li,button,h1,h2,h3,h4,div').forEach(e => { if(e.children.length || e.textContent.length > 20 || !fuera(e) || !visible(e) || e.closest('select')) return; const x = norm(texto(e)).match(/^(periodo|period|term|termino|semestre|trimestre)\s*(\d)$/); if(x) vals.add(+x[2]); });
     return vals.size === 1 ? [...vals][0] : 0;
   };
-  /* ---- Lecciones (Lessons → Auto Create) ---- */
-  const RE_INI = /^(start(ing)? lesson|first lesson|from lesson|lesson start|leccion (inicial|de inicio)|primera leccion|desde)$/;
-  const RE_FIN = /^(end(ing)? lesson|last lesson|to lesson|lesson end|leccion (final|de fin)|ultima leccion|hasta)$/;
-  // Listas de lección: ni casillas de texto libre ni el menú "Lesson Tools".
-  const esLista = c => esCtrl(c) && c.tagName !== 'TEXTAREA' && !(c.tagName === 'INPUT' && c.getAttribute('role') !== 'combobox') && c.getAttribute('aria-haspopup') !== 'menu' && !/\b(tools|herramientas)\b/.test(norm(texto(c)));
-  const leccionCtrls = () => {
-    const a = controles(RE_INI, esLista)[0], b = controles(RE_FIN, esLista)[0];
-    if(a && b && a !== b) return [a, b];
-    // Sin etiquetas: las dos primeras listas después de "Auto Create" y antes de "Apply Schedule".
-    const h = etiquetas(RE_AUTO)[0], ap = botonTxt(RE_APLICAR);
-    let cs = [...document.querySelectorAll(CSEL)].filter(c => esLista(c) && (!h || (h.compareDocumentPosition(c) & SIGUE)) && (!ap || (c.compareDocumentPosition(ap) & SIGUE)));
-    cs = cs.filter(c => !cs.some(o => o !== c && o.contains(c)));
-    return cs.length >= 2 ? [cs[0], cs[1]] : [a || null, b || null];
+  /* ---- Lecciones (Lessons): Selection Mode (3er botón) → Lesson Tools → Auto Create → tocar inicial y final en el Lesson Pool ---- */
+  const RE_MODO = /^(selection mode|modo de seleccion)$/, RE_TOOLS = /^(lesson tools|herramientas de lecciones)$/, RE_POOL = /^(lesson pool|banco de lecciones|lecciones disponibles)$/;
+  const RE_FILA = /^\s*(\d{1,3})\.\s+\S/;
+  const RE_AVISO = /(select (a|an) (start|end|starting|ending) lesson|schedule created|selecciona (la|una) leccion|horario creado)/;
+  const hayTxt = re => [...document.querySelectorAll('h1,h2,h3,h4,h5,div,span,p,strong,b')].some(e => fuera(e) && e.textContent.length < 120 && re.test(norm(texto(e))) && visible(e));
+  const textosVis = re => { const l = [...document.querySelectorAll('[role=menuitem],[role=option],button,a,li,span,div,p')].filter(e => e.textContent.length < 60 && fuera(e) && visible(e) && re.test(norm(texto(e)))); return l.filter(e => !l.some(o => o !== e && e.contains(o))); };
+  // Filas "107. 1 Corinthians 2" (la fila más justa que tiene número y título).
+  const filasDe = raiz => {
+    if(!raiz) return [];
+    const l = [...raiz.querySelectorAll('li,div,button,a,[role=button],[role=option],[role=listitem],tr')].filter(e => fuera(e) && e.textContent.length < 250 && RE_FILA.test(texto(e)));
+    return l.filter(e => !l.some(o => o !== e && e.contains(o))).map(e => ({ el: e, n: +texto(e).match(RE_FILA)[1], t: texto(e).replace(/\s+/g, ' ').trim() }));
   };
-  const listaDe = async c => {
-    if(c.tagName === 'SELECT') return [...c.options].filter(o => !o.disabled).map(o => texto(o) || o.label || '');
-    const base = new Set(opcionesVisibles()), hay = () => opcionesVisibles().some(o => !base.has(o));
-    secuencia(c);
-    if(!(await esperar(hay, 1500))){ directo(c); await esperar(hay, 800); }
-    const l = opcionesVisibles().filter(o => !base.has(o)).map(texto);
-    cerrarMenu(c); await pausa(250);
-    return l;
+  // El panel "Lesson Pool" (no el de "Scheduled Day", que también muestra filas numeradas).
+  const poolDe = () => { const h = etiquetas(RE_POOL)[0]; if(!h) return null; for(let a = h.parentElement, k = 0; a && a !== document.body && k < 7; a = a.parentElement, k++) if(filasDe(a).length) return a; return null; };
+  const raizPool = () => poolDe() || document.body;
+  const aviso = () => { const l = [...document.querySelectorAll('div,span,p,strong,b,h3,h4,h5')].filter(e => fuera(e) && e.textContent.length < 160 && visible(e) && RE_AVISO.test(norm(texto(e)))); return l.filter(e => !l.some(o => o !== e && e.contains(o))).map(e => norm(texto(e))).join(' | '); };
+  const firmaPool = () => { const p = poolDe(); return p ? p.innerHTML.length + ':' + p.querySelectorAll('[aria-selected=true],[aria-pressed=true],[aria-checked=true],[class*="select" i],[class*="active" i]').length : ''; };
+  const scrollDe = el => { for(let a = el && el.parentElement; a && a !== document.body; a = a.parentElement){ if(/(auto|scroll)/.test(getComputedStyle(a).overflowY) && a.scrollHeight > a.clientHeight + 5) return a; } return null; };
+  // Desplaza la lista y avisa del desplazamiento (las listas largas solo dibujan las filas visibles), y espera que cambien.
+  const numsDe = l => l.map(x => x.n).join(',');
+  const empujar = async (sc, top) => {
+    const antes = numsDe(filasDe(raizPool()));
+    sc.scrollTop = Math.max(0, top); try{ sc.dispatchEvent(new Event('scroll')); }catch(e){}
+    await esperar(() => numsDe(filasDe(raizPool())) !== antes, 500); await pausa(60);
+    return filasDe(raizPool());
   };
-  const reales = l => l.filter(t => norm(t) && !/^(select|seleccion|selecciona|elige|elegir|choose|none|ninguna|unassigned)\b/.test(norm(t)));
-  const numLec = t => { const m = norm(t).match(/^(?:lesson |leccion |lectura |clase )?(\d{1,3})\b/); return m ? +m[1] : null; };
-  // n: número de lección (0 = la primera, -1 = la última). Si casi todas empiezan con su número, por número; si no, por posición.
-  const leccion = (l, n) => {
-    const r = reales(l); if(!r.length) return '';
-    if(n === 0) return r[0];
-    if(n < 0) return r[r.length - 1];
-    if(r.filter(t => numLec(t) != null).length >= r.length * 0.7){ const x = r.find(t => numLec(t) === n); if(x) return x; }
-    return r[n - 1] || '';
+  // n > 0: esa lección; 0: la primera; -1: la última. Si la lista carga al desplazarse, la recorre.
+  const buscarFila = async n => {
+    let fs = filasDe(raizPool()); const sc = fs.length ? scrollDe(fs[0].el) : null;
+    const elegida = l => n > 0 ? l.find(x => x.n === n) || null : l.reduce((m, x) => !m || (n === 0 ? x.n < m.n : x.n > m.n) ? x : m, null);
+    const min = l => Math.min(...l.map(x => x.n)), max = l => Math.max(...l.map(x => x.n));
+    if((n > 0 && fs.some(x => x.n === n)) || !sc) return elegida(fs);
+    if(n === -1){
+      // La última: ir al fondo (otra vez si la lista crece al llegar abajo).
+      for(let i = 0; i < 25; i++){ const t = sc.scrollTop, h = sc.scrollHeight, f = numsDe(fs); fs = await empujar(sc, sc.scrollHeight); if(sc.scrollTop === t && sc.scrollHeight === h && numsDe(fs) === f) break; }
+      return elegida(fs);
+    }
+    if(sc.scrollTop > 0 && (n === 0 || !fs.length || min(fs) > n)) fs = await empujar(sc, 0);
+    if(n === 0 || fs.some(x => x.n === n)) return elegida(fs);
+    // Bajar de a casi una pantalla hasta verla (si se pasa, sube de a media pantalla).
+    for(let i = 0, quietas = 0; i < 200; i++){
+      const antes = sc.scrollTop, f = numsDe(fs);
+      fs = await empujar(sc, antes + Math.max(80, sc.clientHeight * 0.8));
+      if(fs.some(x => x.n === n) || sc.scrollTop === antes || (fs.length && min(fs) > n)) break;
+      quietas = numsDe(fs) === f ? quietas + 1 : 0; if(quietas >= 3) break;
+    }
+    for(let i = 0; i < 40 && fs.length && !fs.some(x => x.n === n) && min(fs) > n && sc.scrollTop > 0; i++) fs = await empujar(sc, sc.scrollTop - Math.max(40, sc.clientHeight * 0.5));
+    return fs.length && max(fs) >= n ? elegida(fs) : null;
+  };
+  // Toca la fila (o su botón redondo) hasta que Wise reaccione (cambia el aviso "Select a Start/End Lesson").
+  // La lista se vuelve a dibujar al desplazarse: antes de cada toque se busca otra vez la fila.
+  const tocarFila = async (f, listo) => {
+    try{ f.el.scrollIntoView({ block: 'center' }); const sc = scrollDe(f.el); if(sc) sc.dispatchEvent(new Event('scroll')); }catch(e){}
+    await pausa(400);
+    const fresca = () => { if(!f.el.isConnected || !visible(f.el)){ const g = filasDe(raizPool()).find(x => x.n === f.n); if(g) f = g; } return f.el; };
+    const botones = el => { for(let a = el, k = 0; a && k < 3; a = a.parentElement, k++){ if(k && filasDe(a).length > 1) break; const b = [...a.querySelectorAll('button,[role=button],input[type=checkbox],input[type=radio]')].filter(visible); if(b.length) return b; } return []; };
+    // Con un solo botón en la fila (el círculo), ese primero; si hay varios, primero la fila.
+    const uno1 = botones(fresca()).length === 1;
+    const tipos = uno1 ? ['boton', 'cerca', 'fila'] : ['cerca', 'fila', 'boton'];
+    const hecho = new Set();
+    for(const tp of tipos){
+      const el = fresca(), c = tp === 'fila' ? el : tp === 'cerca' ? el.closest('button,[role=button],[role=option],a,li') : botones(el).slice(-1)[0];
+      const llave = tp + ':' + (c ? (c === el ? 'fila' : c.tagName) : '');
+      if(!c || hecho.has(c) || hecho.has(llave)) continue; hecho.add(c); hecho.add(llave);
+      secuencia(c); if(await esperar(listo, 1500)) return true;
+      const c2 = c.isConnected ? c : (tp === 'fila' ? fresca() : tp === 'cerca' ? fresca().closest('button,[role=button],[role=option],a,li') : botones(fresca()).slice(-1)[0]);
+      if(c2 && directo(c2) && await esperar(listo, 1200)) return true;
+    }
+    return false;
+  };
+  // "Selection Mode:" tiene tres botones de íconos; el tercero elige todos los días de clase.
+  const modoSeleccion = async () => {
+    const e = etiquetas(RE_MODO)[0]; if(!e) return 'sin';
+    for(let a = e.parentElement, k = 0; a && a !== document.body && k < 3; a = a.parentElement, k++){
+      const bs = [...a.querySelectorAll('button,[role=button],[role=radio]')].filter(b => fuera(b) && visible(b) && !e.contains(b) && (e.compareDocumentPosition(b) & SIGUE));
+      if(bs.length >= 3){ const b = bs[2]; if(b.disabled || b.getAttribute('aria-disabled') === 'true') return 'deshab'; await tocar(b); await pausa(300); return 'ok'; }
+    }
+    return 'sin';
+  };
+  // Lesson Tools → Auto Create (la opción nueva que aparece al abrir el menú, no un título que ya estaba).
+  const autoCreate = async () => {
+    const lt = botonTxt(RE_TOOLS); if(!lt) return 'sin Lesson Tools';
+    const antes = new Set(textosVis(RE_AUTO)), nueva = () => textosVis(RE_AUTO).find(x => !antes.has(x));
+    await tocar(lt);
+    if(!(await esperar(nueva, 1500))){ directo(lt); await esperar(nueva, 1000); }
+    const ac = nueva();
+    if(!ac){ cerrarMenu(lt); return 'sin Auto Create en el menú'; }
+    await tocar(ac.closest('[role=menuitem],[role=option],button,a,li') || ac, () => filasDe(raizPool()).length > 0, 3000);
+    return filasDe(raizPool()).length ? 'ok' : 'sin lista';
   };
   /* ---- Recuadro de avance y resumen ---- */
   const copiar = async t => { try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} ta.remove(); return ok; } };
   const diagnostico = () => {
     const raiz = document.querySelector('main') || document.body, c = raiz.cloneNode(true);
     const b = c.querySelector('#ca-wise-box'); if(b) b.remove();
+    // Listas largas (zonas horarias, años) solo con la elegida y las primeras; un solo calendario de muestra.
+    const so = [...raiz.querySelectorAll('select')], sc = [...c.querySelectorAll('select')];
+    sc.forEach((s, i) => { const o = so[i]; if(!o || o.options.length <= 25) return; [...s.options].forEach((x, j) => { if(j > 2 && j !== o.selectedIndex) x.remove(); }); s.appendChild(document.createElement('option')).textContent = '… ' + o.options.length + ' opciones'; });
+    [...c.querySelectorAll('.react-calendar')].slice(1).forEach(x => x.replaceWith(document.createTextNode('[calendario]')));
     c.querySelectorAll('svg,script,style,img,noscript,iframe').forEach(x => x.replaceWith(document.createTextNode('[' + x.tagName.toLowerCase() + ']')));
     const sels = [...document.querySelectorAll('select')].filter(fuera).map(s => (s.id || s.name || '?') + '=' + uno(texto(s.options[s.selectedIndex]))).join(' · ');
     const campos = Object.keys(L).map(k => { const n = etiquetas(L[k]).length; return k + ':' + n + (n ? '→' + (controles(L[k]).map(desc).join('+') || '-') : ''); }).join(' ');
+    const fs = filasDe(raizPool());
+    const lec = 'lessons: modo=' + etiquetas(RE_MODO).length + ' tools=' + desc(botonTxt(RE_TOOLS)) + ' pool=' + !!poolDe() + ' filas=' + fs.length + (fs.length ? ' (' + fs[0].t + ' … ' + fs[fs.length - 1].t + ' · ' + desc(fs[0].el) + ')' : '') + ' aviso=' + aviso() + ' aplicar=' + desc(botonTxt(RE_APLICAR));
     let datos = ''; try{ datos = localStorage.getItem(KEY) || ''; }catch(e){}
-    return 'CA-DIAG WC ' + VER + ' ' + location.pathname + '\nperiodo=' + termino() + ' · ' + campos + '\nselects: ' + sels + '\n' + notas.join('\n') + '\nDATOS ' + datos
+    return 'CA-DIAG WC ' + VER + ' ' + location.pathname + '\nperiodo=' + termino() + ' · ' + campos + '\nselects: ' + sels + '\n' + lec + '\n' + notas.join('\n') + '\nDATOS ' + datos
       + '\n\n' + c.outerHTML.replace(/\sstyle="[^"]*"/g, '').slice(0, 150000);
   };
   const caja = (html, ok, conDiag) => {
@@ -11024,7 +11088,7 @@ function WISE_CLASE(){
     const guardar = () => { try{ localStorage.setItem(KEY, JSON.stringify(D)); return true; }catch(e){ return false; } };
     const leerSes = () => {
       const p = uno(leer(L.periodo, esHora)); if(esHora(p)) D.periodo = p;
-      D.inicio = uno(leer(L.inicio)); D.duracion = uno(leer(L.duracion));
+      D.inicio = uno(leer(L.inicio, esHora)); D.duracion = uno(leer(L.duracion, v => /^\d{1,3}\b/.test(v)));
       const cs = DIAS.map(re => casilla(re));
       if(cs.filter(Boolean).length >= 5) D.dias = cs.map(c => !!c && marcada(c));
     };
@@ -11034,6 +11098,7 @@ function WISE_CLASE(){
     if(!det()) return caja('No encontré los datos de la clase (Building, Class Type…). Abre la pestaña <b>Details</b> de la clase y vuelve a tocar este botón.', false, true);
     ['curso', 'maestro', 'equipo', 'tipo', 'nombre', 'edificio', 'salon', 'cupo', 'matIdioma', 'habIdioma', 'pais', 'canvas'].forEach(k => { const v = leer(L[k]); D[k] = k === 'equipo' ? String(v || '').trim() : uno(v); });
     if(!D.periodo) D.periodo = periodoDe(D.nombre) || periodoDe(D.de);
+    if(!D.de) D.de = D.nombre || D.maestro;
     guardar();
     if(!vioSes){
       caja('Leyendo el horario (Class Sessions)…', true);
@@ -11092,8 +11157,11 @@ function WISE_CLASE(){
     caja(cab + 'Details: edificio y salón…', true);
     const rE = await ponerLista(L.edificio, D.edificio); if(D.edificio) fila('Edificio', rE, D.edificio);
     if(D.salon){
-      if(rE.st === 'ok') await esperar(() => { const c = controles(L.salon)[0]; return !!c && !c.disabled && c.getAttribute('aria-disabled') !== 'true' && (c.tagName !== 'SELECT' || [...c.options].some(o => puntaje(texto(o), D.salon) >= 60)); }, 4000);
-      fila('Salón', await ponerLista(L.salon, D.salon), D.salon);
+      // Wise muestra el salón con su capacidad: "2 (Unlimited)", "Any (200)".
+      const sinCap = t => norm(String(t || '').replace(/\s*\([^()]*\)\s*$/, ''));
+      const cmpSalon = t => sinCap(t) && sinCap(t) === sinCap(D.salon) ? 100 : parecido(D.salon)(t);
+      if(rE.st === 'ok') await esperar(() => { const c = controles(L.salon)[0]; return !!c && !c.disabled && c.getAttribute('aria-disabled') !== 'true' && (c.tagName !== 'SELECT' || [...c.options].some(o => cmpSalon(texto(o)) > 0)); }, 4000);
+      fila('Salón', await ponerLista(L.salon, D.salon, cmpSalon), D.salon);
     }
     caja(cab + 'Details: cupo, idiomas y país…', true);
     if(D.cupo) fila('Cupo máximo', await ponerCupo(D.cupo), D.cupo);
@@ -11110,68 +11178,90 @@ function WISE_CLASE(){
         caja(cab + 'Class Sessions: Period ' + esc(D.periodo) + '…', true);
         const r = await ponerLista(L.periodo, D.periodo, igual(D.periodo));
         await pausa(400);
-        const hi = uno(leer(L.inicio));
+        const hi = uno(leer(L.inicio, esHora));
         fila('Period (hora)', r, D.periodo + (hi ? ' · inicio ' + hi : ''));
       } else fila('Period (hora)', 'mano', 'no se copió: elígelo tú');
-      if(Array.isArray(D.dias) && D.dias.length === 7){
-        const malos = [];
-        for(let i = 0; i < 7; i++){ const c = casilla(DIAS[i]); if(!c){ if(D.dias[i]) malos.push(NDIA[i]); continue; } if(await marcar(c, D.dias[i]) === 'fallo') malos.push(NDIA[i]); }
-        fila('Días de clase', malos.length ? 'fallo' : 'ok', diasTxt(D.dias) + (malos.length ? ' · revisa: ' + malos.join(', ') : ''));
-      }
+      // Días de clase (en Add Class vienen sin marcar; sin días Wise no deja pasar a Lessons). Seminario: lunes a viernes.
+      caja(cab + 'Class Sessions: días de clase…', true);
+      const dias = Array.isArray(D.dias) && D.dias.length === 7 && D.dias.some(Boolean) ? D.dias : [true, true, true, true, true, false, false];
+      const malos = [];
+      for(let i = 0; i < 7; i++){ const c = casilla(DIAS[i]); if(!c){ if(dias[i]) malos.push(NDIA[i]); continue; } if(await marcar(c, dias[i]) === 'fallo') malos.push(NDIA[i]); }
+      fila('Días de clase', malos.length ? 'fallo' : 'ok', diasTxt(dias) + (malos.length ? ' · revisa: ' + malos.join(', ') : ''));
+      await pausa(400);
     } else fila('Class Sessions', 'fallo', 'no pude abrir la pestaña (¿falta algo en Details?)');
     // Lessons → Auto Create: Periodo 1 de la primera a MITAD; Periodo 2 de MITAD+1 a la última.
     if(sesOk){
       caja(cab + 'Lessons: abriendo la pestaña…', true);
-      const enLec = () => etiquetas(RE_AUTO).length > 0 || !!botonTxt(RE_APLICAR) || etiquetas(/^(selection mode|modo de seleccion)$/).length > 0;
-      const lecOk = enLec() || await tocar(botonTxt(RE_LEC, enBarra), enLec, 2500);
+      const enLec = () => etiquetas(RE_MODO).length > 0 || !!botonTxt(RE_TOOLS) || etiquetas(RE_POOL).length > 0;
+      let lecOk = enLec() || await tocar(botonTxt(RE_LEC, enBarra), enLec, 2500);
+      if(!lecOk) lecOk = await tocar(botonTxt(/^(continue to lessons?|continuar (a|con) (las )?lecciones)$/), enLec, 2500);
       let N = termino();
       if(lecOk && N !== 1 && N !== 2) N = +String(prompt('¿La clase nueva es del Periodo 1 o del Periodo 2? Escribe 1 o 2 (para elegir las lecciones):') || '').trim();
-      if(!lecOk) fila('Lecciones', 'fallo', 'no pude abrir la pestaña Lessons');
+      if(!lecOk) fila('Lecciones', 'fallo', 'no pude abrir la pestaña Lessons (¿faltan los días de clase?)');
       else if(N !== 1 && N !== 2) fila('Lecciones', 'mano', 'no supe si es Periodo 1 o 2: elígelas tú');
       else {
-        let [a, b] = leccionCtrls();
-        if(!a || !b){
-          const lt = botonTxt(/^(lesson tools|herramientas de lecciones)$/);
-          if(lt){
-            await tocar(lt);
-            const ac = [...document.querySelectorAll('[role=menuitem],[role=option],li,button,a')].find(x => fuera(x) && visible(x) && RE_AUTO.test(norm(texto(x))));
-            if(ac){ await tocar(ac); await pausa(600); } else cerrarMenu(lt);
-          }
-          [a, b] = leccionCtrls();
-        }
-        const rango = N === 1 ? 'primera → ' + MITAD : (MITAD + 1) + ' → última';
-        if(!a || !b) fila('Lecciones (Periodo ' + N + ')', 'sin', rango + ': no encontré las listas de lección inicial y final');
+        const desde = N === 1 ? 1 : MITAD + 1, hasta = N === 1 ? MITAD : -1;
+        const rango = N === 1 ? 'de la 1 a la ' + MITAD : 'de la ' + (MITAD + 1) + ' a la última';
+        // 1) Selection Mode: el tercer botón (todos los días de clase). 2) Lesson Tools → Auto Create.
+        caja(cab + 'Lessons: modo de selección y Auto Create…', true);
+        const m1 = await modoSeleccion();
+        if(!poolDe()) notas.push('auto create: ' + await autoCreate());
+        if(m1 === 'deshab') notas.push('modo (otra vez): ' + await modoSeleccion());
+        notas.push('modo: ' + m1 + ' · pool: ' + !!poolDe() + ' · filas: ' + filasDe(raizPool()).length + ' · aviso: ' + aviso());
+        if(!filasDe(raizPool()).length) fila('Lecciones (Periodo ' + N + ')', 'sin', rango + ': no apareció la lista de lecciones (Lesson Tools → Auto Create)');
         else {
-          caja(cab + 'Lessons: eligiendo ' + rango + '…', true);
-          const tA = leccion(await listaDe(a), N === 1 ? 0 : MITAD + 1);
-          const rA = tA ? await elegir(a, t => norm(t) === norm(tA) ? 100 : 0, [tA]) : { st: 'noesta' };
-          await pausa(400);
-          [a, b] = leccionCtrls();
-          const tB = b ? leccion(await listaDe(b), N === 1 ? MITAD : -1) : '';
-          const rB = tB ? await elegir(b, t => norm(t) === norm(tB) ? 100 : 0, [tB]) : { st: 'noesta' };
-          const bien = r => r.st === 'ok' || r.st === 'ya';
-          fila('Lecciones (Periodo ' + N + ')', bien(rA) && bien(rB) ? 'ok' : !bien(rA) ? rA.st : rB.st, '«' + (tA || '?') + '» → «' + (tB || '?') + '»');
-          if(bien(rA) && bien(rB)){
+          // 3) En el Lesson Pool: tocar la lección inicial y luego la final.
+          caja(cab + 'Lessons: lección inicial (' + desde + ')…', true);
+          const a0 = aviso(), f0 = firmaPool();
+          const fA = (await buscarFila(desde)) || (desde === 1 ? await buscarFila(0) : null);
+          const okA = !!fA && await tocarFila(fA, () => a0 ? aviso() !== a0 : firmaPool() !== f0);
+          await pausa(500);
+          let fB = null, okB = false;
+          if(okA){
+            caja(cab + 'Lessons: lección final (' + (hasta > 0 ? hasta : 'la última') + ')…', true);
+            const a1 = aviso(), f1 = firmaPool();
+            fB = await buscarFila(hasta);
+            okB = !!fB && await tocarFila(fB, () => { const a = aviso(); return /\b(created|creado)\b/.test(a) || (a1 ? a !== a1 : firmaPool() !== f1); });
+            await pausa(600);
+          }
+          notas.push('lecciones: ' + (fA ? fA.t : '-') + ' (' + okA + ') → ' + (fB ? fB.t : '-') + ' (' + okB + ') · aviso: ' + aviso());
+          fila('Lecciones (Periodo ' + N + ')', okA && okB ? 'ok' : !fA || (okA && !fB) ? 'noesta' : 'fallo', '«' + (fA ? fA.t : 'lección ' + desde) + '» → «' + (fB ? fB.t : hasta > 0 ? 'lección ' + hasta : 'la última') + '»');
+          if(okA && okB){
             const ap = botonTxt(RE_APLICAR);
             if(ap && !ap.disabled && ap.getAttribute('aria-disabled') !== 'true'){
-              const antes = new Set([...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(visible));
-              await tocar(ap); await pausa(1000);
-              const dlg = [...document.querySelectorAll('[role=dialog],[role=alertdialog]')].find(d => fuera(d) && visible(d) && !antes.has(d));
-              fila('Apply Schedule', dlg ? 'dudoso' : 'ok', dlg ? 'Wise mostró un mensaje: «' + uno(texto(dlg)).slice(0, 120) + '»' : 'aplicado');
+              caja(cab + 'Lessons: Apply Schedule…', true);
+              await tocar(ap); await pausa(1200);
+              fila('Apply Schedule', 'ok', 'aplicado');
             } else fila('Apply Schedule', 'mano', ap ? 'el botón está desactivado: revisa el calendario' : 'no encontré el botón');
           }
         }
       }
     }
-    // Fin: se resalta "Create a New Class" para que la persona revise y lo presione.
+    // Fin: si todo salió bien, presiona "Create a New Class"; si no, lo deja resaltado para completar a mano.
     D.usada = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){}
-    const cr = botonTxt(RE_CREAR);
+    const malo = () => R.some(r => /^(noesta|sin|fallo|dudoso|escrito)$/.test(r.st));
+    const crearBtn = () => [...document.querySelectorAll('button')].find(b => fuera(b) && visible(b) && RE_CREAR.test(norm(texto(b))));
+    let creada = false;
+    if(!malo() && R.some(r => r.t === 'Apply Schedule' && r.st === 'ok')){
+      caja(cab + 'Creando la clase (Create a New Class)…', true);
+      await esperar(() => { const b = crearBtn(); return !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true'; }, 5000);
+      const b = crearBtn();
+      if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true'){
+        await tocar(b);
+        creada = await esperar(() => hayTxt(/^(class created|clase creada)$/), 10000);
+        fila('Create a New Class', creada ? 'ok' : 'dudoso', creada ? 'clase creada' : 'lo presioné, pero no vi el aviso «Class Created»: revisa si se creó');
+      } else fila('Create a New Class', 'mano', 'el botón sigue desactivado: revisa las tres pestañas');
+    }
+    const cr = creada ? null : crearBtn();
     if(cr){ try{ cr.style.outline = '3px solid #C2591C'; cr.style.outlineOffset = '3px'; cr.scrollIntoView({ block: 'center' }); }catch(e){} }
     const COL = { ok: '#1E7B4A', ya: '#1E7B4A', ilim: '#1E7B4A', auto: '#5C7080', escrito: '#A8670A', mano: '#A8670A', dudoso: '#A8670A' };
     const MSG = { ok: '✓', ya: '✓ ya estaba', escrito: '⚠ no estaba en la lista: lo escribí, revísalo', ilim: '✓ sin límite', auto: 'lo pone Wise', mano: '✍ hazlo tú', dudoso: '⚠ revísalo', noesta: '✗ no está en la lista de Wise', sin: '✗ no encontré el campo', fallo: '✗ no se pudo', vacio: '' };
-    const malo = R.some(r => /^(noesta|sin|fallo|dudoso|escrito)$/.test(r.st));
+    const fin = creada
+      ? '<b style="color:#1E7B4A">Clase creada.</b> En el aviso de Wise toca <b>Continue</b>. Para la siguiente clase: abre la clase anterior, toca este botón para copiarla y vuelve a Add Class.'
+      : (malo() ? 'Completa a mano lo marcado con ✗ o ⚠, revisa las tres pestañas y presiona <b>Create a New Class</b>' + (cr ? ' (lo dejé resaltado)' : '') + '.' : 'Revisa las tres pestañas y presiona <b>Create a New Class</b>' + (cr ? ' (lo dejé resaltado)' : '') + '.')
+        + ' Para la siguiente clase: abre la clase anterior, toca este botón para copiarla y vuelve a Add Class.';
     caja(cab + tabla(R.map(r => [r.t, esc(r.v) + ' <span style="white-space:nowrap;font-weight:700;color:' + (COL[r.st] || '#C0392B') + '">' + (MSG[r.st] != null ? MSG[r.st] : r.st) + '</span>']))
-      + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB">' + (malo ? 'Completa a mano lo marcado con ✗ o ⚠. ' : '') + 'Revisa las tres pestañas y presiona <b>Create a New Class</b>' + (cr ? ' (lo dejé resaltado)' : '') + '. Para la siguiente clase: abre la clase anterior, toca este botón para copiarla y vuelve a Add Class.</div>', !malo, malo);
+      + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB">' + fin + '</div>', !malo(), malo());
   };
   (async () => {
     if(!/wise2?\.churchofjesuschrist\.org/i.test(location.hostname)) return caja('Abre Wise2: la <b>clase del año anterior</b> para copiarla, o <b>Add Class</b> para crear la nueva, y vuelve a tocar este botón.');
@@ -11186,7 +11276,7 @@ function WISE_CLASE(){
 const HERRAMIENTAS = [
   { id:'pase', t:'Pasar asistencia', s:'Wise2 · Students → Attendance: marca en verde a los que asistieron, con lo copiado en la Planilla de la clase.', ico:'check', href:() => wisePaseHref(), fn:() => WISE_PASE, ayuda:() => ayudaPaseWise() },
   { id:'anio', t:'Crear año en Wise', s:'Wise2 · Crear curso académico: escribe las fechas de cada periodo y marca los días sin clase, con lo copiado en Periodos y feriados.', ico:'cal', href:() => wiseAnioHref(), fn:() => WISE_ANIO, ayuda:() => ayudaAnioWise() },
-  { id:'clase', t:'Crear clase en Wise', s:'Wise2 · Seminarios: copia una clase del año anterior y la llena en Add Class (Details, Period y lecciones de Auto Create).', ico:'copy', href:() => wiseClaseHref(), fn:() => WISE_CLASE, ayuda:() => ayudaClaseWise() }
+  { id:'clase', t:'Crear clase en Wise', s:'Wise2 · Seminarios: copia una clase del año anterior y crea la nueva en Add Class (Details, Period, días, lecciones de Auto Create y Create a New Class).', ico:'copy', href:() => wiseClaseHref(), fn:() => WISE_CLASE, ayuda:() => ayudaClaseWise() }
 ];
 function renderHerramientas(){
   CUR = { type:'herramientas', code:null };
