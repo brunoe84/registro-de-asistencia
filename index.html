@@ -10622,9 +10622,9 @@ function ayudaClaseWise(){
     <p style="text-align:center;margin:14px 0"><a class="btn primary" id="wcLink" href="${wiseClaseHref()}" draggable="true" style="cursor:grab">${ICON.copy} Crear clase en Wise</a></p>
     <ol class="hint" style="margin:0 0 6px;padding-left:18px;line-height:1.6">
       <li>En Wise2 abre la <b>clase del año anterior</b> que quieres repetir (aunque esté cerrada) y toca <b>Crear clase en Wise</b>: copia el maestro, tipo de clase, edificio, salón, cupo, idiomas, país y el horario (<i>Period</i>).</li>
-      <li>Entra a la estaca, al año y periodo nuevos, abre <b>Add Class</b> y vuelve a tocar el botón. Llena <i>Details</i>; en <i>Class Sessions</i> elige el <i>Period</i> y marca de lunes a viernes (las fechas no se tocan); en <i>Lessons</i> usa <i>Lesson Tools → Auto Create</i> y elige de la primera lección a la ${m} en el Periodo 1, o de la ${m + 1} a la última en el Periodo 2; presiona <i>Apply Schedule</i> y <b>Create a New Class</b>.</li>
+      <li>Entra a la estaca, al año y periodo nuevos, abre <b>Add Class</b> y vuelve a tocar el botón. Llena <i>Details</i>; en <i>Class Sessions</i> elige el <i>Period</i> y marca de lunes a viernes (las fechas no se tocan); en <i>Lessons</i> usa <i>Lesson Tools → Auto Create</i> y toca solo la lección inicial y la final: la primera y la ${m} en el Periodo 1, o la ${m + 1} y la última en el Periodo 2; luego presiona <i>Apply Schedule</i>.</li>
       <li>Si no logra presionar <i>Auto Create</i> o marcar las lecciones, el recuadro te pide hacerlo a ti y <b>sigue solo</b> en cuanto lo haces (espera 3 minutos).</li>
-      <li>Si algo no se pudo, no crea la clase: lo marca con ✗ o ⚠ y deja resaltado <b>Create a New Class</b> para que lo completes y lo presiones tú.</li>
+      <li>Ahí se detiene y deja resaltado <b>Create a New Class</b>: revisa las tres pestañas y presiónalo tú. Lo que no se pudo queda marcado con ✗ o ⚠.</li>
       <li>En el aviso «Class Created» de Wise toca <i>Continue</i>. Para la siguiente clase, repite desde el paso 1.</li>
     </ol>
     <p class="hint" style="margin:8px 0 0">La lección donde termina el Periodo 1 se cambia en <b>Administración → Herramientas</b>. Si algo no se pudo hacer, el recuadro lo dice y ofrece <b>Copiar diagnóstico</b> para revisarlo.</p>
@@ -10636,9 +10636,9 @@ function ayudaClaseWise(){
 // En una clase que ya existe copia sus datos (Details, Period y días); en Add Class los escribe, marca lunes a viernes,
 // en Lessons toca el 3er modo de selección, Lesson Tools → Auto Create, la lección inicial y la final del Lesson Pool y
 // Apply Schedule. Si no logra Auto Create o las lecciones, pide hacerlo a mano y sigue solo cuando aparecen.
-// Si todo salió bien presiona "Create a New Class"; si algo falló, lo deja resaltado para completar a mano.
+// No presiona "Create a New Class": lo deja resaltado para que la persona revise y lo presione.
 function WISE_CLASE(){
-  const TAG = 'CA-WISECLASE', VER = 'v3', KEY = 'ca-wise-clase';
+  const TAG = 'CA-WISECLASE', VER = 'v4', KEY = 'ca-wise-clase';
   const MITAD = 107;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -10967,6 +10967,7 @@ function WISE_CLASE(){
   const RE_MODO = /^(selection mode|modo de seleccion)$/, RE_TOOLS = /^(lesson tools|herramientas de lecciones)$/, RE_POOL = /^(lesson pool|banco de lecciones|lecciones disponibles)$/;
   const RE_FILA = /^\s*(\d{1,3})\.\s+\S/;
   const RE_AVISO = /(select (a|an) (start|end|starting|ending) lesson|schedule created|selecciona (la|una) leccion|horario creado)/;
+  const RE_INICIO = /(select (a|an) (start|starting) lesson|selecciona (la|una) leccion (inicial|de inicio))/;
   const hayTxt = re => [...document.querySelectorAll('h1,h2,h3,h4,h5,div,span,p,strong,b')].some(e => fuera(e) && e.textContent.length < 120 && re.test(norm(texto(e))) && visible(e));
   // textContent incluye el texto oculto de los íconos (estilos y títulos de los SVG): el largo se mide con lo que se ve.
   const textosVis = re => { const l = [...document.querySelectorAll('[role=menuitem],[role=option],button,a,li,span,div,p')].filter(e => e.textContent.length < 1500 && fuera(e) && texto(e).length < 60 && re.test(norm(texto(e))) && visible(e)); return l.filter(e => !l.some(o => o !== e && e.contains(o))); };
@@ -11052,9 +11053,9 @@ function WISE_CLASE(){
   };
   // Lesson Tools → Auto Create. La opción puede estar en la página aunque el menú esté cerrado, y puede traer un ícono:
   // se toca la opción "Auto Create" más cercana al botón, de varias formas, hasta que aparezca el Lesson Pool.
-  const autoCreate = async () => {
+  // listo(): Wise ya está en Auto Create (el Lesson Pool ya se ve antes, para arrastrar lecciones: no basta con que haya filas).
+  const autoCreate = async listo => {
     const lt = botonTxt(RE_TOOLS); if(!lt) return 'sin Lesson Tools';
-    const listo = () => filasDe(raizPool()).length > 0; // ya se ven las lecciones del Lesson Pool
     const MENU = '[role=menu],[role=menuitem],[role=listbox],[role=option],[class*="menu" i],[class*="dropdown" i],[class*="popover" i],[class*="popper" i]';
     const opcion = () => {
       const r0 = lt.getBoundingClientRect();
@@ -11249,12 +11250,18 @@ function WISE_CLASE(){
         caja(cab + 'Lessons: modo de selección y Auto Create…', true);
         const m1 = await modoSeleccion();
         notas.push('modo: ' + m1);
-        if(!poolDe()) notas.push('auto create: ' + await autoCreate());
-        // Si no se pudo, lo presiona la persona y el botón sigue solo en cuanto aparece el Lesson Pool.
+        // El Lesson Pool ya se ve antes (modo de arrastrar lecciones, filas con ⇕): Auto Create se presiona siempre,
+        // salvo que ya diga "Select a Start Lesson". Señal de que entró: ese aviso, o que la lista cambió.
+        const fP = firmaPool();
+        const enAuto = () => RE_INICIO.test(aviso()) || (filasDe(raizPool()).length > 0 && firmaPool() !== fP);
+        let acOk = RE_INICIO.test(aviso());
+        notas.push('antes de auto create: pool=' + !!poolDe() + ' filas=' + filasDe(raizPool()).length + ' aviso=' + aviso());
+        if(!acOk){ const r = await autoCreate(enAuto); notas.push('auto create: ' + r); acOk = /^ok/.test(r); }
+        // Si no se pudo, lo presiona la persona y el botón sigue solo en cuanto Wise entra en Auto Create.
         let acMano = false;
-        if(!filasDe(raizPool()).length){
-          caja(cab + '<b style="color:#A8670A">No pude presionar Auto Create.</b><br>Presiona tú <b>Lesson Tools → Auto Create</b>. En cuanto aparezca el Lesson Pool sigo yo con las lecciones (' + rango + '), Apply Schedule y Create a New Class.<br><span style="color:#5C7080;font-size:12.5px">Espero 3 minutos.</span>', true);
-          acMano = await esperar(() => filasDe(raizPool()).length > 0, 180000);
+        if(!acOk){
+          caja(cab + '<b style="color:#A8670A">No pude presionar Auto Create.</b><br>Presiona tú <b>Lesson Tools → Auto Create</b>. En cuanto salga «Select a Start Lesson» sigo yo con las lecciones (' + rango + ') y Apply Schedule.<br><span style="color:#5C7080;font-size:12.5px">Espero 3 minutos.</span>', true, true);
+          acMano = await esperar(enAuto, 180000);
           notas.push('auto create a mano: ' + acMano);
           if(acMano) await pausa(800);
         }
@@ -11282,7 +11289,7 @@ function WISE_CLASE(){
           let lecMano = false;
           if(!(okA && okB)){
             const falta = okA ? 'la lección final (' + (hasta > 0 ? hasta : 'la última') + ')' : 'la lección ' + desde + ' y luego ' + (hasta > 0 ? 'la ' + hasta : 'la última');
-            caja(cab + '<b style="color:#A8670A">No pude marcar las lecciones.</b><br>En el Lesson Pool toca tú ' + falta + '. Cuando salga «Schedule Created» presiono Apply Schedule y Create a New Class.<br><span style="color:#5C7080;font-size:12.5px">Espero 3 minutos.</span>', true);
+            caja(cab + '<b style="color:#A8670A">No pude marcar las lecciones.</b><br>En el Lesson Pool toca tú ' + falta + '. Cuando salga «Schedule Created» presiono Apply Schedule.<br><span style="color:#5C7080;font-size:12.5px">Espero 3 minutos.</span>', true, true);
             const bx = mia(); if(bx){ bx.style.right = 'auto'; bx.style.left = '18px'; }
             lecMano = await esperar(() => /\b(schedule created|horario creado)\b/.test(aviso()), 180000);
             notas.push('lecciones a mano: ' + lecMano);
@@ -11300,29 +11307,20 @@ function WISE_CLASE(){
         }
       }
     }
-    // Fin: si todo salió bien, presiona "Create a New Class"; si no, lo deja resaltado para completar a mano.
+    // Fin: llega hasta Apply Schedule. "Create a New Class" lo presiona la persona después de revisar (decisión del usuario):
+    // aquí solo se resalta.
     D.usada = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){}
     const malo = () => R.some(r => /^(noesta|sin|fallo|dudoso|escrito)$/.test(r.st));
     const crearBtn = () => [...document.querySelectorAll('button')].find(b => fuera(b) && visible(b) && RE_CREAR.test(norm(texto(b))));
-    let creada = false;
-    if(!malo() && R.some(r => r.t === 'Apply Schedule' && r.st === 'ok')){
-      caja(cab + 'Creando la clase (Create a New Class)…', true);
-      await esperar(() => { const b = crearBtn(); return !!b && !b.disabled && b.getAttribute('aria-disabled') !== 'true'; }, 5000);
-      const b = crearBtn();
-      if(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true'){
-        await tocar(b);
-        creada = await esperar(() => hayTxt(/^(class created|clase creada)$/), 10000);
-        fila('Create a New Class', creada ? 'ok' : 'dudoso', creada ? 'clase creada' : 'lo presioné, pero no vi el aviso «Class Created»: revisa si se creó');
-      } else fila('Create a New Class', 'mano', 'el botón sigue desactivado: revisa las tres pestañas');
-    }
-    const cr = creada ? null : crearBtn();
+    const cr = crearBtn();
     if(cr){ try{ cr.style.outline = '3px solid #C2591C'; cr.style.outlineOffset = '3px'; cr.scrollIntoView({ block: 'center' }); }catch(e){} }
     const COL = { ok: '#1E7B4A', ya: '#1E7B4A', ilim: '#1E7B4A', tu: '#1E7B4A', auto: '#5C7080', escrito: '#A8670A', mano: '#A8670A', dudoso: '#A8670A' };
     const MSG = { ok: '✓', ya: '✓ ya estaba', tu: '✓ lo hiciste tú', escrito: '⚠ no estaba en la lista: lo escribí, revísalo', ilim: '✓ sin límite', auto: 'lo pone Wise', mano: '✍ hazlo tú', dudoso: '⚠ revísalo', noesta: '✗ no está en la lista de Wise', sin: '✗ no encontré el campo', fallo: '✗ no se pudo', vacio: '' };
-    const fin = creada
-      ? '<b style="color:#1E7B4A">Clase creada.</b> En el aviso de Wise toca <b>Continue</b>. Para la siguiente clase: abre la clase anterior, toca este botón para copiarla y vuelve a Add Class.'
-      : (malo() ? 'Completa a mano lo marcado con ✗ o ⚠, revisa las tres pestañas y presiona <b>Create a New Class</b>' + (cr ? ' (lo dejé resaltado)' : '') + '.' : 'Revisa las tres pestañas y presiona <b>Create a New Class</b>' + (cr ? ' (lo dejé resaltado)' : '') + '.')
-        + ' Para la siguiente clase: abre la clase anterior, toca este botón para copiarla y vuelve a Add Class.';
+    const aplicado = R.some(r => r.t === 'Apply Schedule' && r.st === 'ok');
+    const fin = (malo()
+        ? 'Completa a mano lo marcado con ✗ o ⚠, revisa las tres pestañas y presiona <b>Create a New Class</b>' + (cr ? ' (lo dejé resaltado)' : '') + '.'
+        : (aplicado ? '<b style="color:#1E7B4A">Listo hasta Apply Schedule.</b> ' : '') + 'Revisa las tres pestañas y presiona tú <b>Create a New Class</b>' + (cr ? ' (lo dejé resaltado)' : '') + '; en el aviso «Class Created» toca <b>Continue</b>.')
+      + ' Para la siguiente clase: abre la clase anterior, toca este botón para copiarla y vuelve a Add Class.';
     caja(cab + tabla(R.map(r => [r.t, esc(r.v) + ' <span style="white-space:nowrap;font-weight:700;color:' + (COL[r.st] || '#C0392B') + '">' + (MSG[r.st] != null ? MSG[r.st] : r.st) + '</span>']))
       + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB">' + fin + '</div>', !malo(), malo());
   };
@@ -11339,7 +11337,7 @@ function WISE_CLASE(){
 const HERRAMIENTAS = [
   { id:'pase', t:'Pasar asistencia', s:'Wise2 · Students → Attendance: marca en verde a los que asistieron, con lo copiado en la Planilla de la clase.', ico:'check', href:() => wisePaseHref(), fn:() => WISE_PASE, ayuda:() => ayudaPaseWise() },
   { id:'anio', t:'Crear año en Wise', s:'Wise2 · Crear curso académico: escribe las fechas de cada periodo y marca los días sin clase, con lo copiado en Periodos y feriados.', ico:'cal', href:() => wiseAnioHref(), fn:() => WISE_ANIO, ayuda:() => ayudaAnioWise() },
-  { id:'clase', t:'Crear clase en Wise', s:'Wise2 · Seminarios: copia una clase del año anterior y crea la nueva en Add Class (Details, Period, días, lecciones de Auto Create y Create a New Class).', ico:'copy', href:() => wiseClaseHref(), fn:() => WISE_CLASE, ayuda:() => ayudaClaseWise() }
+  { id:'clase', t:'Crear clase en Wise', s:'Wise2 · Seminarios: copia una clase del año anterior y crea la nueva en Add Class (Details, Period, días, lecciones con Auto Create y Apply Schedule); tú revisas y presionas Create a New Class.', ico:'copy', href:() => wiseClaseHref(), fn:() => WISE_CLASE, ayuda:() => ayudaClaseWise() }
 ];
 function renderHerramientas(){
   CUR = { type:'herramientas', code:null };
