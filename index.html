@@ -209,6 +209,19 @@ button:focus-visible,a:focus-visible,summary:focus-visible,label:focus-visible,[
 .ec-fh{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
 .ec-falta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .ec-falta .badge{font-size:12px;font-weight:600}
+/* Herramientas (botones de favoritos) */
+.hr-card+.hr-card{margin-top:12px}
+.hr-h{display:flex;gap:12px;align-items:flex-start}
+.hr-h .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex-shrink:0}
+.hr-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hr-t b{font-size:15.5px}
+.hr-t small{color:var(--muted);font-size:13px;line-height:1.45}
+.hr-cfg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 0 52px;font-size:13px;font-weight:600}
+.hr-cfg .inp{width:90px}
+.hr-cfg small{color:var(--muted);font-weight:500}
+.hr-acc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 0 52px}
+.hr-ver{font-size:12px;color:var(--faint);font-weight:600}
+@media (max-width:520px){.hr-cfg,.hr-acc{margin-left:0}}
 /* Informe Modelo Coordinador */
 .wrap.full .inf-f.mc-f{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr) auto}
 .mc-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
@@ -2895,6 +2908,7 @@ function homeOnlineHTML(){
       <button class="item" data-go="#/alertas"><span class="ico g">${ICON.users}</span><span class="ii"><b>Alertas de base</b><small>Alumnos sin coincidencia con la base de personas</small></span><span class="num-badge alert-badge hide" data-badge="alertas"></span>${ICON.next}</button>
       <button class="item" data-go="#/retrasos"><span class="ico g">${ICON.eye}</span><span class="ii"><b>Audit · Clases con retraso</b><small>Lo que reporta Wise + retrasos de 8 días o más · filtra y escribe al maestro</small></span>${ICON.next}</button>
       <button class="item" data-go="#/wiseroll"><span class="ico t">${ICON.grid}</span><span class="ii"><b>Class Roll de Wise</b><small>Lee la carpeta DEL DÍA · crea las clases de Wise · compara la asistencia</small></span>${ICON.next}</button>
+      <button class="item" data-go="#/herramientas"><span class="ico t">${ICON.gear}</span><span class="ii"><b>Herramientas</b><small>Botones de favoritos para Wise2 · pasar asistencia, crear el año y crear clases</small></span>${ICON.next}</button>
       <button class="item" data-go="#/admin"><span class="ico t">${ICON.db}</span><span class="ii"><b>Base de personas y periodos</b><small>Subir la base actualizada, feriados y periodos</small></span>${ICON.next}</button>
       ${SB.entorno && SB.entorno.general ? `<button class="item" data-go="#/administradores"><span class="ico g">${ICON.userPlus}</span><span class="ii"><b>Administradores</b><small>Entornos de cada programa · aprobar solicitudes de nuevos administradores</small></span><span class="num-badge alert-badge hide" data-badge="entornos"></span>${ICON.next}</button>` : ''}
     </section>` : ''}`;
@@ -6734,10 +6748,11 @@ function route(){
   if(parts[0] === 'informecoordinador' && parts[1]) return unirseMCR(parts[1]);
   if(parts[0] === 'coordinador' && parts[1]) return renderModeloCR({ ent:parts[1] });
   if(parts[0] === 'administradores'){ if(SB.admin && SB.entorno && SB.entorno.general) return renderAdministradores(); go('#/'); return; }
-  if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio'].includes(parts[0])){
+  if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio','herramientas'].includes(parts[0])){
     if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : parts[1] === 'cursos' ? renderInformeCursos() : renderInformes();
     if(!SB.admin){ go('#/'); return; }
     if(parts[0] === 'wiseroll') return renderWiseRoll();
+    if(parts[0] === 'herramientas') return renderHerramientas();
     if(parts[0] === 'retrasos') return renderRetrasos();
     if(parts[0] === 'anio') return renderLimpiarAnio();
     if(parts[0] === 'inscripciones') return renderInscripciones();
@@ -10595,6 +10610,606 @@ function WISE_ANIO(){
       + (nT !== D.per.length ? '<div style="margin-top:8px;color:#A8670A">Wise tiene ' + nT + ' periodo' + (nT === 1 ? '' : 's') + ' y Check-in ' + D.per.length + '.</div>' : '')
       + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB">Revisa cada pestaña (y los <i>Horarios</i>) y presiona <b>Crear curso académico</b>. Para la siguiente estaca, abre su <i>Crear curso académico</i> y vuelve a tocar este botón.</div>', !malo, malo);
   })();
+}
+/* ---------- Crear clase en Wise2 (Seminarios): copia una clase que ya existe a Add Class ---------- */
+function wiseClaseMitad(){ const n = Math.round(+LS.get('ca_wc_mitad', 107)); return n >= 2 && n <= 400 ? n : 107; }
+// Sin la sangría (no tiene textos de varias líneas) para que el favorito pese menos.
+function wiseClaseHref(){ return 'javascript:' + encodeURIComponent('(' + WISE_CLASE.toString().replace(/const MITAD = \d+;/, 'const MITAD = ' + wiseClaseMitad() + ';').replace(/\n\s+/g, '\n') + ')();void 0'); }
+function ayudaClaseWise(){
+  const m = wiseClaseMitad();
+  sheet(`${sheetHead('Crear clase en Wise2', 'Copia una clase que ya existe en Wise2 a la clase nueva; tú revisas y creas')}
+    <p style="margin:0 0 6px"><b>Una sola vez:</b> arrastra este botón a tu <b>barra de favoritos</b> (si no la ves: Ctrl+Shift+B).</p>
+    <p style="text-align:center;margin:14px 0"><a class="btn primary" id="wcLink" href="${wiseClaseHref()}" draggable="true" style="cursor:grab">${ICON.copy} Crear clase en Wise</a></p>
+    <ol class="hint" style="margin:0 0 6px;padding-left:18px;line-height:1.6">
+      <li>En Wise2 abre la <b>clase del año anterior</b> que quieres repetir (aunque esté cerrada) y toca <b>Crear clase en Wise</b>: copia el maestro, tipo de clase, edificio, salón, cupo, idiomas, país y el horario (<i>Period</i>).</li>
+      <li>Entra a la estaca, al año y periodo nuevos, abre <b>Add Class</b> y vuelve a tocar el botón. Llena <i>Details</i>, elige el <i>Period</i> en <i>Class Sessions</i> (las fechas no se tocan) y en <i>Lessons → Auto Create</i> elige de la primera lección a la ${m} en el Periodo 1, o de la ${m + 1} a la última en el Periodo 2, y presiona <i>Apply Schedule</i>.</li>
+      <li>Revisa las tres pestañas y presiona <b>Create a New Class</b>.</li>
+      <li>Para la siguiente clase, repite desde el paso 1.</li>
+    </ol>
+    <p class="hint" style="margin:8px 0 0">La lección donde termina el Periodo 1 se cambia en <b>Administración → Herramientas</b>. Si algo no se pudo hacer, el recuadro lo dice y ofrece <b>Copiar diagnóstico</b> para revisarlo.</p>
+    <div class="sh-foot"><button class="btn" data-close>Listo</button></div>`, {
+    onMount(el){ $('#wcLink', el).onclick = e => { e.preventDefault(); toast('Arrástralo a la barra de favoritos; se usa dentro de Wise2', 'warn', {ms:3600}); }; }
+  });
+}
+// Se ejecuta DENTRO de Wise2 (botón de favoritos "Crear clase en Wise"). Debe ser autónoma: no usa nada de esta app.
+// En una clase que ya existe copia sus datos (Details, Period y días); en Add Class los escribe, elige las lecciones
+// del periodo en Auto Create y presiona Apply Schedule. "Create a New Class" lo presiona la persona después de revisar.
+function WISE_CLASE(){
+  const TAG = 'CA-WISECLASE', VER = 'v1', KEY = 'ca-wise-clase';
+  const MITAD = 107;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const pausa = ms => new Promise(r => setTimeout(r, ms));
+  const esperar = async (f, ms) => { for(let w = 0; ; w += 100){ let ok = false; try{ ok = !!f(); }catch(e){} if(ok) return true; if(w >= ms) return false; await pausa(100); } };
+  const notas = [];
+  const visible = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const mia = () => document.getElementById('ca-wise-box');
+  const fuera = e => { const m = mia(); return !(m && m.contains(e)); };
+  const texto = e => String((e && (e.innerText || e.textContent)) || '').trim();
+  const uno = s => String(s == null ? '' : s).split('\n')[0].trim();
+  const SIGUE = 4; // Node.DOCUMENT_POSITION_FOLLOWING
+  const NDIA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  const DIAS = [/^(monday|mon|lunes|lun)$/, /^(tuesday|tue|tues|martes)$/, /^(wednesday|wed|miercoles|mie)$/, /^(thursday|thu|thurs|jueves|jue)$/, /^(friday|fri|viernes|vie)$/, /^(saturday|sat|sabado|sab)$/, /^(sunday|sun|domingo|dom)$/];
+  const diasTxt = d => d.join() === 'true,true,true,true,true,false,false' ? 'lunes a viernes' : (d.map((x, i) => x ? NDIA[i] : '').filter(Boolean).join(', ') || 'ninguno');
+  const hace = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' días'; };
+  /* ---- Toques (igual que los otros botones) ---- */
+  const props = el => { const k = el && Object.keys(el).find(x => x.startsWith('__reactProps$')); return k ? el[k] : null; };
+  const secuencia = el => {
+    const r = el.getBoundingClientRect();
+    const o = { bubbles: true, cancelable: true, composed: true, view: window, button: 0, buttons: 1, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+    const P = window.PointerEvent || MouseEvent;
+    el.dispatchEvent(new P('pointerover', o)); el.dispatchEvent(new MouseEvent('mouseover', o));
+    el.dispatchEvent(new P('pointerdown', o)); el.dispatchEvent(new MouseEvent('mousedown', o));
+    try{ el.focus(); }catch(e){}
+    el.dispatchEvent(new P('pointerup', Object.assign({}, o, { buttons: 0 }))); el.dispatchEvent(new MouseEvent('mouseup', Object.assign({}, o, { buttons: 0 })));
+    el.dispatchEvent(new MouseEvent('click', Object.assign({}, o, { buttons: 0, detail: 1 })));
+  };
+  const directo = el => {
+    for(let e = el, i = 0; e && i < 4; e = e.parentElement, i++){
+      const p = props(e); if(!p) continue;
+      const fn = p.onClick || p.onMouseUp || p.onPointerUp || p.onMouseDown || p.onPointerDown;
+      if(fn){ const ev = { type: 'click', target: el, currentTarget: e, button: 0, detail: 1, preventDefault(){}, stopPropagation(){}, persist(){}, isDefaultPrevented: () => false, isPropagationStopped: () => false, nativeEvent: new MouseEvent('click') }; try{ fn(ev); return true; }catch(err){ return false; } }
+    }
+    return false;
+  };
+  const tecla = (el, key, code) => { const o = { key, code: key, keyCode: code, which: code, bubbles: true, cancelable: true }; el.dispatchEvent(new KeyboardEvent('keydown', o)); el.dispatchEvent(new KeyboardEvent('keyup', o)); };
+  const tocar = async (el, listo, ms) => {
+    if(!el) return false;
+    try{ el.scrollIntoView({ block: 'center' }); }catch(e){}
+    await pausa(120); secuencia(el);
+    if(!listo){ await pausa(400); return true; }
+    if(await esperar(listo, ms || 2000)) return true;
+    return directo(el) && await esperar(listo, ms || 2000);
+  };
+  /* ---- Etiquetas de Wise2 (inglés y español) y sus casillas ---- */
+  const L = {
+    curso: /^(course|curso)$/,
+    maestro: /^(teacher|maestro|maestra|instructor)$/,
+    equipo: /^(team teachers?|co teachers?|maestros (adicionales|del equipo))( optional| opcional)?$/,
+    tipo: /^(class type|tipo de clase)$/,
+    nombre: /^(custom class name|class name|nombre (de la clase|personalizado))$/,
+    edificio: /^(building|edificio|centro de reuniones)$/,
+    salon: /^(room|salon|aula)$/,
+    cupo: /^(max(imum)? (registration|enrollment)|inscripcion maxima|cupo( maximo)?|matricula maxima)$/,
+    matIdioma: /^(materials? language|idioma de (los )?materiales)$/,
+    habIdioma: /^(spoken language|idioma hablado|idioma de (la )?ensenanza)$/,
+    pais: /^(country|pais)$/,
+    canvas: /^(add canvas class|agregar clase (de|en) canvas)$/,
+    periodo: /^(period|periodo|class period)$/,
+    inicio: /^(start time|hora de inicio)$/,
+    duracion: /^(duration|duracion)( minutes| minutos)?$/
+  };
+  const RE_ILIM = /^(unlimited|ilimitado|ilimitada|sin limite)$/, RE_PERSO = /^(customize class name|personalizar (el )?nombre( de la clase)?)$/;
+  const OTRAS = [RE_ILIM, RE_PERSO, /^(time zone|zona horaria|schedule type|tipo de horario)$/];
+  const esEtiq = t => { const n = norm(t); return !!n && Object.values(L).some(r => r.test(n)); };
+  const ETQ = 'label,span,div,p,dt,dd,th,td,strong,b,h3,h4,h5,h6,legend,li';
+  const etiquetas = re => {
+    const l = [...document.querySelectorAll(ETQ)].filter(e => e.textContent.length <= 60 && fuera(e) && re.test(norm(texto(e))) && visible(e));
+    return l.filter(e => !l.some(o => o !== e && e.contains(o)));
+  };
+  const desc = c => !c ? '-' : c.tagName.toLowerCase() + (c.tagName === 'INPUT' ? '[' + (c.getAttribute('type') || 'text') + ']' : '') + (c.getAttribute('role') ? '{' + c.getAttribute('role') + '}' : '') + (c.id ? '#' + c.id : '') + (typeof c.className === 'string' && c.className.trim() ? '.' + c.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+  // Leer el valor que muestra una etiqueta (pantalla de la clase): el control de la etiqueta, el hermano siguiente o el resto del renglón.
+  const CTRL = 'select,input:not([type=hidden]),textarea';
+  const valorCtrl = c => c.tagName === 'SELECT' ? texto(c.options[c.selectedIndex]) : /^(checkbox|radio)$/i.test(c.type || '') ? (c.checked ? 'Yes' : 'No') : String(c.value || '').trim();
+  const valorDe = el => { if(el.matches(CTRL)) return valorCtrl(el); const c = [...el.querySelectorAll(CTRL)].find(visible); return c ? valorCtrl(c) : texto(el); };
+  const valorEtq = e => {
+    if(e.htmlFor){ const c = document.getElementById(e.htmlFor); if(c) return valorCtrl(c); }
+    const d = [...e.querySelectorAll(CTRL)].find(visible); if(d) return valorCtrl(d);
+    const base = texto(e);
+    for(let a = e, k = 0; a && a !== document.body && k < 4; a = a.parentElement, k++){
+      const t = texto(a);
+      if(k && t !== base){
+        const c = [...a.querySelectorAll(CTRL)].find(visible); if(c) return valorCtrl(c);
+        if(t.length <= 300 && t.startsWith(base)) return t.slice(base.length).replace(/^[\s:]+/, '').trim();
+        return null;
+      }
+      for(let s = a.nextElementSibling; s; s = s.nextElementSibling){
+        if(!visible(s)) continue;
+        const v = valorDe(s);
+        if(!v && !s.matches(CTRL) && !s.querySelector(CTRL)) continue;
+        return esEtiq(uno(v)) ? '' : v;
+      }
+    }
+    return null;
+  };
+  // ok: filtro opcional (p. ej. que el Period tenga hora), por si la misma etiqueta aparece también en el menú lateral.
+  const leerDOM = (re, ok) => { for(const e of etiquetas(re)){ const v = valorEtq(e); if(v != null && (!ok || ok(v))) return v; } return null; };
+  const leerLineas = (re, ok) => {
+    const ls = texto(document.querySelector('main') || document.body).split('\n').map(s => s.trim()).filter(Boolean);
+    for(let i = 0; i < ls.length; i++){
+      let v = null;
+      if(re.test(norm(ls[i]))) v = ls[i + 1] && !esEtiq(ls[i + 1]) ? ls[i + 1] : '';
+      else { const m = ls[i].match(/^\*?\s*([^:\t]{2,40}?)\s*[:\t]\s*(.+)$/); if(m && re.test(norm(m[1]))) v = m[2].trim(); }
+      if(v != null && (!ok || ok(v))) return v;
+    }
+    return null;
+  };
+  const leer = (re, ok) => { const v = leerDOM(re, ok); return v != null ? v : leerLineas(re, ok); };
+  // Control de una etiqueta (Add Class): el del for, el de adentro o el siguiente, si no hay otra etiqueta conocida en medio.
+  const CSEL = 'select,input,textarea,[role=combobox],[aria-haspopup=listbox],[aria-haspopup=true],[aria-haspopup=menu]';
+  const esCtrl = c => {
+    if(!c || !fuera(c) || c.getAttribute('aria-hidden') === 'true' || !visible(c)) return false;
+    if(c.tagName === 'SELECT' || c.tagName === 'TEXTAREA') return true;
+    if(c.tagName === 'INPUT') return !/^(hidden|checkbox|radio|button|submit|reset|file|date|time|datetime-local|range|color)$/i.test(c.type || '');
+    return c.getAttribute('role') === 'combobox' || /^(listbox|true|menu)$/.test(c.getAttribute('aria-haspopup') || '');
+  };
+  const cortes = () => { const s = new Set(); [...Object.values(L), ...OTRAS].forEach(re => etiquetas(re).forEach(e => s.add(e))); return [...s]; };
+  const controlDe = (e, sirve, todas) => {
+    sirve = sirve || esCtrl;
+    if(e.htmlFor){ const c = document.getElementById(e.htmlFor); if(c && sirve(c)) return c; }
+    const d = [...e.querySelectorAll(CSEL)].find(sirve); if(d) return d;
+    const otras = (todas || cortes()).filter(o => o !== e && !o.contains(e) && !e.contains(o) && (e.compareDocumentPosition(o) & SIGUE));
+    for(const c of document.querySelectorAll(CSEL)){
+      if(!(e.compareDocumentPosition(c) & SIGUE) || !sirve(c)) continue;
+      return otras.some(o => o.compareDocumentPosition(c) & SIGUE) ? null : c;
+    }
+    return null;
+  };
+  const controles = (re, sirve) => { const t = cortes(), out = []; etiquetas(re).forEach(e => { const c = controlDe(e, sirve, t); if(c && !out.includes(c)) out.push(c); }); return out; };
+  // Si la lista de Wise no es un control conocido: lo que está justo después de la etiqueta.
+  const blandos = re => etiquetas(re).map(e => { for(let a = e, k = 0; a && k < 3; a = a.parentElement, k++){ for(let s = a.nextElementSibling; s; s = s.nextElementSibling){ if(!visible(s)) continue; if(esEtiq(uno(texto(s)))) return null; return s; } } return null; }).filter(Boolean);
+  /* ---- Escribir y elegir ---- */
+  const setSel = (s, v) => { const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; try{ s.focus(); }catch(e){} set.call(s, v); s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); try{ s.blur(); }catch(e){} s.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); };
+  const setTxt = (i, t) => { const set = Object.getOwnPropertyDescriptor(i.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set; try{ i.focus(); }catch(e){} set.call(i, t); i.dispatchEvent(new Event('input', { bubbles: true })); };
+  const soltar = i => { i.dispatchEvent(new Event('change', { bubbles: true })); try{ i.blur(); }catch(e){} i.dispatchEvent(new FocusEvent('focusout', { bubbles: true })); };
+  const escribir = async (i, t) => {
+    if(!i) return 'sin';
+    if(String(i.value || '').trim() === t) return 'ya';
+    if(i.disabled || i.readOnly) return 'fallo';
+    try{ i.scrollIntoView({ block: 'center' }); }catch(e){}
+    setTxt(i, t); soltar(i); await pausa(300);
+    return String(i.value || '').trim() === t ? 'ok' : 'fallo';
+  };
+  const puntaje = (t, q) => {
+    const a = norm(t), b = norm(q); if(!a || !b) return 0;
+    if(a === b) return 100;
+    if(b.length <= 3 || a.length <= 3) return 0;
+    if(a.startsWith(b) || b.startsWith(a)) return 80;
+    if(a.includes(b) || b.includes(a)) return 60;
+    const ta = a.split(' '), com = b.split(' ').filter(x => x.length > 2 && ta.includes(x)).length;
+    return com >= 2 ? 30 + 5 * com : 0;
+  };
+  const parecido = q => t => { const p = puntaje(t, q); return p >= 60 ? p : 0; };
+  const igual = q => t => { const p = puntaje(t, q); return p >= 80 ? p : 0; };
+  const mejorIdx = (lista, cmp) => { let bi = -1, bp = 0; lista.forEach((t, i) => { const p = cmp(t); if(p > bp){ bp = p; bi = i; } }); return bi; };
+  // Opciones de una lista abierta (no nativa): primero las de rol, si no, las de clase "option", "menu", etc.
+  const opcionesVisibles = () => {
+    const vis = sel => [...document.querySelectorAll(sel)].filter(o => fuera(o) && visible(o) && texto(o) && texto(o).length < 200);
+    let l = vis('[role=option],[role=menuitem],[role=menuitemradio],[role=listbox] li');
+    if(!l.length) l = vis('[class*="option" i],[class*="menu" i] li,[class*="dropdown" i] li,[class*="suggest" i] li,[class*="result" i] li,[class*="autocomplete" i] li,[class*="list" i] li');
+    l = l.filter(o => l.filter(x => x !== o && o.contains(x)).length < 2);
+    return l.filter(o => !l.some(x => x !== o && x.contains(o)));
+  };
+  const mostrado = c => {
+    if(c.tagName === 'SELECT') return texto(c.options[c.selectedIndex]);
+    if((c.tagName === 'INPUT' || c.tagName === 'TEXTAREA') && String(c.value || '').trim()) return String(c.value).trim();
+    for(let a = c, k = 0; a && k < 3; a = a.parentElement, k++){ const t = texto(a); if(t) return t.length < 150 ? t : ''; }
+    return '';
+  };
+  const cerrarMenu = c => { const a = document.activeElement && document.activeElement !== document.body ? document.activeElement : c; tecla(a, 'Escape', 27); if(a !== c) tecla(c, 'Escape', 27); try{ a.blur(); }catch(e){} };
+  // Elige en una lista (nativa o de Wise) la opción con mejor puntaje; en las de búsqueda escribe las variantes.
+  const elegir = async (c, cmp, variantes) => {
+    if(!c) return { st: 'sin' };
+    if(c.tagName === 'SELECT'){
+      const ops = [...c.options].filter(o => !o.disabled), i = mejorIdx(ops.map(o => texto(o) || o.label || ''), cmp);
+      if(i < 0) return { st: 'noesta', ops: ops.map(o => texto(o)) };
+      const o = ops[i];
+      if(c.value === o.value) return { st: 'ya', v: texto(o) };
+      if(c.disabled) return { st: 'fallo', v: texto(o) };
+      try{ c.scrollIntoView({ block: 'center' }); }catch(e){}
+      setSel(c, o.value); await pausa(450);
+      return { st: c.value === o.value ? 'ok' : 'fallo', v: texto(o) };
+    }
+    const ya = mostrado(c); if(ya && cmp(ya) > 0) return { st: 'ya', v: ya };
+    const esInput = c.tagName === 'INPUT' || c.tagName === 'TEXTAREA', orig = esInput ? c.value : '';
+    const base = new Set(opcionesVisibles()), nuevas = () => opcionesVisibles().filter(o => !base.has(o));
+    try{ c.scrollIntoView({ block: 'center' }); }catch(e){}
+    await pausa(100);
+    let vistas = [];
+    for(const q of [null, ...(variantes || [])]){
+      if(q == null){
+        if(esInput && c.getAttribute('role') !== 'combobox') continue;
+        secuencia(c);
+        if(!(await esperar(() => nuevas().length, 1200))){ directo(c); if(!(await esperar(() => nuevas().length, 700))){ tecla(c, 'ArrowDown', 40); await esperar(() => nuevas().length, 600); } }
+      } else {
+        const act = document.activeElement, i = esInput ? c : (c.querySelector('input:not([type=hidden])') || (act && act.tagName === 'INPUT' && fuera(act) ? act : null));
+        if(!i) break;
+        if(document.activeElement !== i){ secuencia(i); await pausa(150); }
+        setTxt(i, q);
+        await esperar(() => nuevas().some(o => cmp(texto(o)) > 0), 3000); await pausa(400);
+      }
+      const ops = nuevas(); vistas = ops.map(texto);
+      const k = mejorIdx(vistas, cmp);
+      if(k < 0) continue;
+      const o = ops[k], v = texto(o);
+      const bien = () => { const m = mostrado(c); return !!m && (cmp(m) > 0 || norm(m).includes(norm(v))); };
+      try{ o.scrollIntoView({ block: 'nearest' }); }catch(e){}
+      secuencia(o); await pausa(450);
+      if(!bien() && document.contains(o) && visible(o)){ directo(o); await pausa(450); }
+      const ok = bien();
+      if(!ok && nuevas().length) cerrarMenu(c);
+      return { st: ok ? 'ok' : 'dudoso', v };
+    }
+    if(nuevas().length) cerrarMenu(c);
+    if(esInput && String(c.value || '') !== orig){ setTxt(c, orig); soltar(c); }
+    return { st: 'noesta', ops: vistas.slice(0, 60) };
+  };
+  const ponerLista = async (re, valor, cmp) => {
+    if(!valor) return { st: 'vacio' };
+    let cs = controles(re); if(!cs.length) cs = blandos(re);
+    if(!cs.length) return { st: 'sin' };
+    let r = { st: 'sin' };
+    for(const c of cs){
+      r = await elegir(c, cmp || parecido(valor), c.tagName === 'SELECT' ? [] : [valor]);
+      if(r.st === 'ok' || r.st === 'ya') return r;
+      notas.push(re.source.slice(0, 30) + ' ' + desc(c) + ' → ' + r.st + (r.ops ? ' [' + r.ops.slice(0, 15).join(' | ') + ']' : ''));
+    }
+    return r;
+  };
+  // Maestro: "Apellidos, Nombres". Acepta la opción si tiene un apellido y el primer nombre (no confunde hermanos).
+  const cmpMaestro = nombre => {
+    const ap = norm(nombre.split(',')[0]).split(' ').filter(x => x.length > 1), nm = norm(nombre.split(',').slice(1).join(' ')).split(' ').filter(x => x.length > 1);
+    return t => {
+      const n = norm(t); if(!n) return 0; if(n === norm(nombre)) return 100;
+      const tk = n.split(' '), a = ap.filter(x => tk.includes(x)).length, b = nm.filter(x => tk.includes(x)).length;
+      if(!a || (nm.length && !tk.includes(nm[0])) || a + b < 2) return 0;
+      return Math.max(1, 10 * (a + b) - Math.max(0, tk.length - a - b));
+    };
+  };
+  const ponerMaestro = async nombre => {
+    const ap = nombre.split(',')[0].trim(), nm = (nombre.split(',')[1] || '').trim(), cmp = cmpMaestro(nombre);
+    const vars = [nombre, ap, (nm.split(' ')[0] + ' ' + ap.split(' ')[0]).trim(), ap.split(' ')[0]].filter((v, i, a) => v && a.indexOf(v) === i);
+    let cs = controles(L.maestro); if(!cs.length) cs = blandos(L.maestro);
+    if(!cs.length) return { st: 'sin' };
+    let r = { st: 'sin' };
+    for(const c of cs){
+      r = await elegir(c, cmp, c.tagName === 'SELECT' ? [] : vars);
+      notas.push('maestro ' + desc(c) + ' → ' + r.st + (r.ops ? ' [' + r.ops.slice(0, 15).join(' | ') + ']' : ''));
+      if(r.st === 'ok' || r.st === 'ya') return r;
+    }
+    // Ninguna lista lo tiene: si hay una casilla de texto libre y vacía, escribe el nombre completo.
+    const libre = cs.find(c => c.tagName === 'INPUT' && c.getAttribute('role') !== 'combobox' && !String(c.value || '').trim());
+    if(libre && await escribir(libre, nombre) === 'ok') return { st: 'escrito', v: nombre };
+    return r;
+  };
+  /* ---- Casillas de marcar (Canvas, nombre personalizado, días) e interruptor Unlimited ---- */
+  const CAS = 'input[type=checkbox],[role=checkbox],[role=switch]';
+  const casillaDe = e => {
+    if(e.htmlFor){ const c = document.getElementById(e.htmlFor); if(c && c.matches(CAS)) return c; }
+    if(e.matches(CAS)) return e;
+    const d = e.querySelector(CAS); if(d) return d;
+    for(let a = e.parentElement, k = 0; a && k < 2; a = a.parentElement, k++){ const cs = [...a.querySelectorAll(CAS)].filter(fuera); if(cs.length === 1) return cs[0]; if(cs.length > 1) break; }
+    return null;
+  };
+  const casilla = re => { for(const e of etiquetas(re)){ const c = casillaDe(e); if(c) return c; } return null; };
+  const marcada = c => c.tagName === 'INPUT' ? c.checked : c.getAttribute('aria-checked') === 'true' || c.getAttribute('aria-pressed') === 'true';
+  const marcar = async (c, si) => {
+    if(!c) return 'sin';
+    if(marcada(c) === si) return 'ya';
+    if(c.disabled || c.getAttribute('aria-disabled') === 'true') return 'fallo';
+    if(c.tagName === 'INPUT') c.click(); else secuencia(c);
+    await pausa(350);
+    if(marcada(c) !== si && c.tagName !== 'INPUT'){ directo(c); await pausa(350); }
+    return marcada(c) === si ? 'ok' : 'fallo';
+  };
+  const ponerCupo = async valor => {
+    const n = String(valor || '').replace(/[^\d]/g, '');
+    if(!n) return { st: 'ilim' };
+    const esNum = c => c.tagName === 'INPUT' && /^(number|text|tel|)$/i.test(c.getAttribute('type') || '') && c.getAttribute('aria-hidden') !== 'true' && fuera(c) && visible(c);
+    const inp = () => { for(const e of etiquetas(L.cupo)){ const c = controlDe(e, esNum); if(c) return c; } return null; };
+    let i = inp();
+    if(i && !i.disabled && String(i.value || '').trim() === n) return { st: 'ya', v: n };
+    const sw = casilla(RE_ILIM);
+    if(sw && marcada(sw)){
+      if(sw.tagName === 'INPUT') sw.click(); else secuencia(sw);
+      if(!(await esperar(() => !marcada(sw), 1200)) && sw.tagName !== 'INPUT'){ directo(sw); await esperar(() => !marcada(sw), 1200); }
+      await pausa(300);
+    }
+    i = inp();
+    if(!i) return { st: 'sin', v: n };
+    if(i.disabled || i.readOnly) return { st: 'fallo', v: n + ' (sigue en Unlimited)' };
+    return { st: await escribir(i, n), v: n };
+  };
+  /* ---- Pestañas y botones por su texto ---- */
+  const RE_DET = /^(details|detalles)$/, RE_SES = /^(class sessions|sesiones( de (la )?clase)?)$/, RE_LEC = /^(lessons|lecciones)$/;
+  const RE_AUTO = /^(auto create|autocreate|creacion automatica|crear automaticamente)$/;
+  const RE_APLICAR = /^(apply schedule|aplicar (el )?(horario|calendario|programa))$/;
+  const RE_CREAR = /^(create a new class|create new class|create class|crear (una )?(nueva )?clase)$/;
+  const enBarra = c => { for(let a = c.parentElement, k = 0; a && k < 4; a = a.parentElement, k++){ const t = norm(texto(a)); if(t.length < 160 && /\b(details|detalles)\b/.test(t) && /\b(lessons|lecciones)\b/.test(t)) return true; } return false; };
+  const botonTxt = (re, preferir) => {
+    const l = [...document.querySelectorAll('[role=tab],[role=button],[role=menuitem],button,a,li,span,div,h2,h3,h4,label')].filter(e => e.textContent.length < 60 && fuera(e) && re.test(norm(texto(e))) && visible(e));
+    const inner = l.filter(e => !l.some(o => o !== e && e.contains(o)));
+    const clic = e => e.closest('[role=tab],[role=button],[role=menuitem],button,a') || e;
+    const rank = e => { const c = clic(e); return c.getAttribute('role') === 'tab' ? 0 : preferir && preferir(c) ? 1 : /^(BUTTON|A)$/.test(c.tagName) ? 2 : 3; };
+    inner.sort((x, y) => rank(x) - rank(y));
+    return inner.length ? clic(inner[0]) : null;
+  };
+  const titulo = () => { for(const h of document.querySelectorAll('h1,h2,h3,[role=heading]')){ const t = texto(h).replace(/[▾▼⌄]/g, '').trim(); if(fuera(h) && visible(h) && t.length < 120 && /\(.+\)$/.test(t)) return t; } return ''; };
+  // "Yauramiza Huamani ((PV) 05:45 am)" → "(PV) 05:45 am": lo que está dentro del último paréntesis.
+  const periodoDe = s => { s = String(s || '').replace(/[▾▼⌄]/g, '').trim(); if(!s.endsWith(')')) return ''; let d = 0; for(let i = s.length - 1; i >= 0; i--){ if(s[i] === ')') d++; else if(s[i] === '(' && --d === 0) return s.slice(i + 1, -1).trim(); } return ''; };
+  const esHora = s => /\d{1,2}:\d{2}/.test(String(s || ''));
+  // Periodo de la clase nueva (1 o 2) por las migas: "… / 2027 (27-28) / Periodo 1".
+  const termino = () => {
+    const re = /\b(periodo|period|term|termino|semestre|trimestre)\s*(\d)\b/;
+    for(const m of document.querySelectorAll('[class*="breadcrumb" i],[aria-label*="breadcrumb" i],[aria-label*="migas" i]')){ if(!fuera(m) || !visible(m)) continue; const x = norm(texto(m)).match(re); if(x) return +x[2]; }
+    for(const e of document.querySelectorAll('nav,ol,ul,div,p')){
+      const t = e.textContent; if(t.length > 200 || !t.includes('/') || !fuera(e) || !visible(e) || e.querySelector('select')) continue;
+      const x = texto(e).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().match(/\/\s*(periodo|period|term|termino|semestre|trimestre)\s*(\d)\b/); if(x) return +x[2];
+    }
+    const vals = new Set();
+    document.querySelectorAll('a,span,li,button,h1,h2,h3,h4,div').forEach(e => { if(e.children.length || e.textContent.length > 20 || !fuera(e) || !visible(e) || e.closest('select')) return; const x = norm(texto(e)).match(/^(periodo|period|term|termino|semestre|trimestre)\s*(\d)$/); if(x) vals.add(+x[2]); });
+    return vals.size === 1 ? [...vals][0] : 0;
+  };
+  /* ---- Lecciones (Lessons → Auto Create) ---- */
+  const RE_INI = /^(start(ing)? lesson|first lesson|from lesson|lesson start|leccion (inicial|de inicio)|primera leccion|desde)$/;
+  const RE_FIN = /^(end(ing)? lesson|last lesson|to lesson|lesson end|leccion (final|de fin)|ultima leccion|hasta)$/;
+  // Listas de lección: ni casillas de texto libre ni el menú "Lesson Tools".
+  const esLista = c => esCtrl(c) && c.tagName !== 'TEXTAREA' && !(c.tagName === 'INPUT' && c.getAttribute('role') !== 'combobox') && c.getAttribute('aria-haspopup') !== 'menu' && !/\b(tools|herramientas)\b/.test(norm(texto(c)));
+  const leccionCtrls = () => {
+    const a = controles(RE_INI, esLista)[0], b = controles(RE_FIN, esLista)[0];
+    if(a && b && a !== b) return [a, b];
+    // Sin etiquetas: las dos primeras listas después de "Auto Create" y antes de "Apply Schedule".
+    const h = etiquetas(RE_AUTO)[0], ap = botonTxt(RE_APLICAR);
+    let cs = [...document.querySelectorAll(CSEL)].filter(c => esLista(c) && (!h || (h.compareDocumentPosition(c) & SIGUE)) && (!ap || (c.compareDocumentPosition(ap) & SIGUE)));
+    cs = cs.filter(c => !cs.some(o => o !== c && o.contains(c)));
+    return cs.length >= 2 ? [cs[0], cs[1]] : [a || null, b || null];
+  };
+  const listaDe = async c => {
+    if(c.tagName === 'SELECT') return [...c.options].filter(o => !o.disabled).map(o => texto(o) || o.label || '');
+    const base = new Set(opcionesVisibles()), hay = () => opcionesVisibles().some(o => !base.has(o));
+    secuencia(c);
+    if(!(await esperar(hay, 1500))){ directo(c); await esperar(hay, 800); }
+    const l = opcionesVisibles().filter(o => !base.has(o)).map(texto);
+    cerrarMenu(c); await pausa(250);
+    return l;
+  };
+  const reales = l => l.filter(t => norm(t) && !/^(select|seleccion|selecciona|elige|elegir|choose|none|ninguna|unassigned)\b/.test(norm(t)));
+  const numLec = t => { const m = norm(t).match(/^(?:lesson |leccion |lectura |clase )?(\d{1,3})\b/); return m ? +m[1] : null; };
+  // n: número de lección (0 = la primera, -1 = la última). Si casi todas empiezan con su número, por número; si no, por posición.
+  const leccion = (l, n) => {
+    const r = reales(l); if(!r.length) return '';
+    if(n === 0) return r[0];
+    if(n < 0) return r[r.length - 1];
+    if(r.filter(t => numLec(t) != null).length >= r.length * 0.7){ const x = r.find(t => numLec(t) === n); if(x) return x; }
+    return r[n - 1] || '';
+  };
+  /* ---- Recuadro de avance y resumen ---- */
+  const copiar = async t => { try{ await navigator.clipboard.writeText(t); return true; }catch(e){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(_){} ta.remove(); return ok; } };
+  const diagnostico = () => {
+    const raiz = document.querySelector('main') || document.body, c = raiz.cloneNode(true);
+    const b = c.querySelector('#ca-wise-box'); if(b) b.remove();
+    c.querySelectorAll('svg,script,style,img,noscript,iframe').forEach(x => x.replaceWith(document.createTextNode('[' + x.tagName.toLowerCase() + ']')));
+    const sels = [...document.querySelectorAll('select')].filter(fuera).map(s => (s.id || s.name || '?') + '=' + uno(texto(s.options[s.selectedIndex]))).join(' · ');
+    const campos = Object.keys(L).map(k => { const n = etiquetas(L[k]).length; return k + ':' + n + (n ? '→' + (controles(L[k]).map(desc).join('+') || '-') : ''); }).join(' ');
+    let datos = ''; try{ datos = localStorage.getItem(KEY) || ''; }catch(e){}
+    return 'CA-DIAG WC ' + VER + ' ' + location.pathname + '\nperiodo=' + termino() + ' · ' + campos + '\nselects: ' + sels + '\n' + notas.join('\n') + '\nDATOS ' + datos
+      + '\n\n' + c.outerHTML.replace(/\sstyle="[^"]*"/g, '').slice(0, 150000);
+  };
+  const caja = (html, ok, conDiag) => {
+    let d = mia();
+    if(!d){ d = document.createElement('div'); d.id = 'ca-wise-box'; document.body.appendChild(d); }
+    d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:2147483647;width:420px;max-width:calc(100vw - 36px);max-height:76vh;overflow:auto;background:#fff;border:2px solid ' + (ok ? '#0B5F7A' : '#C2591C') + ';border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px 16px;font:14px/1.45 Segoe UI,system-ui,sans-serif;color:#17262E';
+    d.innerHTML = '<button type="button" id="ca-wx" style="float:right;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#5C7080">×</button><div style="font-weight:800;margin-bottom:6px">Crear clase en Wise · Check-in <span style="font-weight:600;color:#8A9AA5;font-size:12px">' + VER + '</span></div>' + html
+      + (conDiag ? '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB"><button type="button" id="ca-wdiag" style="border:1px solid #C9D3D9;background:#F4F7F8;border-radius:8px;padding:6px 10px;font:600 12.5px Segoe UI,system-ui,sans-serif;cursor:pointer">Copiar diagnóstico</button> <span style="font-size:12px;color:#5C7080">para revisar el botón</span></div>' : '');
+    d.querySelector('#ca-wx').onclick = () => d.remove();
+    const b = d.querySelector('#ca-wdiag'); if(b) b.onclick = async () => { b.textContent = (await copiar(diagnostico())) ? '✓ Diagnóstico copiado' : 'No se pudo copiar'; };
+  };
+  const tabla = filas => '<table style="margin-top:6px;border-collapse:collapse;font-size:13px;width:100%">' + filas.map(f => '<tr><td style="color:#5C7080;padding:2px 10px 2px 0;white-space:nowrap;vertical-align:top">' + esc(f[0]) + '</td><td style="padding:2px 0">' + f[1] + '</td></tr>').join('') + '</table>';
+  /* ---- 1) En la clase que ya existe: copiar ---- */
+  const copiarClase = async () => {
+    caja('Leyendo la clase…', true);
+    const det = () => leer(L.edificio) != null && leer(L.tipo) != null;
+    const ses = () => !!leer(L.periodo, esHora) || leer(L.inicio) != null;
+    const D = { v: 1, t: Date.now(), de: titulo(), url: location.pathname };
+    const guardar = () => { try{ localStorage.setItem(KEY, JSON.stringify(D)); return true; }catch(e){ return false; } };
+    const leerSes = () => {
+      const p = uno(leer(L.periodo, esHora)); if(esHora(p)) D.periodo = p;
+      D.inicio = uno(leer(L.inicio)); D.duracion = uno(leer(L.duracion));
+      const cs = DIAS.map(re => casilla(re));
+      if(cs.filter(Boolean).length >= 5) D.dias = cs.map(c => !!c && marcada(c));
+    };
+    let vioSes = false;
+    if(ses() && !det()){ leerSes(); vioSes = true; }
+    if(!det()) await tocar(botonTxt(RE_DET, enBarra), det, 2500);
+    if(!det()) return caja('No encontré los datos de la clase (Building, Class Type…). Abre la pestaña <b>Details</b> de la clase y vuelve a tocar este botón.', false, true);
+    ['curso', 'maestro', 'equipo', 'tipo', 'nombre', 'edificio', 'salon', 'cupo', 'matIdioma', 'habIdioma', 'pais', 'canvas'].forEach(k => { const v = leer(L[k]); D[k] = k === 'equipo' ? String(v || '').trim() : uno(v); });
+    if(!D.periodo) D.periodo = periodoDe(D.nombre) || periodoDe(D.de);
+    guardar();
+    if(!vioSes){
+      caja('Leyendo el horario (Class Sessions)…', true);
+      if(await tocar(botonTxt(RE_SES, enBarra), ses, 2500)){ await pausa(300); leerSes(); await tocar(botonTxt(RE_DET, enBarra), det, 2000); }
+      else notas.push('copiar: no pude abrir Class Sessions');
+    }
+    const enMemoria = guardar();
+    const enPorta = await copiar(TAG + '|' + JSON.stringify(D));
+    const filas = [['Curso', D.curso], ['Maestro', D.maestro], ['Tipo de clase', D.tipo], ['Edificio', D.edificio], ['Salón', D.salon], ['Cupo máximo', D.cupo], ['Idiomas', [D.matIdioma, D.habIdioma].filter(Boolean).join(' / ')], ['País', D.pais], ['Canvas', D.canvas],
+      ['Period (hora)', D.periodo ? D.periodo + (D.inicio ? ' · inicio ' + D.inicio : '') : ''], ['Días', D.dias ? diasTxt(D.dias) : '']].filter(f => f[1]).map(f => [f[0], esc(f[1])]);
+    const faltan = [['maestro', D.maestro], ['Period (hora)', D.periodo], ['edificio', D.edificio]].filter(f => !f[1]).map(f => f[0]);
+    caja('<b>Clase copiada</b>' + (D.de ? ': ' + esc(D.de) : '') + tabla(filas)
+      + (faltan.length ? '<div style="margin-top:6px;color:#A8670A">No encontré: ' + faltan.join(', ') + '. Tendrás que elegirlo a mano en la clase nueva.</div>' : '')
+      + (!enMemoria && !enPorta ? '<div style="margin-top:6px;color:#C0392B">No pude guardar la copia en este navegador.</div>' : '')
+      + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB">Ahora entra a la estaca → año y periodo nuevos → <b>Add Class</b> y vuelve a tocar este botón.</div>', !faltan.length, !!faltan.length);
+  };
+  /* ---- 2) En Add Class: llenar Details, Class Sessions y Lessons ---- */
+  const pegar = async () => {
+    let D = null;
+    try{ D = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
+    if(!D || !D.maestro){
+      let txt = ''; try{ txt = await navigator.clipboard.readText(); }catch(e){}
+      if(!String(txt).startsWith(TAG + '|')) txt = prompt('Pega aquí (Ctrl+V) la clase copiada con «Crear clase en Wise»:') || '';
+      try{ if(String(txt).startsWith(TAG + '|')) D = JSON.parse(txt.slice(TAG.length + 1)); }catch(e){}
+    }
+    if(!D || !D.maestro) return caja('Primero copia la clase: abre en Wise2 la <b>clase del año anterior</b> que quieres repetir y toca este botón allí. Luego vuelve a <b>Add Class</b> y tócalo otra vez.');
+    if(D.usada && !confirm('Ya llenaste una clase con la copia de «' + (D.de || D.maestro) + '» (' + hace(D.usada) + ').\n\n¿Llenar esta también con los mismos datos? Si es otra clase, cancela y cópiala primero.'))
+      return caja('No se llenó nada. Abre la clase que quieres repetir, toca este botón allí para copiarla y vuelve a <b>Add Class</b>.');
+    const cab = '<b>' + esc(D.de || D.maestro) + '</b><br>';
+    const R = [];
+    const fila = (t, r, v) => R.push({ t, st: typeof r === 'string' ? r : (r && r.st) || 'sin', v: v != null ? v : (r && r.v) || '' });
+    // Details
+    const enDet = () => etiquetas(L.edificio).length > 0 || etiquetas(L.tipo).length > 0;
+    caja(cab + 'Details: abriendo la pestaña…', true);
+    if(!enDet()) await tocar(botonTxt(RE_DET, enBarra), enDet, 2500);
+    if(!enDet()) return caja(cab + 'No encontré los campos de <b>Details</b> (Building, Class Type…). Abre la pestaña Details de Add Class y vuelve a tocar este botón.', false, true);
+    caja(cab + 'Details: maestro…', true);
+    fila('Maestro', await ponerMaestro(D.maestro), D.maestro);
+    if(D.equipo && !/^(none|ninguno|no)$/.test(norm(D.equipo))) fila('Maestros del equipo', 'mano', D.equipo.replace(/\n+/g, ', '));
+    caja(cab + 'Details: tipo de clase y casillas…', true);
+    if(D.tipo) fila('Tipo de clase', await ponerLista(L.tipo, D.tipo), D.tipo);
+    if(D.canvas) fila('Clase de Canvas', await marcar(casilla(L.canvas), /^(yes|si|true)$/.test(norm(D.canvas))), D.canvas);
+    // El nombre "Apellidos (Period)" lo pone Wise solo; se personaliza únicamente si la clase anterior tenía otro.
+    const auto = !D.nombre || (!!D.periodo && norm(D.nombre) === norm(D.maestro.split(',')[0] + ' (' + D.periodo + ')'));
+    if(!auto){
+      const s = await marcar(casilla(RE_PERSO), true);
+      let st = s === 'ya' ? 'ok' : s;
+      if(s === 'ok' || s === 'ya'){
+        await pausa(300);
+        const esTxt = c => esCtrl(c) && (c.tagName === 'TEXTAREA' || (c.tagName === 'INPUT' && c.getAttribute('role') !== 'combobox' && c.type !== 'number'));
+        const e = etiquetas(RE_PERSO)[0], i = (e && controlDe(e, esTxt)) || controles(L.nombre, esTxt)[0];
+        st = i ? await escribir(i, D.nombre) : 'sin';
+      }
+      fila('Nombre de la clase', st, D.nombre);
+    } else if(D.nombre) fila('Nombre de la clase', 'auto', D.nombre);
+    caja(cab + 'Details: edificio y salón…', true);
+    const rE = await ponerLista(L.edificio, D.edificio); if(D.edificio) fila('Edificio', rE, D.edificio);
+    if(D.salon){
+      if(rE.st === 'ok') await esperar(() => { const c = controles(L.salon)[0]; return !!c && !c.disabled && c.getAttribute('aria-disabled') !== 'true' && (c.tagName !== 'SELECT' || [...c.options].some(o => puntaje(texto(o), D.salon) >= 60)); }, 4000);
+      fila('Salón', await ponerLista(L.salon, D.salon), D.salon);
+    }
+    caja(cab + 'Details: cupo, idiomas y país…', true);
+    if(D.cupo) fila('Cupo máximo', await ponerCupo(D.cupo), D.cupo);
+    if(D.matIdioma) fila('Idioma de materiales', await ponerLista(L.matIdioma, D.matIdioma), D.matIdioma);
+    if(D.habIdioma) fila('Idioma hablado', await ponerLista(L.habIdioma, D.habIdioma), D.habIdioma);
+    if(D.pais) fila('País', await ponerLista(L.pais, D.pais), D.pais);
+    // Class Sessions: el Period pone la hora y la duración; las fechas del periodo nuevo no se tocan.
+    caja(cab + 'Class Sessions: abriendo la pestaña…', true);
+    const enSes = () => etiquetas(/^(start time|hora de inicio|schedule type|tipo de horario|time zone|zona horaria)$/).length > 0;
+    let sesOk = enSes() || await tocar(botonTxt(RE_SES, enBarra), enSes, 2500);
+    if(!sesOk) sesOk = await tocar(botonTxt(/^(continue to schedule|continuar( al horario)?)$/), enSes, 2500);
+    if(sesOk){
+      if(D.periodo){
+        caja(cab + 'Class Sessions: Period ' + esc(D.periodo) + '…', true);
+        const r = await ponerLista(L.periodo, D.periodo, igual(D.periodo));
+        await pausa(400);
+        const hi = uno(leer(L.inicio));
+        fila('Period (hora)', r, D.periodo + (hi ? ' · inicio ' + hi : ''));
+      } else fila('Period (hora)', 'mano', 'no se copió: elígelo tú');
+      if(Array.isArray(D.dias) && D.dias.length === 7){
+        const malos = [];
+        for(let i = 0; i < 7; i++){ const c = casilla(DIAS[i]); if(!c){ if(D.dias[i]) malos.push(NDIA[i]); continue; } if(await marcar(c, D.dias[i]) === 'fallo') malos.push(NDIA[i]); }
+        fila('Días de clase', malos.length ? 'fallo' : 'ok', diasTxt(D.dias) + (malos.length ? ' · revisa: ' + malos.join(', ') : ''));
+      }
+    } else fila('Class Sessions', 'fallo', 'no pude abrir la pestaña (¿falta algo en Details?)');
+    // Lessons → Auto Create: Periodo 1 de la primera a MITAD; Periodo 2 de MITAD+1 a la última.
+    if(sesOk){
+      caja(cab + 'Lessons: abriendo la pestaña…', true);
+      const enLec = () => etiquetas(RE_AUTO).length > 0 || !!botonTxt(RE_APLICAR) || etiquetas(/^(selection mode|modo de seleccion)$/).length > 0;
+      const lecOk = enLec() || await tocar(botonTxt(RE_LEC, enBarra), enLec, 2500);
+      let N = termino();
+      if(lecOk && N !== 1 && N !== 2) N = +String(prompt('¿La clase nueva es del Periodo 1 o del Periodo 2? Escribe 1 o 2 (para elegir las lecciones):') || '').trim();
+      if(!lecOk) fila('Lecciones', 'fallo', 'no pude abrir la pestaña Lessons');
+      else if(N !== 1 && N !== 2) fila('Lecciones', 'mano', 'no supe si es Periodo 1 o 2: elígelas tú');
+      else {
+        let [a, b] = leccionCtrls();
+        if(!a || !b){
+          const lt = botonTxt(/^(lesson tools|herramientas de lecciones)$/);
+          if(lt){
+            await tocar(lt);
+            const ac = [...document.querySelectorAll('[role=menuitem],[role=option],li,button,a')].find(x => fuera(x) && visible(x) && RE_AUTO.test(norm(texto(x))));
+            if(ac){ await tocar(ac); await pausa(600); } else cerrarMenu(lt);
+          }
+          [a, b] = leccionCtrls();
+        }
+        const rango = N === 1 ? 'primera → ' + MITAD : (MITAD + 1) + ' → última';
+        if(!a || !b) fila('Lecciones (Periodo ' + N + ')', 'sin', rango + ': no encontré las listas de lección inicial y final');
+        else {
+          caja(cab + 'Lessons: eligiendo ' + rango + '…', true);
+          const tA = leccion(await listaDe(a), N === 1 ? 0 : MITAD + 1);
+          const rA = tA ? await elegir(a, t => norm(t) === norm(tA) ? 100 : 0, [tA]) : { st: 'noesta' };
+          await pausa(400);
+          [a, b] = leccionCtrls();
+          const tB = b ? leccion(await listaDe(b), N === 1 ? MITAD : -1) : '';
+          const rB = tB ? await elegir(b, t => norm(t) === norm(tB) ? 100 : 0, [tB]) : { st: 'noesta' };
+          const bien = r => r.st === 'ok' || r.st === 'ya';
+          fila('Lecciones (Periodo ' + N + ')', bien(rA) && bien(rB) ? 'ok' : !bien(rA) ? rA.st : rB.st, '«' + (tA || '?') + '» → «' + (tB || '?') + '»');
+          if(bien(rA) && bien(rB)){
+            const ap = botonTxt(RE_APLICAR);
+            if(ap && !ap.disabled && ap.getAttribute('aria-disabled') !== 'true'){
+              const antes = new Set([...document.querySelectorAll('[role=dialog],[role=alertdialog]')].filter(visible));
+              await tocar(ap); await pausa(1000);
+              const dlg = [...document.querySelectorAll('[role=dialog],[role=alertdialog]')].find(d => fuera(d) && visible(d) && !antes.has(d));
+              fila('Apply Schedule', dlg ? 'dudoso' : 'ok', dlg ? 'Wise mostró un mensaje: «' + uno(texto(dlg)).slice(0, 120) + '»' : 'aplicado');
+            } else fila('Apply Schedule', 'mano', ap ? 'el botón está desactivado: revisa el calendario' : 'no encontré el botón');
+          }
+        }
+      }
+    }
+    // Fin: se resalta "Create a New Class" para que la persona revise y lo presione.
+    D.usada = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){}
+    const cr = botonTxt(RE_CREAR);
+    if(cr){ try{ cr.style.outline = '3px solid #C2591C'; cr.style.outlineOffset = '3px'; cr.scrollIntoView({ block: 'center' }); }catch(e){} }
+    const COL = { ok: '#1E7B4A', ya: '#1E7B4A', ilim: '#1E7B4A', auto: '#5C7080', escrito: '#A8670A', mano: '#A8670A', dudoso: '#A8670A' };
+    const MSG = { ok: '✓', ya: '✓ ya estaba', escrito: '⚠ no estaba en la lista: lo escribí, revísalo', ilim: '✓ sin límite', auto: 'lo pone Wise', mano: '✍ hazlo tú', dudoso: '⚠ revísalo', noesta: '✗ no está en la lista de Wise', sin: '✗ no encontré el campo', fallo: '✗ no se pudo', vacio: '' };
+    const malo = R.some(r => /^(noesta|sin|fallo|dudoso|escrito)$/.test(r.st));
+    caja(cab + tabla(R.map(r => [r.t, esc(r.v) + ' <span style="white-space:nowrap;font-weight:700;color:' + (COL[r.st] || '#C0392B') + '">' + (MSG[r.st] != null ? MSG[r.st] : r.st) + '</span>']))
+      + '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #E1E8EB">' + (malo ? 'Completa a mano lo marcado con ✗ o ⚠. ' : '') + 'Revisa las tres pestañas y presiona <b>Create a New Class</b>' + (cr ? ' (lo dejé resaltado)' : '') + '. Para la siguiente clase: abre la clase anterior, toca este botón para copiarla y vuelve a Add Class.</div>', !malo, malo);
+  };
+  (async () => {
+    if(!/wise2?\.churchofjesuschrist\.org/i.test(location.hostname)) return caja('Abre Wise2: la <b>clase del año anterior</b> para copiarla, o <b>Add Class</b> para crear la nueva, y vuelve a tocar este botón.');
+    const ruta = location.pathname;
+    if(/\/addclass\b/i.test(ruta)) return pegar();
+    if(/\/classes\/\d+/i.test(ruta)) return copiarClase();
+    if(botonTxt(/^(create a new class|crear una nueva clase)$/)) return pegar();
+    caja('Abre en Wise2 la <b>clase del año anterior</b> que quieres repetir (para copiarla) o la pantalla <b>Add Class</b> del periodo nuevo (para llenarla) y vuelve a tocar este botón.');
+  })().catch(e => caja('Algo falló: ' + esc((e && e.message) || e) + '.', false, true));
+}
+/* ---------- Herramientas: los botones de favoritos para Wise2 ---------- */
+const HERRAMIENTAS = [
+  { id:'pase', t:'Pasar asistencia', s:'Wise2 · Students → Attendance: marca en verde a los que asistieron, con lo copiado en la Planilla de la clase.', ico:'check', href:() => wisePaseHref(), fn:() => WISE_PASE, ayuda:() => ayudaPaseWise() },
+  { id:'anio', t:'Crear año en Wise', s:'Wise2 · Crear curso académico: escribe las fechas de cada periodo y marca los días sin clase, con lo copiado en Periodos y feriados.', ico:'cal', href:() => wiseAnioHref(), fn:() => WISE_ANIO, ayuda:() => ayudaAnioWise() },
+  { id:'clase', t:'Crear clase en Wise', s:'Wise2 · Seminarios: copia una clase del año anterior y la llena en Add Class (Details, Period y lecciones de Auto Create).', ico:'copy', href:() => wiseClaseHref(), fn:() => WISE_CLASE, ayuda:() => ayudaClaseWise() }
+];
+function renderHerramientas(){
+  CUR = { type:'herramientas', code:null };
+  const ver = h => (String(h.fn()).match(/VER = '(v\d+)'/) || [])[1] || '';
+  app.innerHTML = topbar({ back:'#/', title:'Herramientas', sub:'Administración' }) + `<main class="wrap">
+    <p class="hint" style="margin:0 2px 12px">Botones para la <b>barra de favoritos</b> del navegador (si no la ves: Ctrl+Shift+B). Arrastra cada uno una sola vez y úsalo dentro de Wise2. Si aquí cambia su versión, arrástralo de nuevo y borra el anterior.</p>
+    ${HERRAMIENTAS.map(h => `<section class="card hr-card">
+      <div class="hr-h"><span class="ico ${h.id === 'clase' ? 'g' : 't'}">${ICON[h.ico]}</span><div class="hr-t"><b>${esc(h.t)}</b><small>${esc(h.s)}</small></div></div>
+      ${h.id === 'clase' ? `<label class="hr-cfg">Lección donde termina el Periodo 1 <input class="inp" type="number" id="hrMitad" min="2" max="400" value="${wiseClaseMitad()}"><small>El Periodo 2 empieza en la siguiente</small></label>` : ''}
+      <div class="hr-acc"><a class="btn primary" data-bm="${h.id}" href="${h.href()}" draggable="true" style="cursor:grab" title="Arrástralo a la barra de favoritos">${ICON[h.ico]} ${esc(h.t)}</a><button class="btn" data-ay="${h.id}">${ICON.help} Cómo se usa</button>${ver(h) ? `<span class="hr-ver">versión ${ver(h)}</span>` : ''}</div>
+    </section>`).join('')}
+  </main>`;
+  bindTop();
+  $$('[data-bm]').forEach(a => a.onclick = e => { e.preventDefault(); toast('Arrástralo a la barra de favoritos; se usa dentro de Wise2', 'warn', {ms:3600}); });
+  $$('[data-ay]').forEach(b => b.onclick = () => HERRAMIENTAS.find(h => h.id === b.dataset.ay).ayuda());
+  const m = $('#hrMitad');
+  if(m) m.onchange = () => {
+    const n = Math.round(+m.value);
+    if(!(n >= 2 && n <= 400)){ m.value = wiseClaseMitad(); toast('Escribe un número de lección entre 2 y 400', 'warn'); return; }
+    LS.set('ca_wc_mitad', n);
+    $('[data-bm="clase"]').href = wiseClaseHref();
+    toast(`Listo: Periodo 1 hasta la ${n} y Periodo 2 desde la ${n + 1}. Vuelve a arrastrar «Crear clase en Wise» a tus favoritos (y borra el anterior).`, 'ok', {ms:6000});
+  };
 }
 function renderClassShare(cls, body){
   if(cls.remote) return renderRemoteShare(cls, body);
