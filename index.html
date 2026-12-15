@@ -213,7 +213,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible,label:focus-visible,[
 .inf-f .gr-lab{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);min-width:0}
 .gr-lab .seg{align-self:flex-start}
 .gr-prog1{font-size:15px;color:var(--ink);padding:9px 0}
-@media(min-width:1000px){.wrap.full .inf-f.gr-f{grid-template-columns:150px auto minmax(0,240px) minmax(0,1fr)}.wrap.full .inf-f.gr-fp{grid-template-columns:150px auto minmax(0,1fr)}}
+@media(min-width:1000px){.wrap.full .inf-f.gr-f{grid-template-columns:130px auto minmax(0,200px) minmax(0,240px) minmax(0,1fr)}.wrap.full .inf-f.gr-fp{display:flex;flex-wrap:wrap}.wrap.full .inf-f.gr-fp>label{flex:0 1 220px}.wrap.full .inf-f.gr-fp>label:last-child{flex:1 1 240px}}
+.gr-sync{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;border:1px solid var(--green-100);background:var(--green-50);color:var(--green-2);border-radius:999px;padding:5px 12px;font:600 12.5px/1.2 "Inter",system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.gr-sync svg{width:14px;height:14px}
+.gr-sync.cargando{border-color:var(--border);background:var(--soft);color:var(--muted)}
+.gr-sync.sin{border-color:var(--amber-100);background:var(--amber-50);color:var(--amber)}
+.gr-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(30,132,73,.18)}
 .btn-row.gr-acc>.btn{flex:0 0 auto}
 @media(max-width:640px){.btn-row.gr-acc>.btn{flex:1 1 140px}}
 .gr-acc{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
@@ -2370,6 +2375,8 @@ const SB = {
     this.stopWatch();
     if(this.global){ try{ this.client.removeChannel(this.global); }catch(e){} this.global = null; }
     await this.client.auth.signOut({ scope:'local' });
+    // La copia local del informe Graduados (nombres de jóvenes) no se queda en el equipo al salir.
+    LS.del('ca_gr_cache');
     this.user = null; this.admin = false; this.entorno = null; ENT.activo = null; loadSettings(); ENT.aplicar(); this.mis = []; this.informes = []; this.solicitudes = []; this.barrios = null; this.counts = {solicitudes:0, alertas:0};
     Object.keys(CLASSES).forEach(c => { if(CLASSES[c].remote) delete CLASSES[c]; }); saveClasses();
     // Vuelve la sesión que tenía este dispositivo antes de entrar como administrador,
@@ -5027,7 +5034,7 @@ const GR_C = { LM:'LM', NT:'NT', AT:'AT', DYC:'DyC' };
 const GR_WISE = { LM:/book of mormon|libro de mormon/, NT:/new testament|nuevo testamento/, AT:/old testament|antiguo testamento/, DYC:/doctrine and covenants|doctrina y convenios/ };
 const GR_EST = { listo:['Completo', 'ok'], curso:['Cursando', 'cur'], compensar:['Debe compensar', 'comp'], pendiente:['Le faltan cursos', 'pend'], futuro:['Termina después', 'fut'] };
 const GR_BAJA = 0.75;   // menos de 75% de asistencia: en rojo
-const GR = { anio:0, prog:'S', k:'', q:'', est:'', visto:false };
+const GR = { anio:0, prog:'S', k:'', b:'', q:'', est:'', visto:false, fijo:false };
 const grCred = c => !!(c && (c.v === 'ok' || c.cr));
 const grNombre = f => [f.nombres, f.apellidos].filter(Boolean).join(' ').trim();
 const grPct = p => Math.round((+p || 0) * 100) + '%';
@@ -5125,29 +5132,84 @@ const grSubEstaca = (filas, prog, anio) => {
   return `${filas.length} candidato${filas.length === 1 ? '' : 's'} · ${l} completo${l === 1 ? '' : 's'}${c ? ` · ${c} debe${c === 1 ? '' : 'n'} compensar` : ''}`;
 };
 
+// Barrios de una lista, por estaca: [{ k:estaca, l:[{ v:'nucleo|barrio', t:'Barrio', c:cuántos }] }].
+const grBarrioK = f => nucleoEstaca(f.estaca) + '|' + norm(f.barrio);
+function grBarrios(filas){
+  const G = new Map();
+  filas.forEach(f => {
+    const n = nucleoEstaca(f.estaca), v = grBarrioK(f);
+    if(!G.has(n)) G.set(n, { k:f.estaca, m:new Map() });
+    const m = G.get(n).m, x = m.get(v) || { v, t:String(f.barrio || '').trim(), c:0 };
+    x.c++; m.set(v, x);
+  });
+  return [...G.values()].sort((a, b) => stakeShort(a.k).localeCompare(stakeShort(b.k), 'es'))
+    .map(g => ({ k:g.k, l:[...g.m.values()].sort((a, b) => (!a.t) - (!b.t) || a.t.localeCompare(b.t, 'es')) }));
+}
+const grBarrioOpts = (G, sel, agrupar) => {
+  const o = x => `<option value="${esc(x.v)}" ${x.v === sel ? 'selected' : ''}>${esc(x.t || 'Sin barrio')} · ${x.c}</option>`;
+  return '<option value="">Todos</option>' + (agrupar && G.length > 1 ? G.map(g => `<optgroup label="${esc(stakeShort(g.k))}">${g.l.map(o).join('')}</optgroup>`).join('') : G.flatMap(g => g.l).map(o).join(''));
+};
+// Lo que vale es lo guardado en línea (Supabase). Además se recuerdan los filtros y se guarda en este equipo
+// una copia de la última lista vista, para mostrarla al instante al refrescar y verla aunque se caiga el internet.
+const GR_LS = 'ca_gr_f', GR_CACHE = 'ca_gr_cache';
+const grCacheK = anio => ((SB.entorno && SB.entorno.id) || '') + '|' + anio;
+function grCacheLeer(anio){ const c = (LS.get(GR_CACHE, {}) || {})[grCacheK(anio)]; return c && c.d && Array.isArray(c.d.filas) ? c : null; }
+function grCacheGuardar(anio, d){
+  try{
+    const all = LS.get(GR_CACHE, {}) || {};
+    all[grCacheK(anio)] = { t:new Date().toISOString(), d };
+    Object.keys(all).sort((a, b) => String(all[b].t).localeCompare(String(all[a].t))).slice(3).forEach(k => delete all[k]);
+    localStorage.setItem(GR_CACHE, JSON.stringify(all));
+  }catch(e){ /* sin espacio en el equipo: la lista sigue en línea */ }
+}
+const grHora = t => { try{ return new Date(t).toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' }); }catch(e){ return ''; } };
+
 async function renderInformeGraduados(){
   const YO = CUR = { type:'informe-gr', code:null };
   app.innerHTML = topbar({ back:'#/informes', title:'Graduados', sub:'Informes · Seminarios e Institutos' }) + `<main class="wrap wide full"><div id="grBody">${loadingHTML('Cargando la lista…')}</div></main>`;
   bindTop();
-  const body = $('#grBody'), hoyA = +todayISO().slice(0, 4), ESTS = grEstacas();
+  const body = $('#grBody'), hoyA = +todayISO().slice(0, 4), ESTS = grEstacas(), primera = !GR.visto;
+  // Al abrir la app (o refrescar): los filtros de la última vez.
+  if(primera){
+    const g = LS.get(GR_LS, null);
+    if(g && typeof g === 'object'){ if(+g.anio >= 2000 && +g.anio <= 2100){ GR.anio = +g.anio; GR.fijo = true; } if(g.prog === 'S' || g.prog === 'I') GR.prog = g.prog; GR.k = g.k || ''; GR.b = g.b || ''; }
+  }
   if(!GR.anio) GR.anio = hoyA;
   if(GR.k && !ESTS.includes(GR.k)) GR.k = '';
-  let D = null;
-  const cargar = async () => { const d = await SB.rpc('graduados_admin', { su_anio:GR.anio }); d.filas = d.filas || []; d.anios = (d.anios || []).map(Number); d.enlaces = d.enlaces || {}; D = d; };
+  let D = null, sync = { modo:'cargando', t:null };
+  const cargar = async () => {
+    const d = await SB.rpc('graduados_admin', { su_anio:GR.anio });
+    d.filas = d.filas || []; d.anios = (d.anios || []).map(Number); d.enlaces = d.enlaces || {};
+    D = d; sync = { modo:'ok', t:new Date().toISOString() }; grCacheGuardar(GR.anio, D);
+  };
   const falla = e => { console.error(e); const s = String(e && (e.message || e.code));
     body.innerHTML = `<div class="warn-box">${/graduados_|schema cache|PGRST202|does not exist|42P01|42883/i.test(s) ? 'Falta actualizar la base de datos (migración 0055).' : esc(errMsg(e))}</div>`; };
-  try{
-    await cargar();
-    // La primera vez, si el año actual no tiene datos, abre el último que sí tiene.
-    if(!GR.visto && !D.filas.length && D.anios.length){ GR.anio = Math.max(...D.anios); await cargar(); }
-  }catch(e){ falla(e); return; }
-  GR.visto = true;
-  if(!D.filas.some(f => f.programa === GR.prog) && D.filas.length) GR.prog = GR.prog === 'S' ? 'I' : 'S';
+  const syncHTML = () => sync.modo === 'ok' ? `<span class="gr-dot"></span>Guardado en línea · ${esc(grHora(sync.t))}`
+    : sync.modo === 'sin' ? `${ICON.cloud} Sin conexión · copia de ${esc(fechaCorta(sync.t))}` : `${ICON.refresh} Actualizando…`;
+  const pintarSync = () => { const s = $('#grSync'); if(s){ s.className = 'gr-sync ' + sync.modo; s.innerHTML = syncHTML(); } };
+  // Abre un año: primero la copia de este equipo (al instante) y enseguida lo guardado en línea.
+  const abrir = async () => {
+    const c = grCacheLeer(GR.anio);
+    if(c){ D = c.d; sync = { modo:'cargando', t:c.t }; paint(); }
+    else body.innerHTML = loadingHTML('Cargando ' + GR.anio + '…');
+    try{
+      await cargar();
+      // La primera vez (sin filtros guardados), si el año actual no tiene datos, abre el último que sí tiene.
+      if(primera && !GR.fijo && !GR.visto && !D.filas.length && D.anios.length){ GR.anio = Math.max(...D.anios); await cargar(); }
+    }catch(e){
+      if(!c){ falla(e); return; }
+      console.error(e); sync = { modo:'sin', t:c.t }; toast('Sin conexión: ves la copia guardada en este equipo.', 'error', { ms:4500 });
+    }
+    GR.visto = true;
+    if(D.filas.length && !D.filas.some(f => f.programa === GR.prog)) GR.prog = GR.prog === 'S' ? 'I' : 'S';
+    if(CUR === YO) conservarVista(body, paint);
+  };
   const guardar = async filas => {
     const r = (await SB.rpc('graduados_guardar', { filas })) || [];
     r.forEach(x => { const i = D.filas.findIndex(f => f.id === x.id); if(i >= 0) D.filas[i] = x; else D.filas.push(x); });
     D.filas = D.filas.filter(f => +f.anio === GR.anio);
     r.forEach(x => { if(!D.anios.includes(+x.anio)) D.anios.push(+x.anio); });
+    sync = { modo:'ok', t:new Date().toISOString() }; grCacheGuardar(GR.anio, D);
     if(CUR === YO) conservarVista(body, paint);
     return r;
   };
@@ -5155,22 +5217,28 @@ async function renderInformeGraduados(){
   const ctx = () => ({ D, anio:GR.anio, prog:GR.prog, ESTS, guardar, recargar });
 
   const paint = () => {
-    if(CUR !== YO) return;
+    if(CUR !== YO || !D) return;
+    try{ localStorage.setItem(GR_LS, JSON.stringify({ anio:GR.anio, prog:GR.prog, k:GR.k, b:GR.b })); }catch(e){}
     const anio = GR.anio, cur = venSigueme(anio), S = GR.prog === 'S';
     const anios = [...new Set([...D.anios, hoyA, hoyA + 1, anio])].sort((a, b) => b - a);
     const nS = D.filas.filter(f => f.programa === 'S').length, nI = D.filas.filter(f => f.programa === 'I').length;
     const qn = norm(GR.q), nk = GR.k ? nucleoEstaca(GR.k) : '';
-    const base = D.filas.filter(f => f.programa === GR.prog && (!nk || nucleoEstaca(f.estaca) === nk) && (!qn || norm(grNombre(f) + ' ' + f.barrio).includes(qn)));
+    const delProg = D.filas.filter(f => f.programa === GR.prog && (!nk || nucleoEstaca(f.estaca) === nk));
+    const BAR = grBarrios(delProg);
+    if(GR.b && !BAR.some(g => g.l.some(x => x.v === GR.b))) GR.b = '';
+    const base = delProg.filter(f => (!GR.b || grBarrioK(f) === GR.b) && (!qn || norm(grNombre(f) + ' ' + f.barrio).includes(qn)));
     const vis = base.filter(f => grPasa(f, S ? grInfo(f, anio) : null, GR.est));
-    const G = grGrupos(vis, ESTS.filter(k => !nk || nucleoEstaca(k) === nk)).filter(g => g.filas.length || !(GR.est || qn));
+    const G = grGrupos(vis, ESTS.filter(k => !nk || nucleoEstaca(k) === nk)).filter(g => g.filas.length || !(GR.est || qn || GR.b));
     const vacio = !D.filas.some(f => f.programa === GR.prog);
     body.innerHTML = `<section class="card">
         <div class="inf-top"><div><h2 style="margin:0">Graduados ${anio}</h2>
-          <p class="meta" style="margin:2px 0 0">${S ? `Candidatos a graduarse de Seminarios: su avance en los cuatro cursos (dos periodos cada uno). Se gradúan con los 8 créditos. Este año el curso es <b>${esc(LIBRO_N[cur])}</b>.` : 'Candidatos a graduarse de Institutos y los que ya se graduaron.'}</p></div></div>
+          <p class="meta" style="margin:2px 0 0">${S ? `Candidatos a graduarse de Seminarios: su avance en los cuatro cursos (dos periodos cada uno). Se gradúan con los 8 créditos. Este año el curso es <b>${esc(LIBRO_N[cur])}</b>.` : 'Candidatos a graduarse de Institutos y los que ya se graduaron.'}</p></div>
+          <button type="button" class="gr-sync ${sync.modo}" id="grSync" title="Cada cambio se guarda en línea al momento y se ve igual en cualquier equipo. Toca para volver a cargar.">${syncHTML()}</button></div>
         <div class="inf-f gr-f">
           <label>Año<select class="inp" id="grAnio">${anios.map(a => `<option value="${a}" ${a === anio ? 'selected' : ''}>${a}${D.anios.includes(a) ? '' : ' · sin datos'}</option>`).join('')}</select></label>
           <div class="gr-lab"><span>Programa</span><div class="seg" id="grProg"><button type="button" data-p="S" class="${S ? 'on' : ''}">Seminarios · ${nS}</button><button type="button" data-p="I" class="${S ? '' : 'on'}">Institutos · ${nI}</button></div></div>
           <label>Estaca<select class="inp" id="grK"><option value="">Todas</option>${ESTS.map(k => `<option value="${esc(k)}" ${GR.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>
+          <label>Barrio<select class="inp" id="grB" ${BAR.length ? '' : 'disabled'}>${grBarrioOpts(BAR, GR.b, !nk)}</select></label>
           <label>Buscar<input class="inp" id="grQ" type="search" placeholder="Nombre o barrio" autocomplete="off" value="${esc(GR.q)}"></label>
         </div>
         <div class="btn-row gr-acc">
@@ -5186,13 +5254,19 @@ async function renderInformeGraduados(){
       ${grKpis(base, GR.prog, anio, GR.est)}
       ${S ? grLeyenda(anio, true) : ''}
       <div class="grd-grid">${G.map(g => `<section class="card grd-card">
-        <div class="ec-ch"><h3>${esc(stakeShort(g.k).toUpperCase())}</h3><small>${g.filas.length ? grSubEstaca(g.filas, GR.prog, anio) : 'sin candidatos'}</small>
+        <div class="ec-ch"><h3>${esc(stakeShort(g.k).toUpperCase())}</h3><small>${g.filas.length ? grSubEstaca(g.filas, GR.prog, anio) : 'sin candidatos'}${GR.b && g.filas.length ? ' · ' + esc(g.filas[0].barrio || 'sin barrio') : ''}</small>
           <span class="gr-ch-b"><button class="btn sm ghost" data-addk="${esc(g.k)}" title="Agregar en ${esc(stakeShort(g.k))}">${ICON.plus} Agregar</button><button class="btn sm ghost" data-shk="${esc(g.k)}" title="Enlace de ${esc(stakeShort(g.k))}">${ICON.share} Enlace</button></span></div>
         ${g.filas.length ? `<div class="gr-list">${S ? grEncS(anio) : grEncI()}${g.filas.map((f, i) => S ? grFilaS(f, i + 1, anio, true) : grFilaI(f, i + 1, true)).join('')}</div>` : '<p class="hint" style="margin:0">Nadie en esta estaca.</p>'}
       </section>`).join('') || '<div class="empty">Nadie coincide con el filtro.</div>'}</div>`}`;
-    $('#grAnio').onchange = async e => { GR.anio = +e.target.value; GR.est = ''; body.innerHTML = loadingHTML('Cargando ' + GR.anio + '…'); try{ await cargar(); paint(); }catch(err){ falla(err); } };
-    $$('#grProg [data-p]').forEach(b => b.onclick = () => { if(GR.prog === b.dataset.p) return; GR.prog = b.dataset.p; GR.est = ''; paint(); });
+    $('#grSync').onclick = async () => {
+      sync = { modo:'cargando', t:sync.t }; pintarSync();
+      try{ await cargar(); if(CUR === YO) conservarVista(body, paint); toast('✓ Al día con lo guardado en línea', 'ok'); }
+      catch(e){ console.error(e); const c = grCacheLeer(GR.anio); sync = { modo:'sin', t:c ? c.t : null }; pintarSync(); toast('Sin conexión: ' + errMsg(e), 'error'); }
+    };
+    $('#grAnio').onchange = e => { GR.anio = +e.target.value; GR.est = ''; GR.b = ''; GR.fijo = true; abrir(); };
+    $$('#grProg [data-p]').forEach(b => b.onclick = () => { if(GR.prog === b.dataset.p) return; GR.prog = b.dataset.p; GR.est = ''; GR.b = ''; paint(); });
     $('#grK').onchange = e => { GR.k = e.target.value; paint(); };
+    $('#grB').onchange = e => { GR.b = e.target.value; if(GR.b && !GR.k){ const n = GR.b.split('|')[0]; GR.k = ESTS.find(k => nucleoEstaca(k) === n) || ''; } paint(); };
     $('#grQ').oninput = e => { GR.q = e.target.value; conservarVista(body, paint); };
     $$('[data-est]', body).forEach(b => b.onclick = () => { GR.est = GR.est === b.dataset.est ? '' : b.dataset.est; conservarVista(body, paint); });
     $$('.gr-row[data-id]', body).forEach(r => {
@@ -5204,13 +5278,22 @@ async function renderInformeGraduados(){
     $$('[data-addk]', body).forEach(b => b.onclick = () => grEditarAlumno(null, { ...ctx(), k:b.dataset.addk }));
     $('#grSh').onclick = () => grCompartir(ctx());
     $$('[data-shk]', body).forEach(b => b.onclick = () => grCompartir({ ...ctx(), solo:b.dataset.shk }));
-    $('#grImp').onclick = () => grImportar(ctx(), async a => { GR.anio = a; GR.est = ''; await recargar(); });
+    $('#grImp').onclick = () => grImportar(ctx(), async a => { GR.anio = a; GR.est = ''; GR.fijo = true; await recargar(); });
     const asis = $('#grAsis'); if(asis) asis.onclick = () => grCompletar(ctx());
     const sug = $('#grSug'); if(sug) sug.onclick = () => grSugerir(ctx());
     $('#grXl').onclick = () => grExcel(D, anio).catch(e => toast(errMsg(e), 'error'));
     $('#grRes').onclick = () => copyText(grResumen(D, anio, ESTS), 'Resumen copiado');
   };
-  paint();
+  await abrir();
+  // Si otro equipo cambia algo, aparece solo mientras el informe está abierto.
+  const iv = setInterval(async () => {
+    if(CUR !== YO){ clearInterval(iv); return; }
+    if(document.hidden || layer.innerHTML || !D) return;
+    const antes = JSON.stringify(D.filas);
+    try{ await cargar(); }catch(e){ if(sync.modo !== 'sin'){ sync = { modo:'sin', t:sync.t }; pintarSync(); } return; }
+    if(CUR !== YO) return;
+    if(JSON.stringify(D.filas) !== antes) conservarVista(body, paint); else pintarSync();
+  }, 60000);
 }
 
 /* Editar una casilla (curso y periodo) de un alumno de Seminarios. */
@@ -5708,10 +5791,10 @@ function grResumen(D, anio, ESTS){
 }
 
 /* Página de la estaca (enlace de solo lectura ?gr=CLAVE). */
-const GRP = { clave:'', d:null, anio:null, prog:'S', q:'', est:'' };
+const GRP = { clave:'', d:null, anio:null, prog:'S', b:'', q:'', est:'' };
 async function renderGraduadosPublico(clave){
   CUR = { type:'qr', code:null };
-  Object.assign(GRP, { clave, d:null, anio:null, prog:'S', q:'', est:'' });
+  Object.assign(GRP, { clave, d:null, anio:null, prog:'S', b:'', q:'', est:'' });
   app.innerHTML = qrShell(loadingHTML('Abriendo la lista…'));
   await grpCargar();
 }
@@ -5737,7 +5820,9 @@ function grpPintar(){
   const anio = GRP.anio || +todayISO().slice(0, 4), S = GRP.prog === 'S', cur = venSigueme(anio);
   const nS = d.filas.filter(f => f.programa === 'S').length, nI = d.filas.length - nS;
   const qn = norm(GRP.q), ests = d.estaca === '*' ? grEstacas() : [d.estaca];
-  const base = d.filas.filter(f => f.programa === GRP.prog && (!qn || norm(grNombre(f) + ' ' + f.barrio).includes(qn)));
+  const delProg = d.filas.filter(f => f.programa === GRP.prog), BAR = grBarrios(delProg);
+  if(GRP.b && !BAR.some(g => g.l.some(x => x.v === GRP.b))) GRP.b = '';
+  const base = delProg.filter(f => (!GRP.b || grBarrioK(f) === GRP.b) && (!qn || norm(grNombre(f) + ' ' + f.barrio).includes(qn)));
   const vis = base.filter(f => grPasa(f, S ? grInfo(f, anio) : null, GRP.est));
   const G = grGrupos(vis, d.estaca === '*' ? [] : ests).filter(g => g.filas.length);
   const lugar = d.estaca === '*' ? 'Todas las estacas' : (/district/i.test(d.estaca) ? 'Distrito ' : 'Estaca ') + stakeShort(d.estaca);
@@ -5746,6 +5831,7 @@ function grpPintar(){
     <section class="card"><div class="inf-f gr-f gr-fp" style="margin-top:0">
       ${d.anios.length > 1 ? `<label>Año<select class="inp" id="gpAnio">${d.anios.slice().sort((a, b) => b - a).map(a => `<option value="${a}" ${a === anio ? 'selected' : ''}>${a}</option>`).join('')}</select></label>` : ''}
       ${nS && nI ? `<div class="gr-lab"><span>Programa</span><div class="seg" id="gpProg"><button type="button" data-p="S" class="${S ? 'on' : ''}">Seminarios · ${nS}</button><button type="button" data-p="I" class="${S ? '' : 'on'}">Institutos · ${nI}</button></div></div>` : `<div class="gr-lab"><span>Programa</span><b class="gr-prog1">${S ? 'Seminarios' : 'Institutos'}</b></div>`}
+      <label>Barrio<select class="inp" id="gpB" ${BAR.length ? '' : 'disabled'}>${grBarrioOpts(BAR, GRP.b, d.estaca === '*')}</select></label>
       <label>Buscar<input class="inp" id="gpQ" type="search" placeholder="Nombre o barrio" autocomplete="off" value="${esc(GRP.q)}"></label>
     </div></section>
     ${!d.filas.length ? `<div class="empty">Todavía no hay candidatos en la lista de ${anio}.</div>` : `
@@ -5755,8 +5841,9 @@ function grpPintar(){
       <div class="gr-list">${S ? grEncS(anio) : grEncI()}${g.filas.map((f, i) => S ? grFilaS(f, i + 1, anio, false) : grFilaI(f, i + 1, false)).join('')}</div></section>`).join('') || '<div class="empty">Nadie coincide con el filtro.</div>'}</div>`}
     <p class="hint" style="margin:10px 2px">${S ? `Se gradúan de Seminarios con los 8 créditos: dos periodos de cada curso. Este año el curso es ${esc(LIBRO_N[cur])}; su casilla muestra el % de asistencia y queda en verde cuando Wise le da el crédito. ` : ''}Lista compartida por el administrador de Seminarios e Institutos para los líderes. Tiene datos personales de los jóvenes: no la reenvíes.</p>`;
   const repintar = () => conservarVista(main, grpPintar);
-  const sa = $('#gpAnio'); if(sa) sa.onchange = async () => { GRP.anio = +sa.value; GRP.est = ''; main.innerHTML = loadingHTML('Cargando ' + GRP.anio + '…'); await grpCargar(); };
-  $$('#gpProg [data-p]').forEach(b => b.onclick = () => { GRP.prog = b.dataset.p; GRP.est = ''; grpPintar(); });
+  const sa = $('#gpAnio'); if(sa) sa.onchange = async () => { GRP.anio = +sa.value; GRP.est = ''; GRP.b = ''; main.innerHTML = loadingHTML('Cargando ' + GRP.anio + '…'); await grpCargar(); };
+  $$('#gpProg [data-p]').forEach(b => b.onclick = () => { GRP.prog = b.dataset.p; GRP.est = ''; GRP.b = ''; grpPintar(); });
+  $('#gpB').onchange = e => { GRP.b = e.target.value; repintar(); };
   $('#gpQ').oninput = e => { GRP.q = e.target.value; repintar(); };
   $$('[data-est]', main).forEach(b => b.onclick = () => { GRP.est = GRP.est === b.dataset.est ? '' : b.dataset.est; repintar(); });
 }
