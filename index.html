@@ -8196,8 +8196,8 @@ function renderTutoriales(slug){
    MAESTROS Y SUPERVISORES (#/maestros): formularios y documentos para maestros y supervisores. Pública, sin iniciar sesión.
    Cada recurso es una página aparte en maestros/<slug>/index.html.
    Se comparte como https://<app>/maestros y https://<app>/maestros/<slug> (rutas en vercel.json).
-   La solicitud de reembolso es una copia de solicitud-reembolso-sei/index.html (repositorio aparte) con la barra
-   «Maestros y Supervisores · Ir a la app» (bloque afAppNav): si el formulario cambia allá, se vuelve a copiar aquí.
+   La solicitud de reembolso es una copia de solicitud-reembolso-sei/index.html (repositorio aparte) con el tema de esta app:
+   si el formulario cambia allá, se vuelve a generar con scripts/copiar-solicitud-reembolso.ps1.
    ============================================================ */
 const MAESTROS = [
   { slug:'solicitud-de-reembolso', titulo:'Solicitud de reembolso', accion:'Llenar solicitud',

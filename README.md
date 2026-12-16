@@ -33,7 +33,13 @@ Las capturas deben llevar pixelados los nombres y datos de alumnos y maestros, p
 
 La sección **Maestros y Supervisores** (`#/maestros`) también es pública y se llega desde el inicio. Se comparte como `https://<dominio>/maestros`, y cada formulario como `https://<dominio>/maestros/<nombre>` (rutas en `vercel.json`). Cada recurso es una página autónoma en `maestros/<nombre>/index.html` con su ficha en la lista `MAESTROS` de `index.html`.
 
-La **Solicitud de reembolso** (`maestros/solicitud-de-reembolso/`) es una copia del repositorio `solicitud-reembolso-sei`, con una barra agregada en el encabezado («Maestros y Supervisores» e «Ir a la app», bloque `afAppNav`). Si el formulario cambia allá, hay que volver a copiarlo aquí y agregar de nuevo esa barra.
+La **Solicitud de reembolso** (`maestros/solicitud-de-reembolso/`) es una copia del repositorio `solicitud-reembolso-sei` vestida con el tema de esta app: encabezado azul marino con «volver», «inicio» y el título del documento (en lugar del logo de AutograFlow), los morados pasados al azul de la app, y su fondo, tarjetas, botones y tipografías. Si el formulario cambia allá, se vuelve a generar la copia con:
+
+```powershell
+pwsh -File scripts/copiar-solicitud-reembolso.ps1
+```
+
+(Por defecto toma `../solicitud-reembolso-sei/index.html`; `-Origen` permite indicar otra ruta.) La carpeta `scripts/` no se publica (`.vercelignore`).
 
 ## Enlaces para compartir
 
