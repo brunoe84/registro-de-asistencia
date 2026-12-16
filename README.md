@@ -21,6 +21,14 @@ Excepción: quien se registra con el QR de una clase sin estar en su lista deja 
 
 Este repositorio es público. No subas aquí nombres ni exportes de alumnos: van solo en Supabase, protegidos por RLS. En `index.html` solo va la clave pública de Supabase (`anon` o `publishable`). La clave `service_role` o `secret` nunca debe llegar al código ni al navegador.
 
+## Tutoriales
+
+La sección **Tutoriales** (`#/tutoriales`) es pública: se abre sin iniciar sesión y se llega desde el inicio (**Aprende → Tutoriales**). Se comparte como `https://<dominio>/tutoriales`, y cada video como `https://<dominio>/tutoriales/<nombre>`. Esas rutas están en `vercel.json`.
+
+Cada tutorial es una página autónoma en `tutoriales/<nombre>/index.html`. Las capturas van dentro del mismo archivo, así se puede descargar y abrir sin la app. Al lado va su `miniatura.jpg` de 960×540. Para agregar uno, crea su carpeta y suma su ficha en la lista `TUTORIALES` de `index.html`.
+
+Las capturas deben llevar pixelados los nombres y datos de alumnos y maestros, porque este repositorio es público.
+
 ## Base de datos
 
 El esquema, los permisos y el tiempo real están en `supabase/migrations/`. Ejecuta los archivos en orden. Cada maestro accede a las clases que adoptó o le autorizaron; el administrador accede a todas.

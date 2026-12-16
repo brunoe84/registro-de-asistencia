@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/tutoriales", "destination": "/index.html" },
+    { "source": "/tutoriales/", "destination": "/index.html" },
+    { "source": "/tutoriales/:slug", "destination": "/tutoriales/:slug/index.html" }
+  ]
+}

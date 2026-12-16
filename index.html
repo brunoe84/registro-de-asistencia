@@ -668,6 +668,33 @@ button.item:active{transform:scale(.995)}
 .foot{text-align:center;color:var(--faint);font-size:12px;margin-top:30px;line-height:1.8;user-select:none;-webkit-user-select:none}
 .foot a{color:var(--muted)}
 
+/* ---------- Tutoriales (#/tutoriales) ---------- */
+.tu-hero .btn-row{position:relative;z-index:1}
+.tu-hero .btn-row>.btn{flex:0 0 auto}
+.tu-filtros{display:flex;flex-direction:column;gap:10px}
+.tu-grid{display:grid;gap:14px}
+.tu-card{background:#fff;border:1px solid var(--border);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr)}
+@media(max-width:620px){.tu-card{grid-template-columns:minmax(0,1fr)}}
+.tu-thumb{position:relative;display:block;aspect-ratio:16/9;background:#0d1729;overflow:hidden;min-width:0}
+@media(min-width:621px){.tu-thumb{align-self:stretch;aspect-ratio:auto;min-height:164px}}
+.tu-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.tu-thumb:hover img{transform:scale(1.04)}
+.tu-play{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--gold);color:#1F1606;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.tu-play svg{width:26px;height:26px;fill:currentColor;margin-left:3px}
+.tu-dur{position:absolute;right:8px;bottom:8px;background:rgba(10,18,34,.85);color:#fff;font:700 12px/1 'Inter',sans-serif;padding:5px 7px;border-radius:6px}
+.tu-body{padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tu-tags{display:flex;flex-wrap:wrap;gap:6px}
+.tu-tag{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--blue-50);color:var(--blue-2)}
+.tu-tag.g{background:var(--gold-50);color:var(--gold-ink)}
+.tu-body h3{font-size:17px;line-height:1.3}
+.tu-body h3 a{color:var(--ink);text-decoration:none}
+.tu-body h3 a:hover{text-decoration:underline}
+.tu-body p{margin:0;color:var(--muted);font-size:13.5px}
+.tu-meta{color:var(--faint);font-size:12.5px}
+.tu-body .btn-row{margin-top:6px;gap:8px}
+.tu-body .btn-row>.btn{flex:0 0 auto}
+.item .num-badge.tu-new{background:var(--gold);color:#1F1606}
+
 /* ---------- Encabezado de clase / evento ---------- */
 /* Cinta dorada a la izquierda, como el marcador de un libro de registro. */
 .ev-head{position:relative;overflow:hidden}
@@ -1603,7 +1630,8 @@ const ICON = {
   logout: I('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'),
   gear: I('<circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'),
   link: I('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
-  help: I('<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><path d="M12 17.4h.01"/>')
+  help: I('<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><path d="M12 17.4h.01"/>'),
+  play: I('<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M10 9v6l5-3z"/>')
 };
 
 /* ============================================================
@@ -7716,6 +7744,7 @@ function route(){
   if(parts[0] === 'cursos' && parts[1]) return renderCursosPublico(parts[1]);
   if(parts[0] === 'graduados' && parts[1]) return renderGraduadosPublico(parts[1]);
   if(parts[0] === 'terminos' || parts[0] === 'privacidad') return renderLegal(parts[0]);
+  if(parts[0] === 'tutoriales') return renderTutoriales(parts[1]);
   if(parts[0] === 'entrar') return renderEntrar();
   if(parts[0] === 'supervisor') return renderSupervisor();
   if(parts[0] === 'informecoordinador' && parts[1]) return unirseMCR(parts[1]);
@@ -7814,7 +7843,7 @@ function renderHome(fresco){
   // Primera vez: solo se pregunta quién es (sin las demás opciones).
   if(necesitaIdentificarse()){
     app.innerHTML = topbar() + `<main class="wrap">${identHTML()}
-      <p class="foot"><span id="dataInfo">Check-in Asistencia</span><br><button class="link-btn" id="adminLink">Soy administrador</button> · <span id="verTap">v${APP_VERSION}</span><br><a href="#/terminos">Términos y Condiciones</a> · <a href="#/privacidad">Política de Privacidad</a></p></main>`;
+      <p class="foot"><span id="dataInfo">Check-in Asistencia</span><br><button class="link-btn" id="adminLink">Soy administrador</button> · <span id="verTap">v${APP_VERSION}</span><br><a href="#/tutoriales">Tutoriales</a> · <a href="#/terminos">Términos y Condiciones</a> · <a href="#/privacidad">Política de Privacidad</a></p></main>`;
     bindTop(); bindAdminTriggers(); bindHomeOnline();
     if(SB.user && fresco !== true) SB.refresh().then(() => { if(CUR.type === 'home') renderHome(true); }).catch(() => {});
     return;
@@ -7857,6 +7886,10 @@ function renderHome(fresco){
       </article>` : ''}
     </div>
     ${colab ? '</div>' : ''}
+    <section class="section">
+      <div class="section-h"><h2>Aprende</h2></div>
+      <button class="item" data-go="#/tutoriales"><span class="ico g">${ICON.play}</span><span class="ii"><b>Tutoriales</b><small>Videos cortos con voz y subtítulos: WISE, compensaciones y más</small></span>${tuNuevo() ? '<span class="num-badge tu-new">Nuevo</span>' : `<span class="num-badge">${TUTORIALES.length}</span>`}${ICON.next}</button>
+    </section>
     <section class="section">
       <div class="section-h"><h2>Eventos en este dispositivo</h2></div>
       ${evs.length ? evs.slice(0,12).map(ev => `<button class="item" data-go="#/evento/${ev.code}"><span class="ico t">${ICON.ticket}</span><span class="ii"><b>${esc(ev.meta.title)}</b><small>${esc([fmtDate(ev.meta.date), ev.meta.multi ? 'Multiestaca' : ev.meta.ward || ev.meta.stake].filter(Boolean).join(' · '))} · ${ev.code}</small></span><span class="num-badge">${eventRows(ev).length}</span></button>`).join('')
@@ -8054,6 +8087,85 @@ function renderLegal(k){
   app.innerHTML = topbar({ back:'#/', title:LEGAL[k].titulo, sub:'Check-in Asistencia' }) + `<main class="wrap"><section class="card legal-txt">${legalHTML(k)}
     <p class="hint"><a href="#/${k === 'terminos' ? 'privacidad' : 'terminos'}">${k === 'terminos' ? 'Ver la Política de Privacidad' : 'Ver los Términos y Condiciones'}</a></p></section></main>`;
   bindTop();
+}
+
+/* ============================================================
+   TUTORIALES (#/tutoriales): videos de ayuda para maestros y líderes. Pública, sin iniciar sesión.
+   Cada tutorial es una página aparte en tutoriales/<slug>/index.html, con su miniatura.jpg.
+   Se comparte como https://<app>/tutoriales y https://<app>/tutoriales/<slug> (rutas en vercel.json).
+   Para agregar uno: copia su carpeta en tutoriales/ y suma su ficha aquí.
+   ============================================================ */
+const TUTORIALES = [
+  { slug:'compensacioneswise2', titulo:'Cómo registrar la compensación de un alumno en WISE',
+    resumen:'Desde la lista de la clase hasta guardar: los días compensados (DMU), lectura, prueba y la nota de quién reporta.',
+    programas:['Seminarios'], temas:['WISE', 'Compensación', 'Asistencia', 'Expedientes'], duracion:'3:25', pasos:9, fecha:'2026-12-16',
+    archivo:'Tutorial-compensacion-WISE.html' },
+];
+const TU_ST = { q:'', prog:'' };
+const tuWeb = () => /^https?:$/.test(location.protocol);
+// Archivos del tutorial: absolutos en la web; relativos a index.html si la app se abre como archivo.
+const tuRuta = (t, f='') => (tuWeb() ? '/' : '') + 'tutoriales/' + t.slug + '/' + f;
+const tuVer = t => tuWeb() ? '/tutoriales/' + t.slug : tuRuta(t, 'index.html');
+const tuEnlace = t => location.origin + '/tutoriales' + (t ? '/' + t.slug : '');
+const tuNuevo = () => TUTORIALES.some(t => Date.now() - new Date(t.fecha + 'T12:00:00').getTime() < 30 * 864e5);
+async function tuCompartir(url, titulo){
+  const movil = matchMedia('(pointer:coarse)').matches && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if(movil && navigator.share){
+    try{ await navigator.share({ title:titulo, url }); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  copyText(url, 'Enlace copiado');
+}
+function tuCardHTML(t){
+  const ver = esc(tuVer(t)), web = tuWeb();
+  return `<article class="tu-card">
+    <a class="tu-thumb" href="${ver}" aria-label="Ver: ${esc(t.titulo)}"><img src="${esc(tuRuta(t, 'miniatura.jpg'))}" alt="" loading="lazy"><span class="tu-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span><span class="tu-dur">${esc(t.duracion)}</span></a>
+    <div class="tu-body">
+      <div class="tu-tags">${t.programas.map(p => `<span class="tu-tag">${esc(p)}</span>`).join('')}${t.temas.slice(0, 2).map(x => `<span class="tu-tag g">${esc(x)}</span>`).join('')}</div>
+      <h3><a href="${ver}">${esc(t.titulo)}</a></h3>
+      <p>${esc(t.resumen)}</p>
+      <span class="tu-meta">${t.pasos} pasos · ${esc(t.duracion)} min · con voz y subtítulos</span>
+      <div class="btn-row"><a class="btn primary sm" href="${ver}">${ICON.play} Ver tutorial</a>${web ? `<a class="btn sm" href="${esc(tuRuta(t, 'index.html'))}" download="${esc(t.archivo)}">${ICON.download} Descargar</a><button class="btn sm" data-tushare="${esc(t.slug)}">${ICON.share} Compartir</button>` : ''}</div>
+    </div>
+  </article>`;
+}
+function renderTutoriales(slug){
+  // #/tutoriales/<slug> abre directo la página del tutorial.
+  const t = slug && TUTORIALES.find(x => x.slug === String(slug).toLowerCase());
+  if(t){ location.replace(tuVer(t)); return; }
+  if(slug) history.replaceState(null, '', location.pathname + location.search + '#/tutoriales');
+  CUR = { type:'tutoriales', code:null };
+  const web = tuWeb();
+  app.innerHTML = topbar({ back:'#/', title:'Tutoriales', sub:'Seminarios e Institutos' }) + `<main class="wrap">
+    <section class="hero tu-hero">
+      <h1>Tutoriales</h1>
+      <p>Videos cortos, con voz y subtítulos, para maestros y líderes de <b>Seminarios e Institutos</b>. Míralos aquí, compártelos con un enlace o descárgalos para verlos sin entrar a la app.</p>
+      ${web ? `<div class="btn-row"><button class="btn gold" id="tuShareAll">${ICON.share} Compartir esta sección</button></div>` : ''}
+    </section>
+    <section class="section tu-filtros">
+      <div class="search-box sm"><span class="si">${ICON.search}</span><input id="tuQ" type="search" placeholder="Buscar: WISE, compensación…" value="${esc(TU_ST.q)}" autocomplete="off" aria-label="Buscar tutorial"></div>
+      <div class="chips" id="tuChips">${[['', 'Todos'], ['Seminarios', 'Seminarios'], ['Institutos', 'Institutos']].map(([k, l]) => `<button class="chip${TU_ST.prog === k ? ' on' : ''}" data-p="${k}">${l}</button>`).join('')}</div>
+    </section>
+    <section class="section"><div class="section-h"><h2 id="tuCount"></h2></div><div class="tu-grid" id="tuList"></div></section>
+    <p class="foot">Pronto habrá más tutoriales.</p>
+  </main>`;
+  bindTop();
+  const pintar = () => {
+    const q = norm(TU_ST.q);
+    const lista = TUTORIALES.filter(x => (!TU_ST.prog || x.programas.includes(TU_ST.prog))
+        && (!q || q.split(' ').every(w => norm([x.titulo, x.resumen, ...x.temas, ...x.programas].join(' ')).includes(w))))
+      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+    $('#tuCount').textContent = lista.length === 1 ? '1 tutorial' : lista.length + ' tutoriales';
+    $('#tuList').innerHTML = lista.length ? lista.map(tuCardHTML).join('')
+      : `<div class="empty">${q ? 'No hay tutoriales con esa búsqueda.' : 'Aún no hay tutoriales para ' + esc(TU_ST.prog) + '. Pronto agregaremos más.'}</div>`;
+    $$('[data-tushare]').forEach(b => b.onclick = () => { const x = TUTORIALES.find(y => y.slug === b.dataset.tushare); tuCompartir(tuEnlace(x), x.titulo); });
+  };
+  const qi = $('#tuQ');
+  qi.oninput = () => { TU_ST.q = qi.value; pintar(); };
+  $$('#tuChips .chip').forEach(c => c.onclick = () => { TU_ST.prog = c.dataset.p; $$('#tuChips .chip').forEach(x => x.classList.toggle('on', x === c)); pintar(); });
+  const sa = $('#tuShareAll');
+  if(sa) sa.onclick = () => tuCompartir(tuEnlace(), 'Tutoriales · Seminarios e Institutos');
+  pintar();
 }
 const TERMS_CTX = { evento:'crear un evento', crear_clase:'crear una clase', adoptar:'adoptar una clase', colaborar_clase:'colaborar en una clase', colaborar_evento:'colaborar en un evento', solicitar_acceso:'pedir acceso a una clase', supervisor:'supervisar clases', colaborar_informe:'colaborar en un informe' };
 /** Pide aceptar los términos (una vez por versión en este celular) y lo registra en línea. */
@@ -13406,6 +13518,9 @@ setInterval(() => {
 
 loadRoster();
 loadSettings();
+// Enlace corto de la sección de tutoriales: /tutoriales lo sirve esta misma página (vercel.json).
+// Se pasa a /#/tutoriales para que los demás enlaces de la app (que usan la ruta actual) sigan bien.
+if(tuWeb() && /^\/tutoriales\/?$/i.test(location.pathname)) history.replaceState(null, '', '/' + location.search + (location.hash || '#/tutoriales'));
 const params = new URLSearchParams(location.search);
 const deep = normCode(params.get('e') || params.get('c') || '');
 const deepMeta = params.get('m') ? unpackMeta(params.get('m')) : null;
