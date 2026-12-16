@@ -1,0 +1,30 @@
+{
+  "_nota": "Campos del OMSE para scripts/generar-formatos.ps1. Medidas en puntos del PDF (612 x 792), desde la esquina superior izquierda; el script las pasa a la vista previa (x 1.25). Salen de los campos rellenables del PDF original, que se quitaron de omse.pdf para que no tapen lo que se escribe.",
+  "titulo": "OMSE · Orientación para maestros y supervisores de estaca SeI",
+  "nombre": "OMSE Orientación para maestros y supervisores de estaca SeI",
+  "docId": "af-omse-sei-v2022",
+  "firma": { "x": 343.8, "y": 620.8, "w": 186.6, "h": 17.8 },
+  "campos": [
+    { "id": "o1", "caption": "Nombre de la persona llamada", "hint": "Tus nombres y apellidos completos", "x": 36.12, "y": 550.5, "w": 358.2, "h": 15.6, "size": 10,
+      "section": { "audience": "Lo llena: el maestro o supervisor", "title": "Datos personales", "desc": "Tus datos como maestro o supervisor voluntario de Seminarios e Institutos." } },
+    { "id": "o2", "caption": "Fecha de la orientación", "hint": "Ejemplo: 16/12/2026", "x": 395.88, "y": 550.5, "w": 179.4, "h": 15.6, "size": 10 },
+    { "id": "o3", "caption": "Dirección postal", "hint": "Calle, número, distrito y ciudad", "x": 36.12, "y": 574.5, "w": 358.2, "h": 15.6, "size": 10 },
+    { "id": "o4", "caption": "Teléfono (con código de área)", "hint": "Ejemplo: +51 987 654 321", "x": 395.88, "y": 574.5, "w": 179.4, "h": 15.6, "size": 10 },
+    { "id": "o5", "caption": "Ubicación del voluntariado (barrio o estaca)", "hint": "Ejemplo: Barrio San Martín, Estaca Ica", "x": 36.0, "y": 606.2, "w": 149.4, "h": 13.6, "size": 9 },
+    { "id": "o6", "caption": "Dirección de correo electrónico", "hint": "Ejemplo: nombre@gmail.com", "x": 187.08, "y": 599.6, "w": 139.8, "h": 19.9, "size": 9 },
+    { "id": "o7", "kind": "radio", "group": "Tipo de voluntariado", "caption": "Tipo de voluntariado", "option": "Maestro de seminario", "required": true, "tick": true, "x": 327.32, "y": 601.04, "w": 8, "h": 8,
+      "section": { "audience": "Lo llena: el maestro o supervisor", "title": "Tipo de voluntariado y monto aprobado", "desc": "Marca tu tipo de voluntariado. En el monto, escribe el que te aprobaron para tus movilidades; si aún no lo sabes, déjalo en blanco." } },
+    { "id": "o8", "kind": "radio", "group": "Tipo de voluntariado", "caption": "Tipo de voluntariado", "option": "Maestro de instituto", "required": true, "tick": true, "x": 434.84, "y": 601.04, "w": 8, "h": 8 },
+    { "id": "o9", "kind": "radio", "group": "Tipo de voluntariado", "caption": "Tipo de voluntariado", "option": "Supervisor de estaca", "required": true, "tick": true, "x": 327.32, "y": 611.6, "w": 8, "h": 8 },
+    { "id": "o10", "kind": "radio", "group": "Tipo de voluntariado", "caption": "Tipo de voluntariado", "option": "Otro", "required": true, "tick": true, "x": 434.84, "y": 611.6, "w": 8, "h": 8 },
+    { "id": "o11", "caption": "Si marcaste «Otro», escribe cuál", "required": false, "x": 463.56, "y": 608.9, "w": 106.56, "h": 9.7, "size": 8 },
+    { "id": "o12", "caption": "Monto de gasto aprobado", "hint": "Ejemplo: S/ 50.00", "required": false, "x": 172.44, "y": 632.6, "w": 89.28, "h": 12.6, "size": 10 },
+    { "id": "o13", "caption": "Nombre del representante autorizado de SeI", "hint": "Tu coordinador, director de instituto o director de seminario", "required": false, "x": 36.6, "y": 709.6, "w": 197.4, "h": 15.6, "size": 10,
+      "section": { "audience": "Datos de tus líderes de SeI", "title": "Información de Seminarios e Institutos de Religión", "desc": "El representante autorizado es tu coordinador, director de instituto o director de seminario. Si tienes supervisor de estaca, agrega también sus datos. Si no los tienes a la mano, puedes dejarlos en blanco." } },
+    { "id": "o14", "caption": "Teléfono del representante (con código de área)", "required": false, "x": 235.56, "y": 709.6, "w": 129.96, "h": 15.6, "size": 10 },
+    { "id": "o15", "caption": "Correo electrónico del representante", "required": false, "x": 367.08, "y": 709.6, "w": 208.8, "h": 15.6, "size": 10 },
+    { "id": "o16", "caption": "Nombre del supervisor de estaca (si se aplica)", "required": false, "x": 35.88, "y": 733.6, "w": 198.12, "h": 15.6, "size": 10 },
+    { "id": "o17", "caption": "Teléfono del supervisor de estaca", "required": false, "x": 235.56, "y": 733.6, "w": 129.96, "h": 15.6, "size": 10 },
+    { "id": "o18", "caption": "Correo electrónico del supervisor de estaca", "required": false, "x": 367.08, "y": 733.6, "w": 208.8, "h": 15.6, "size": 10 }
+  ]
+}

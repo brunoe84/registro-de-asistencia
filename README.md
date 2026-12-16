@@ -33,13 +33,22 @@ Las capturas deben llevar pixelados los nombres y datos de alumnos y maestros, p
 
 La sección **Maestros y Supervisores** (`#/maestros`) también es pública y se llega desde el inicio. Se comparte como `https://<dominio>/maestros`, y cada formulario como `https://<dominio>/maestros/<nombre>` (rutas en `vercel.json`). Cada recurso es una página autónoma en `maestros/<nombre>/index.html` con su ficha en la lista `MAESTROS` de `index.html`.
 
-La **Solicitud de reembolso** (`maestros/solicitud-de-reembolso/`) es una copia del repositorio `solicitud-reembolso-sei` vestida con el tema de esta app: encabezado azul marino con «volver», «inicio» y el título del documento (en lugar del logo de AutograFlow), los morados pasados al azul de la app, y su fondo, tarjetas, botones y tipografías. Si el formulario cambia allá, se vuelve a generar la copia con:
+Los dos formatos salen del firmador del repositorio `solicitud-reembolso-sei`, vestidos con el tema de esta app (encabezado azul marino con «volver», «inicio» y el título del documento en lugar del logo de AutograFlow, los morados pasados al azul de la app, y su fondo, tarjetas, botones y tipografías):
+
+- **Solicitud de reembolso** (`maestros/solicitud-de-reembolso/`): el mismo formulario.
+- **OMSE** (`maestros/omse/`): el mismo motor con el PDF del OMSE sin sus campos rellenables (`scripts/omse/omse.pdf`), sus vistas previas (`vista.jpg`, `pagina.jpg`) y sus campos en `scripts/omse/campos.json` (en puntos del PDF, desde arriba a la izquierda). La firma va sobre la línea «Firma del maestro o supervisor de estaca» y el tipo de voluntariado es una opción obligatoria que se marca con ✓.
+
+Si el formulario cambia en `solicitud-reembolso-sei` o se ajustan los campos del OMSE, se vuelven a generar los dos con:
 
 ```powershell
-pwsh -File scripts/copiar-solicitud-reembolso.ps1
+pwsh -File scripts/generar-formatos.ps1
 ```
 
-(Por defecto toma `../solicitud-reembolso-sei/index.html`; `-Origen` permite indicar otra ruta.) La carpeta `scripts/` no se publica (`.vercelignore`).
+(Por defecto toma `../solicitud-reembolso-sei/index.html`; `-Origen` indica otra ruta y `-Solo omse` o `-Solo reembolso` genera uno solo.) La carpeta `scripts/` no se publica (`.vercelignore`).
+
+### Formatos recibidos
+
+Al firmar y al llegar a la revisión final, cada formato guarda una copia (lo que escribió el maestro y su firma, unos 15 KB) con `formato_enviar` (migración `0056_formatos_recibidos.sql`). Si no hay conexión, queda en el celular y se envía la próxima vez que se abra el formato. El administrador general la ve en **Administración → Formatos recibidos** y en la campanita, con aviso en vivo cuando llega una nueva, y descarga el PDF: la app abre el mismo formulario en un marco oculto con `?generar=1` (así no envía nada) y vuelve a generar el PDF con esos datos. Solo el administrador general ve estos formatos.
 
 ## Enlaces para compartir
 
