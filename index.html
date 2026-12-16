@@ -7901,7 +7901,7 @@ function renderHome(fresco){
     ${colab ? '</div>' : ''}
     <section class="section">
       <div class="section-h"><h2>Aprende</h2></div>
-      <button class="item" data-go="#/tutoriales"><span class="ico g">${ICON.play}</span><span class="ii"><b>Tutoriales</b><small>Videos cortos con voz y subtítulos: WISE, compensaciones y más</small></span>${tuNuevo() ? '<span class="num-badge tu-new">Nuevo</span>' : `<span class="num-badge">${TUTORIALES.length}</span>`}${ICON.next}</button>
+      <button class="item" data-go="#/tutoriales"><span class="ico g">${ICON.play}</span><span class="ii"><b>Tutoriales</b><small>Videos cortos con voz y subtítulos: asistencia en WISE, compensaciones y más</small></span>${tuNuevo() ? '<span class="num-badge tu-new">Nuevo</span>' : `<span class="num-badge">${TUTORIALES.length}</span>`}${ICON.next}</button>
     </section>
     <section class="section">
       <div class="section-h"><h2>Eventos en este dispositivo</h2></div>
@@ -8109,6 +8109,10 @@ function renderLegal(k){
    Para agregar uno: copia su carpeta en tutoriales/ y suma su ficha aquí.
    ============================================================ */
 const TUTORIALES = [
+  { slug:'marcarasistenciawise2', titulo:'Cómo marcar la asistencia en WISE',
+    resumen:'Del coordinador y el programa hasta guardar: asistencia de hoy, de otras fechas y por alumno, qué significa cada marca y el botón Mark All Unmarked.',
+    programas:['Seminarios', 'Institutos'], temas:['WISE', 'Asistencia', 'Marcas', 'Mark All Unmarked'], duracion:'6:29', pasos:10, fecha:'2026-12-16',
+    archivo:'Tutorial-marcar-asistencia-WISE.html' },
   { slug:'compensacioneswise2', titulo:'Cómo registrar la compensación de un alumno en WISE',
     resumen:'Desde la lista de la clase hasta guardar: los días compensados (DMU), lectura, prueba y la nota de quién reporta.',
     programas:['Seminarios'], temas:['WISE', 'Compensación', 'Asistencia', 'Expedientes'], duracion:'3:25', pasos:9, fecha:'2026-12-16',
