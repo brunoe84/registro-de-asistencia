@@ -29,6 +29,12 @@ Cada tutorial es una página autónoma en `tutoriales/<nombre>/index.html`. Las 
 
 Las capturas deben llevar pixelados los nombres y datos de alumnos y maestros, porque este repositorio es público.
 
+## Maestros y Supervisores
+
+La sección **Maestros y Supervisores** (`#/maestros`) también es pública y se llega desde el inicio. Se comparte como `https://<dominio>/maestros`, y cada formulario como `https://<dominio>/maestros/<nombre>` (rutas en `vercel.json`). Cada recurso es una página autónoma en `maestros/<nombre>/index.html` con su ficha en la lista `MAESTROS` de `index.html`.
+
+La **Solicitud de reembolso** (`maestros/solicitud-de-reembolso/`) es una copia del repositorio `solicitud-reembolso-sei`, con una barra agregada en el encabezado («Maestros y Supervisores» e «Ir a la app», bloque `afAppNav`). Si el formulario cambia allá, hay que volver a copiarlo aquí y agregar de nuevo esa barra.
+
 ## Enlaces para compartir
 
 Los enlaces que se envían a líderes y maestros llevan el nombre de lo que se comparte: `/<sección>/<estaca o programa>/<clave>`.

@@ -695,6 +695,9 @@ button.item:active{transform:scale(.995)}
 .tu-body .btn-row>.btn{flex:0 0 auto}
 .item .num-badge.tu-new{background:var(--gold);color:#1F1606}
 
+/* ---------- Maestros y Supervisores (#/maestros): usa las tarjetas de Tutoriales, sin miniatura ---------- */
+.ms-card{grid-template-columns:minmax(0,1fr)}
+
 /* ---------- Encabezado de clase / evento ---------- */
 /* Cinta dorada a la izquierda, como el marcador de un libro de registro. */
 .ev-head{position:relative;overflow:hidden}
@@ -7758,6 +7761,7 @@ function route(){
   if(parts[0] === 'graduados' && parts[1]) return renderGraduadosPublico(parts[1]);
   if(parts[0] === 'terminos' || parts[0] === 'privacidad') return renderLegal(parts[0]);
   if(parts[0] === 'tutoriales') return renderTutoriales(parts[1]);
+  if(parts[0] === 'maestros') return renderMaestros(parts[1]);
   if(parts[0] === 'entrar') return renderEntrar();
   if(parts[0] === 'supervisor') return renderSupervisor();
   if(parts[0] === 'informecoordinador' && parts[1]) return unirseMCR(parts[1]);
@@ -7856,7 +7860,7 @@ function renderHome(fresco){
   // Primera vez: solo se pregunta quién es (sin las demás opciones).
   if(necesitaIdentificarse()){
     app.innerHTML = topbar() + `<main class="wrap">${identHTML()}
-      <p class="foot"><span id="dataInfo">Check-in Asistencia</span><br><button class="link-btn" id="adminLink">Soy administrador</button> · <span id="verTap">v${APP_VERSION}</span><br><a href="#/tutoriales">Tutoriales</a> · <a href="#/terminos">Términos y Condiciones</a> · <a href="#/privacidad">Política de Privacidad</a></p></main>`;
+      <p class="foot"><span id="dataInfo">Check-in Asistencia</span><br><button class="link-btn" id="adminLink">Soy administrador</button> · <span id="verTap">v${APP_VERSION}</span><br><a href="#/maestros">Maestros y Supervisores</a> · <a href="#/tutoriales">Tutoriales</a> · <a href="#/terminos">Términos y Condiciones</a> · <a href="#/privacidad">Política de Privacidad</a></p></main>`;
     bindTop(); bindAdminTriggers(); bindHomeOnline();
     if(SB.user && fresco !== true) SB.refresh().then(() => { if(CUR.type === 'home') renderHome(true); }).catch(() => {});
     return;
@@ -7899,6 +7903,9 @@ function renderHome(fresco){
       </article>` : ''}
     </div>
     ${colab ? '</div>' : ''}
+    <section class="section">
+      <button class="item" data-go="#/maestros"><span class="ico t">${ICON.users}</span><span class="ii"><b>Maestros y Supervisores</b><small>Manual con cronograma / OMSE / Solicitud de reembolso</small></span>${ICON.next}</button>
+    </section>
     <section class="section">
       <div class="section-h"><h2>Aprende</h2></div>
       <button class="item" data-go="#/tutoriales"><span class="ico g">${ICON.play}</span><span class="ii"><b>Tutoriales</b><small>Videos cortos con voz y subtítulos: asistencia en WISE, compensaciones y más</small></span>${tuNuevo() ? '<span class="num-badge tu-new">Nuevo</span>' : `<span class="num-badge">${TUTORIALES.length}</span>`}${ICON.next}</button>
@@ -8183,6 +8190,52 @@ function renderTutoriales(slug){
   const sa = $('#tuShareAll');
   if(sa) sa.onclick = () => tuCompartir(tuEnlace(), 'Tutoriales · Seminarios e Institutos');
   pintar();
+}
+
+/* ============================================================
+   MAESTROS Y SUPERVISORES (#/maestros): formularios y documentos para maestros y supervisores. Pública, sin iniciar sesión.
+   Cada recurso es una página aparte en maestros/<slug>/index.html.
+   Se comparte como https://<app>/maestros y https://<app>/maestros/<slug> (rutas en vercel.json).
+   La solicitud de reembolso es una copia de solicitud-reembolso-sei/index.html (repositorio aparte) con la barra
+   «Maestros y Supervisores · Ir a la app» (bloque afAppNav): si el formulario cambia allá, se vuelve a copiar aquí.
+   ============================================================ */
+const MAESTROS = [
+  { slug:'solicitud-de-reembolso', titulo:'Solicitud de reembolso', accion:'Llenar solicitud',
+    resumen:'Pide el reembolso de tus gastos de viaje: viajes repetitivos (con el calendario del mes), viajes con varias paradas y otros gastos. Los totales se calculan solos. Fírmala en tu celular y envía el PDF por WhatsApp.',
+    temas:['Gastos de viaje', 'Firma en el celular'] },
+];
+// En la web, enlaces limpios; si la app se abre como archivo, rutas relativas a index.html.
+const msVer = r => tuWeb() ? '/maestros/' + r.slug : 'maestros/' + r.slug + '/index.html';
+const msEnlace = r => location.origin + '/maestros' + (r ? '/' + r.slug : '');
+function msCardHTML(r){
+  const ver = esc(msVer(r));
+  return `<article class="tu-card ms-card">
+    <div class="tu-body">
+      <div class="tu-tags"><span class="tu-tag">Maestros</span><span class="tu-tag">Supervisores</span>${r.temas.map(x => `<span class="tu-tag g">${esc(x)}</span>`).join('')}</div>
+      <h3><a href="${ver}">${esc(r.titulo)}</a></h3>
+      <p>${esc(r.resumen)}</p>
+      <div class="btn-row"><a class="btn primary sm" href="${ver}">${ICON.edit} ${esc(r.accion)}</a>${tuWeb() ? `<button class="btn sm" data-msshare="${esc(r.slug)}">${ICON.share} Compartir</button>` : ''}</div>
+    </div>
+  </article>`;
+}
+function renderMaestros(slug){
+  // #/maestros/<slug> abre directo la página del recurso.
+  const r = slug && MAESTROS.find(x => x.slug === String(slug).toLowerCase());
+  if(r){ location.replace(msVer(r)); return; }
+  if(slug) history.replaceState(null, '', location.pathname + location.search + '#/maestros');
+  CUR = { type:'maestros', code:null };
+  app.innerHTML = topbar({ back:'#/', title:'Maestros y Supervisores', sub:'Seminarios e Institutos' }) + `<main class="wrap">
+    <section class="hero tu-hero">
+      <h1>Maestros y Supervisores</h1>
+      <p>Formularios para los <b>maestros y supervisores de Seminarios e Institutos</b>. Ábrelos aquí o comparte el enlace.</p>
+      ${tuWeb() ? `<div class="btn-row"><button class="btn gold" id="msShareAll">${ICON.share} Compartir esta sección</button></div>` : ''}
+    </section>
+    <section class="section"><div class="tu-grid">${MAESTROS.map(msCardHTML).join('')}</div></section>
+  </main>`;
+  bindTop();
+  $$('[data-msshare]').forEach(b => b.onclick = () => { const x = MAESTROS.find(y => y.slug === b.dataset.msshare); tuCompartir(msEnlace(x), x.titulo); });
+  const sa = $('#msShareAll');
+  if(sa) sa.onclick = () => tuCompartir(msEnlace(), 'Maestros y Supervisores · Seminarios e Institutos');
 }
 const TERMS_CTX = { evento:'crear un evento', crear_clase:'crear una clase', adoptar:'adoptar una clase', colaborar_clase:'colaborar en una clase', colaborar_evento:'colaborar en un evento', solicitar_acceso:'pedir acceso a una clase', supervisor:'supervisar clases', colaborar_informe:'colaborar en un informe' };
 /** Pide aceptar los términos (una vez por versión en este celular) y lo registra en línea. */
@@ -13535,7 +13588,7 @@ setInterval(() => {
 
 loadRoster();
 loadSettings();
-// Enlaces con nombre (los sirve esta misma página, ver vercel.json): /tutoriales y /<sección>/<nombre>/<clave>.
+// Enlaces con nombre (los sirve esta misma página, ver vercel.json): /tutoriales, /maestros y /<sección>/<nombre>/<clave>.
 // Se pasan a /#/… para que la app y los enlaces que arma (que usan la ruta actual) sigan igual.
 const RUTAS_NOMBRE = {
   presidentes: (n, c) => '#/ip/' + n + '-' + c,      // la clave son los 16 caracteres del final
@@ -13547,10 +13600,10 @@ const RUTAS_NOMBRE = {
 (() => {
   if(!tuWeb()) return;
   const p = location.pathname.split('/').filter(Boolean), sec = (p[0] || '').toLowerCase();
-  if(sec !== 'tutoriales' && !RUTAS_NOMBRE[sec]) return;
+  if(sec !== 'tutoriales' && sec !== 'maestros' && !RUTAS_NOMBRE[sec]) return;
   const limpio = s => { try{ s = decodeURIComponent(s); }catch(e){} return String(s || '').replace(/[^A-Za-z0-9_-]/g, ''); };
   let h = '';
-  if(sec === 'tutoriales') h = location.hash || '#/tutoriales';
+  if(sec === 'tutoriales' || sec === 'maestros') h = location.hash || '#/' + sec;
   else if(p.length === 3 && limpio(p[2])) h = RUTAS_NOMBRE[sec](limpio(p[1]).toLowerCase(), limpio(p[2]));
   history.replaceState(null, '', '/' + location.search + (h || location.hash));
 })();
