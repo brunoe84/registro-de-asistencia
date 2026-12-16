@@ -1738,6 +1738,15 @@ function normPhone(p){
 function waOpen(text, phone){ const p = normPhone(phone); window.open('https://api.whatsapp.com/send?' + (p ? 'phone=' + p + '&' : '') + 'text=' + encodeURIComponent(text), '_blank'); }
 // Enlace corto: sin "index.html" (en la web la raíz ya abre la app).
 function appLink(param, code){ const ruta = /^https?:$/.test(location.protocol) ? location.pathname.replace(/index\.html$/, '') : location.pathname; return location.origin + ruta + '?' + param + '=' + code; }
+/* Enlaces con nombre: https://<app>/<sección>/<nombre>/<clave>, por ejemplo /graduados/ica/… o /presidentes/chincha/….
+   El nombre (estaca, programa o periodo) es para quien lo recibe; lo que abre es la clave, así nadie entra adivinando.
+   vercel.json sirve esas rutas con esta página y al abrir se pasan a /#/… (ver RUTAS_NOMBRE al final).
+   Si la app se abre como archivo, queda el enlace de siempre (?param=clave). Los enlaces viejos siguen sirviendo. */
+const slugUrl = s => norm(s).replace(/\s+/g, '-') || 'enlace';
+function enlaceNombre(seccion, nombre, clave, viejo){
+  if(!clave) return '';
+  return /^https?:$/.test(location.protocol) ? location.origin + '/' + seccion + '/' + slugUrl(nombre) + '/' + clave : viejo();
+}
 
 /* ============================================================
    IDENTIDAD DEL DISPOSITIVO
@@ -4788,11 +4797,12 @@ const ecNombrePer = p => p ? `${nombreWise(p.n, -1) || 'Periodo'} ${String(p.s |
 const ecMismo = (a, b) => { const A = wiseTokens(a || ''), B = wiseTokens(b || ''); const c = wiseComunes(A, B); return c >= 2 && c === Math.min(A.length, B.length); };
 
 /* Formulario público del maestro. */
-const EC_P = { clave:'', d:null, k:'', nom:'', nk:'', otro:false, curso:'', dia:null, hora:'', editar:false, enviando:false };
+const EC_P = { clave:'', pre:'', d:null, k:'', nom:'', nk:'', otro:false, curso:'', dia:null, hora:'', editar:false, enviando:false };
 const ecToks = () => LS.get('ca_ec_tok', {}) || {};
-async function renderCursosPublico(clave){
+async function renderCursosPublico(clave, estaca){
   CUR = { type:'qr', code:null };
-  Object.assign(EC_P, { clave, d:null, k:'', nom:'', nk:'', otro:false, curso:'', dia:null, hora:'', editar:false, enviando:false });
+  // estaca: viene del enlace /cursos/<estaca>/<clave> y deja esa estaca ya marcada.
+  Object.assign(EC_P, { clave, pre:String(estaca || '').toLowerCase(), d:null, k:'', nom:'', nk:'', otro:false, curso:'', dia:null, hora:'', editar:false, enviando:false });
   pedirAlmacenPersistente();
   app.innerHTML = qrShell(loadingHTML('Abriendo el formulario…'));
   await ecCargar();
@@ -4804,7 +4814,7 @@ async function ecCargar(){
     console.error(e);
     const main = $('#qrMain'); if(!main) return;
     main.innerHTML = `<div class="empty">No se pudo abrir el formulario. Revisa tu internet.<br><br><button class="btn primary" id="qrRe">Intentar otra vez</button></div>`;
-    $('#qrRe').onclick = () => renderCursosPublico(EC_P.clave); return;
+    $('#qrRe').onclick = () => renderCursosPublico(EC_P.clave, EC_P.pre); return;
   }
   if(!d){ $('#qrMain').innerHTML = `<div class="empty">Este enlace ya no está activo. Pide el enlace actualizado al administrador.</div>`; return; }
   EC_P.d = d;
@@ -4838,6 +4848,8 @@ function ecPintar(){
   if(!d.abierto){ main.innerHTML = head + `<div class="empty">El formulario está cerrado. Si necesitas elegir o cambiar tu curso, habla con el administrador.</div>`; return; }
   const ests = (d.estacas || []).slice().sort((a, b) => a.localeCompare(b, 'es'));
   if(ests.length === 1 && !EC_P.k) EC_P.k = ests[0];
+  if(!EC_P.k && EC_P.pre) EC_P.k = ests.find(k => slugUrl(stakeShort(k)) === EC_P.pre) || '';
+  EC_P.pre = '';
   const otros = ecOcupados(), lista = ecListaNombres();
   const cursoDe = c => otros.find(o => o.curso === c);
   const horaDe = (dia, h) => otros.find(o => o.dia === dia && o.hora === h);
@@ -4968,7 +4980,8 @@ async function renderInformeCursos(){
     const faltan = [...lista].filter(([c, x]) => !resp.some(r => r.nombre_clave === c || ecMismo(r.nombre, x))).map(([, x]) => x).sort((a, b) => a.localeCompare(b, 'es'));
     return { k, resp:resp.slice().sort((a, b) => EC_DIAS.indexOf(a.dia) - EC_DIAS.indexOf(b.dia) || a.hora.localeCompare(b.hora)), lista, faltan, esAnt };
   });
-  const url = () => appLink('ec', D.clave);
+  // Con una estaca elegida arriba, el enlace es de esa estaca (/cursos/ica/…) y el formulario la trae marcada.
+  const url = () => enlaceNombre('cursos', EC.k ? stakeShort(EC.k) : 'institutos', D.clave, () => appLink('ec', D.clave));
   const msgEnlace = () => `Hola 👋 Para el *${ecNombrePer(per())}* de Institutos, elige aquí tu *curso, día y hora*. En tu estaca, cada curso y cada horario es de un solo maestro: lo que ya eligió otro aparece ocupado, así no se cruzan las clases.\n${url()}`;
   const resumenTxt = G => [`*Elección de cursos · ${ecNombrePer(per())}* (Institutos)`, ...G.flatMap(g => ['', `*${stakeShort(g.k)}* · ${g.resp.length} curso${g.resp.length === 1 ? '' : 's'}${g.lista.size ? ` · respondieron ${g.lista.size - g.faltan.length} de ${g.lista.size}` : ''}`,
     ...g.resp.map(r => `• ${cursoTxt(r.curso)} — ${r.nombre} · ${diaTxt(r.dia).toLowerCase()} ${horaTxt(r.hora)}`),
@@ -4987,7 +5000,7 @@ async function renderInformeCursos(){
           <div class="btn-row" style="margin:0"><button class="btn" id="ecRe">${ICON.refresh} Actualizar</button><button class="btn" id="ecRes">${ICON.chat} Copiar resumen</button></div>
         </div>
         <div class="ec-link">
-          <label class="field" style="margin:0"><span class="hint" style="font-weight:700">Enlace para los maestros</span><input id="ecUrl" readonly value="${esc(url())}"></label>
+          <label class="field" style="margin:0"><span class="hint" style="font-weight:700">Enlace para los maestros${EC.k ? ` de ${esc(stakeShort(EC.k))} <span style="font-weight:500">(llega con su estaca ya marcada)</span>` : ''}</span><input id="ecUrl" readonly value="${esc(url())}"></label>
           <div class="btn-row"><button class="btn" id="ecCopy">${ICON.copy} Copiar</button><button class="btn wa-btn" id="ecWa">${ICON.wa} Enviar</button><button class="btn" id="ecVer">${ICON.eye} Ver</button><button class="btn" id="ecAb">${D.abierto ? ICON.lock + ' Cerrar formulario' : ICON.check + ' Abrir formulario'}</button><button class="btn" id="ecRen" title="El enlace actual deja de servir">${ICON.refresh} Cambiar enlace</button></div>
         </div>
       </section>
@@ -5418,7 +5431,7 @@ function grEditarAlumno(f, { anio, prog, ESTS, k, D, guardar, recargar }){
 /* Enlaces de solo lectura para las estacas. */
 function grCompartir({ D, anio, ESTS, solo }){
   const lista = solo ? [solo] : ['*', ...ESTS];
-  const url = k => D.enlaces[k] ? appLink('gr', D.enlaces[k]) : '';
+  const url = k => D.enlaces[k] ? enlaceNombre('graduados', k === '*' ? 'todas' : stakeShort(k), D.enlaces[k], () => appLink('gr', D.enlaces[k])) : '';
   const msg = k => `Hola 👋 Esta es la lista de *candidatos a graduación ${anio}* de Seminarios e Institutos${k === '*' ? '' : ' de la *' + (/district/i.test(k) ? 'Distrito ' : 'Estaca ') + stakeShort(k) + '*'}. Muestra el avance de cada joven curso por curso y se actualiza sola. Tiene datos personales de los jóvenes: por favor, no la reenvíes.\n${url(k)}`;
   const fila = k => `<div class="gr-link" data-k="${esc(k)}"><div class="gr-link-t"><b>${k === '*' ? 'Todas las estacas' : esc(stakeShort(k))}</b><small>${url(k) ? esc(url(k)) : 'Sin enlace todavía'}</small></div>
     <div class="btn-row">${url(k) ? `<button class="btn sm" data-c>${ICON.copy} Copiar</button><button class="btn sm wa-btn" data-w>${ICON.wa} Enviar</button><button class="btn sm ghost" data-v title="Ver como la estaca" aria-label="Ver">${ICON.eye}</button>` : ''}<button class="btn sm ghost" data-r title="${url(k) ? 'Cambiar enlace: el actual deja de servir' : 'Crear enlace'}" aria-label="Cambiar enlace">${ICON.refresh}</button></div></div>`;
@@ -6155,7 +6168,7 @@ async function compartirMCR(){
   let d;
   try{ d = await SB.rpc('mcr_enlace', { renovar:false }); }
   catch(e){ console.error(e); toast(/mcr_enlace|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0052).' : errMsg(e), 'error'); return; }
-  const url = () => `${location.origin}${location.pathname}#/informecoordinador/${d.clave}`;
+  const url = () => enlaceNombre('coordinador', (SB.entorno && SB.entorno.programa) || 'modelo', d.clave, () => `${location.origin}${location.pathname}#/informecoordinador/${d.clave}`);
   const msg = () => `Te comparto el *Modelo Coordinador*${SB.entorno && SB.entorno.programa ? ' de ' + SB.entorno.programa : ''} para que marques las capacitaciones y conversaciones de tus maestros. Ábrelo aquí; después lo encontrarás en tu panel principal, en *Informes*:\n${url()}`;
   sheet(`${sheetHead('Compartir informe', 'Modelo Coordinador')}<div id="mcsB"></div>`, {
     onMount(el){
@@ -7093,7 +7106,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
     catch(e){ console.error(e); toast(/enlaces_informe|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0040).' : errMsg(e), 'error', { ms:6000 }); return; }
     const L = r.enlaces || {}, prog = r.programa || 'Programa', conNom = r.nombres || null;
     const slug = s => norm(s).replace(/\s+/g, '-');
-    const url = k => L[k] ? appLink('ip', slug(k === TODAS ? prog : stakeShort(k)) + '-' + L[k]) : '';
+    const url = k => L[k] ? enlaceNombre('presidentes', k === TODAS ? prog : stakeShort(k), L[k], () => appLink('ip', slug(k === TODAS ? prog : stakeShort(k)) + '-' + L[k])) : '';
     const nombre = k => k === TODAS ? `${prog} · todas las estacas` : stakeShort(k);
     const lista = [TODAS, ...PROG_STAKES].filter(k => L[k]);
     sheet(`${sheetHead('Enlaces del informe', 'Uno por estaca y uno de todo el programa')}
@@ -7481,7 +7494,7 @@ async function paintEnlaceInscripcion(prog, nuevo){
     token = await SB.rpc('enlace_inscripcion', { prog, activo:true });
   }catch(e){ console.error(e); box.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; return; }
   if($('#insEnlace') !== box) return;
-  const link = appLink('i', token);
+  const link = enlaceNombre('inscripcion', nomProg, token, () => appLink('i', token));
   box.innerHTML = `<h2>${ICON.link} Enlace de inscripción en ${nomProg}</h2>
     <p class="hint" style="margin-top:0">Compártelo con los jóvenes: se buscan en la base (o escriben sus datos si no aparecen), completan lo que falta y aceptan el acuerdo de inscripción. Aparecen abajo para que los inscribas en Wise2.</p>
     <div class="qr-wrap"></div>
@@ -7741,7 +7754,7 @@ function route(){
   if(parts[0] === 'insc' && parts[1]) return renderInscripcionPublica(parts[1]);
   if(parts[0] === 'ficha' && parts[1]) return renderFichaPublica(parts[1]);
   if(parts[0] === 'ip' && parts[1]) return renderInformePresidentes({ enlace:parts[1] });
-  if(parts[0] === 'cursos' && parts[1]) return renderCursosPublico(parts[1]);
+  if(parts[0] === 'cursos' && parts[1]) return renderCursosPublico(parts[1], parts[2]);
   if(parts[0] === 'graduados' && parts[1]) return renderGraduadosPublico(parts[1]);
   if(parts[0] === 'terminos' || parts[0] === 'privacidad') return renderLegal(parts[0]);
   if(parts[0] === 'tutoriales') return renderTutoriales(parts[1]);
@@ -13518,9 +13531,25 @@ setInterval(() => {
 
 loadRoster();
 loadSettings();
-// Enlace corto de la sección de tutoriales: /tutoriales lo sirve esta misma página (vercel.json).
-// Se pasa a /#/tutoriales para que los demás enlaces de la app (que usan la ruta actual) sigan bien.
-if(tuWeb() && /^\/tutoriales\/?$/i.test(location.pathname)) history.replaceState(null, '', '/' + location.search + (location.hash || '#/tutoriales'));
+// Enlaces con nombre (los sirve esta misma página, ver vercel.json): /tutoriales y /<sección>/<nombre>/<clave>.
+// Se pasan a /#/… para que la app y los enlaces que arma (que usan la ruta actual) sigan igual.
+const RUTAS_NOMBRE = {
+  presidentes: (n, c) => '#/ip/' + n + '-' + c,      // la clave son los 16 caracteres del final
+  graduados:   (n, c) => '#/graduados/' + c,
+  cursos:      (n, c) => '#/cursos/' + c + '/' + n,  // n = estaca que llega marcada
+  coordinador: (n, c) => '#/informecoordinador/' + c,
+  inscripcion: (n, c) => '#/insc/' + c,
+};
+(() => {
+  if(!tuWeb()) return;
+  const p = location.pathname.split('/').filter(Boolean), sec = (p[0] || '').toLowerCase();
+  if(sec !== 'tutoriales' && !RUTAS_NOMBRE[sec]) return;
+  const limpio = s => { try{ s = decodeURIComponent(s); }catch(e){} return String(s || '').replace(/[^A-Za-z0-9_-]/g, ''); };
+  let h = '';
+  if(sec === 'tutoriales') h = location.hash || '#/tutoriales';
+  else if(p.length === 3 && limpio(p[2])) h = RUTAS_NOMBRE[sec](limpio(p[1]).toLowerCase(), limpio(p[2]));
+  history.replaceState(null, '', '/' + location.search + (h || location.hash));
+})();
 const params = new URLSearchParams(location.search);
 const deep = normCode(params.get('e') || params.get('c') || '');
 const deepMeta = params.get('m') ? unpackMeta(params.get('m')) : null;

@@ -29,6 +29,20 @@ Cada tutorial es una página autónoma en `tutoriales/<nombre>/index.html`. Las 
 
 Las capturas deben llevar pixelados los nombres y datos de alumnos y maestros, porque este repositorio es público.
 
+## Enlaces para compartir
+
+Los enlaces que se envían a líderes y maestros llevan el nombre de lo que se comparte: `/<sección>/<estaca o programa>/<clave>`.
+
+| Enlace | Ejemplo |
+|---|---|
+| Informe para presidentes | `/presidentes/ica/<clave>` |
+| Candidatos a graduación | `/graduados/chincha/<clave>` (todas las estacas: `/graduados/todas/<clave>`) |
+| Elección de cursos | `/cursos/pisco/<clave>`: el formulario llega con esa estaca marcada (`/cursos/institutos/<clave>` si no se eligió estaca) |
+| Modelo Coordinador | `/coordinador/<programa>/<clave>` |
+| Inscripción | `/inscripcion/seminario/<token>` |
+
+Lo que abre el enlace es la clave; el nombre solo orienta a quien lo recibe, así que nadie entra cambiando el nombre. Las rutas están en `vercel.json` y la app las convierte en `/#/…` al abrir. Los enlaces anteriores (`?ip=`, `?gr=`, `?ec=`, `?i=`, `#/informecoordinador/…`) siguen funcionando. Si la app se abre como archivo, sin servidor, arma los enlaces del modo anterior.
+
 ## Base de datos
 
 El esquema, los permisos y el tiempo real están en `supabase/migrations/`. Ejecuta los archivos en orden. Cada maestro accede a las clases que adoptó o le autorizaron; el administrador accede a todas.
