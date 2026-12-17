@@ -48,7 +48,19 @@ pwsh -File scripts/generar-formatos.ps1
 
 ### Formatos recibidos
 
-Al firmar y al llegar a la revisión final, cada formato guarda una copia (lo que escribió el maestro y su firma, unos 15 KB) con `formato_enviar` (migración `0056_formatos_recibidos.sql`). Si no hay conexión, queda en el celular y se envía la próxima vez que se abra el formato. El administrador general la ve en **Administración → Formatos recibidos** y en la campanita, con aviso en vivo cuando llega una nueva, y descarga el PDF: la app abre el mismo formulario en un marco oculto con `?generar=1` (así no envía nada) y vuelve a generar el PDF con esos datos. Solo el administrador general ve estos formatos.
+Al firmar y al llegar a la revisión final, cada formato guarda una copia (lo que escribió el maestro y su firma, unos 15 KB) con `formato_enviar` (migración `0056_formatos_recibidos.sql`). Si no hay conexión, queda en el celular y se envía la próxima vez que se abra el formato. La copia llega al programa (entorno) del enlace con que se abrió el formato. Su administrador la ve en **Administración → Formatos recibidos** y en la campanita, con aviso en vivo cuando llega una nueva, y descarga el PDF: la app abre el mismo formulario en un marco oculto con `?generar=1` (así no envía nada) y vuelve a generar el PDF con esos datos. Cada administrador ve solo los formatos del entorno en el que trabaja; el general, los del entorno que elija.
+
+### Enlaces de cada programa y ajustes del formato
+
+Cada programa (entorno) comparte sus propios enlaces: `/maestros/<programa>/<código>` para la sección y `/maestros/<formato>/<programa>/<código>` para cada formato (por ejemplo `/maestros/omse/seminarios-e-institutos-ica/1a2b3c4d`). El código son los 8 primeros caracteres del id del entorno; el nombre del programa solo orienta. Como archivo, sin servidor, el código va en `?ent=<código>`. Un enlace sin código (los anteriores) usa el último programa que se abrió en ese celular y, si no, el del administrador general.
+
+El administrador que abre **Maestros y Supervisores** con su sesión ve los enlaces de su programa. Al abrir un formato desde ahí:
+
+- Ve el enlace de su programa para copiarlo o compartirlo.
+- **Ajustar área de firma**: al tocar «✓ Listo» el área queda guardada para todos los que abran su enlace (por ejemplo, más alta para que la firma no salga pequeña). **↺ Área original** vuelve a la del documento.
+- En el OMSE, **🏛️ Datos de Seminarios e Institutos**: el representante autorizado y el supervisor de estaca (campos con `"fijo"` en `scripts/omse/campos.json`) quedan escritos en el formato de todos los que abran su enlace. El maestro los ve ya llenos y puede corregirlos.
+
+Se guardan con `formato_guardar_ajustes` y el formulario los lee al abrirse con `formato_ajustes` (migración `0057_formatos_ajustes.sql`, que también separa los formatos recibidos por entorno).
 
 ## Enlaces para compartir
 
@@ -61,6 +73,7 @@ Los enlaces que se envían a líderes y maestros llevan el nombre de lo que se c
 | Elección de cursos | `/cursos/pisco/<clave>`: el formulario llega con esa estaca marcada (`/cursos/institutos/<clave>` si no se eligió estaca) |
 | Modelo Coordinador | `/coordinador/<programa>/<clave>` |
 | Inscripción | `/inscripcion/seminario/<token>` |
+| Maestros y Supervisores de un programa | `/maestros/<programa>/<código>` y `/maestros/omse/<programa>/<código>` (ver «Enlaces de cada programa») |
 
 Lo que abre el enlace es la clave; el nombre solo orienta a quien lo recibe, así que nadie entra cambiando el nombre. Las rutas están en `vercel.json` y la app las convierte en `/#/…` al abrir. Los enlaces anteriores (`?ip=`, `?gr=`, `?ec=`, `?i=`, `#/informecoordinador/…`) siguen funcionando. Si la app se abre como archivo, sin servidor, arma los enlaces del modo anterior.
 

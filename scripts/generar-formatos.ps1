@@ -11,9 +11,13 @@
     - Ajustes al motor: el texto sin espacios (correos) se achica si no cabe a lo ancho; las opciones con «tick» se marcan
       con ✓; las opciones con required:true son obligatorias; window.afMotor da el estado del formulario y vuelve a
       generar el PDF con un estado guardado.
-    - Guardan una copia (datos escritos y firma) para el administrador general al firmar y al llegar a la revisión
-      final (migración 0056_formatos_recibidos.sql); el aviso de privacidad lo dice. Con ?generar=1 no envían nada:
+    - Guardan una copia (datos escritos y firma) para el administrador al firmar y al llegar a la revisión final
+      (migración 0056_formatos_recibidos.sql); el aviso de privacidad lo dice. Con ?generar=1 no envían nada:
       así los abre la app del administrador para volver a generar el PDF.
+    - Son de un programa (entorno): el enlace /maestros/<slug>/<programa>/<código> (o ?ent=<código>) pone el área de
+      firma y los valores fijos que guardó su administrador, y la copia llega a ese programa. El administrador que
+      abre el formato con su sesión de la app ve el enlace de su programa, guarda el área de firma al tocar «✓ Listo»
+      y, en el OMSE, los datos de Seminarios e Institutos (campos con "fijo" en campos.json). Migración 0057.
   Se vuelve a ejecutar cada vez que cambia el formulario original o los campos del OMSE:
     pwsh -File scripts/generar-formatos.ps1
 #>
@@ -41,6 +45,8 @@ $indexApp = [IO.File]::ReadAllText((Join-Path $App 'index.html'), $utf8)
 $sbUrl = [regex]::Match($indexApp, 'supabaseUrl:\s*"([^"]+)"').Groups[1].Value
 $sbKey = [regex]::Match($indexApp, 'supabaseKey:\s*"([^"]+)"').Groups[1].Value
 if (-not $sbUrl -or -not $sbKey) { throw 'No se encontraron supabaseUrl y supabaseKey en index.html' }
+$sbJs = [regex]::Match($indexApp, "SUPABASE_JS_URL\s*=\s*'([^']+)'").Groups[1].Value
+if (-not $sbJs) { throw 'No se encontro SUPABASE_JS_URL en index.html' }
 
 # ---------- Motor (JavaScript en base64 dentro de eval) ----------
 $reMotor = 'eval\(decodeURIComponent\(escape\(atob\("([A-Za-z0-9+/=]+)"\)\)\)\)'
@@ -63,7 +69,11 @@ $motorExtra = @'
 window.afMotor={
   estado:function(){const fp=DATA.fieldPages&&DATA.fieldPages[Number(DATA.role)-1];return{v:1,valores:JSON.parse(JSON.stringify(textValues||{})),libres:JSON.parse(JSON.stringify(freeTexts||[])),firma:data||null,cajas:fp?JSON.parse(JSON.stringify(fp)):null}},
   restaurar:function(s){s=s||{};Object.keys(textValues).forEach(k=>{delete textValues[k]});Object.assign(textValues,s.valores||{});freeTexts=Array.isArray(s.libres)?s.libres:[];data=s.firma||null;const fp=DATA.fieldPages&&DATA.fieldPages[Number(DATA.role)-1];if(fp&&s.cajas)Object.keys(s.cajas).forEach(p=>{const a=s.cajas[p]&&s.cajas[p].signature,b=fp[p]&&fp[p].signature;if(a&&b)['x','y','w','h'].forEach(k=>{const v=Number(a[k]);if(Number.isFinite(v))b[k]=v})})},
-  pdf:function(){return finishPdf()}
+  pdf:function(){return finishPdf()},
+  /* Área de firma de cada página ({"1":{x,y,w,h}}, unidades de la vista previa) y cómo ponerla: en todos los lugares
+     donde vive el recuadro (vista previa, revisión final y PDF), como «Ajustar área de firma». */
+  cajas:function(){const fp=(DATA.fieldPages&&DATA.fieldPages[Number(DATA.role)-1])||{},o={};Object.keys(fp).forEach(p=>{const s=fp[p]&&fp[p].signature;if(s)o[p]={x:Number(s.x),y:Number(s.y),w:Number(s.w),h:Number(s.h)}});return o},
+  ponerCajas:function(m){if(!m||typeof m!=='object')return;const K=['x','y','w','h'],role=Number(DATA.role),fp=(DATA.fieldPages&&DATA.fieldPages[role-1])||{},per=signerPeople().find(p=>Number(p.number)===role)||null;Object.keys(m).forEach(p=>{const b=m[p];if(!b||!K.every(k=>Number.isFinite(Number(b[k]))))return;const ref=fp[p]&&fp[p].signature,list=new Set(),same=o=>!!o&&!!ref&&typeof o==='object'&&K.every(k=>Math.abs(Number(o[k])-Number(ref[k]))<1e-6);if(ref)list.add(ref);const pp=per&&per.pages&&per.pages[p]&&per.pages[p].signature;if(pp)list.add(pp);[DATA.box,per&&per.box].forEach(o=>{if(same(o))list.add(o)});list.forEach(o=>K.forEach(k=>{o[k]=Math.round(Number(b[k])*100)/100}))});try{const s=fieldsForParticipant(DATA.role,currentSignerPage).signature,el=document.getElementById('sig');if(s&&el)setBox(el,s)}catch(e){}}
 };
 '@
 function Edit-Motor([string]$js) {
@@ -128,7 +138,9 @@ function New-Omse([string]$html) {
   $html = $html.Substring(0, $h3[0].Index) + "<h3>$($cfg.titulo)</h3>" + $html.Substring($h3[0].Index + $h3[0].Length)
   # Resumen para el aviso del administrador: el tipo de voluntariado (y lo que escribió en «Otro») y la ubicación.
   $ops = @($cfg.campos | Where-Object { $_.kind -eq 'radio' } | ForEach-Object { $o = [ordered]@{ id = $_.id; texto = $_.option }; if ($_.option -eq 'Otro') { $o.mas = 'o11' }; $o })
-  return @{ html = $html; detalle = @([ordered]@{ opciones = $ops }, 'o5'); nombre = 'o1' }
+  # Datos que el administrador deja escritos para todos (Información de Seminarios e Institutos): campos con «fijo».
+  $fijos = @($cfg.campos | Where-Object { $_.fijo } | ForEach-Object { [ordered]@{ id = $_.id; label = $_.caption; grupo = $_.fijo } })
+  return @{ html = $html; detalle = @([ordered]@{ opciones = $ops }, 'o5'); nombre = 'o1'; datos = $fijos }
 }
 
 # ---------- Morado -> azul de la app (tono 222), solo en los estilos del documento ----------
@@ -210,6 +222,32 @@ html .preview,html #modal .signed{background:#E7E2D9;border:1px solid #E3DED4;bo
 #afGuidedFields label:has(>input[type=radio]:checked){border-color:#2453C8;background:#EEF3FD}
 #afGuidedFields input[type=radio]{width:20px;height:20px;margin:0;accent-color:#2453C8}
 .afSigAdjHint{border:1px solid #E3DED4}
+/* Administrador: enlace del programa, área de firma y datos fijos (script afAjustes) */
+.afAdmin{margin:12px auto 0;max-width:760px;background:#EEF3FD;border:1px solid #C9D7F5;border-radius:16px;padding:12px 14px;color:#1E3A7A;font-size:13.5px;line-height:1.45;text-align:left;box-sizing:border-box}
+.afAdmin .afAdmT{display:block;font:800 14px/1.3 'Manrope','Inter',sans-serif;color:#13233F;margin-bottom:4px}
+.afAdmLink{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.afAdmLink input{flex:1 1 230px;min-width:0;border:1px solid #C9D7F5;border-radius:10px;padding:10px 12px;font:500 13px/1.3 'Inter',sans-serif;color:#18212F;background:#fff}
+html .afAdmLink button{min-height:42px;padding:0 14px;flex:0 0 auto}
+.afAdmMsg{margin:8px 0 0;font-weight:600}
+.afAdmMsg:empty{display:none}
+.afAdmMsg.ok{color:#1E8449}
+.afAdmMsg.error{color:#C73E31}
+.afSigAdjustRow #afAdmOrig{flex:0 1 auto}
+.afAdmModal{position:fixed;inset:0;z-index:2147483000;background:rgba(10,18,34,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
+@media(min-width:600px){.afAdmModal{align-items:center}}
+.afAdmCard{background:#fff;border-radius:20px;width:100%;max-width:560px;max-height:calc(100vh - 24px);overflow:auto;padding:18px;box-sizing:border-box;box-shadow:0 24px 60px -20px rgba(8,18,36,.55);color:#18212F;text-align:left}
+.afAdmCard h3{margin:0 0 6px;font-size:18px;color:#13233F}
+.afAdmCard>p{margin:0 0 12px;color:#5A6373;font-size:13px;line-height:1.45}
+.afAdmCard fieldset{border:1px solid #E3DED4;border-radius:14px;padding:8px 12px 2px;margin:0 0 12px}
+.afAdmCard legend{font:800 13px 'Manrope','Inter',sans-serif;color:#13233F;padding:0 4px}
+.afAdmF{display:block;margin-bottom:10px}
+.afAdmF span{display:block;font-size:12.5px;font-weight:600;color:#5A6373;margin-bottom:4px}
+.afAdmF input{width:100%;box-sizing:border-box;border:1px solid #D2CABC;border-radius:10px;padding:11px 12px;font:500 15px/1.3 'Inter',sans-serif;color:#18212F;background:#fff}
+.afAdmF input:focus{outline:2px solid #2453C8;outline-offset:0;border-color:#2453C8}
+.afAdmCard .afAdmErr{color:#C73E31;margin:0 0 8px;font-size:13px;font-weight:600}
+.afAdmCard .afAdmErr:empty{display:none}
+.afAdmPie{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+html .afAdmPie button{min-height:44px;padding:0 16px}
 </style>
 '@
 $privacidad = @'
@@ -217,7 +255,7 @@ $privacidad = @'
 '@
 $envio = @'
 <script id="afEnvio">
-/* Check-in Asistencia: copia del formato para el administrador general (supabase/migrations/0056_formatos_recibidos.sql).
+/* Check-in Asistencia: copia del formato para el administrador del programa del enlace (migraciones 0056 y 0057).
    Al firmar, al abrir la revisión final y al descargar el PDF se guarda lo escrito y la firma (solo si cambió). Si no hay
    conexión, queda en este dispositivo y se envía la próxima vez que se abra el formato. Con ?generar=1 (la app del
    administrador vuelve a generar el PDF) no se envía nada. */
@@ -236,7 +274,9 @@ $envio = @'
     }).filter(Boolean);
     return{nombre:txt(v[C.nombre]),detalle:det.join(' · ')};
   }
-  function post(p){return fetch(C.url+'/rest/v1/rpc/formato_enviar',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},body:JSON.stringify(p)}).then(function(r){if(!r.ok)return r.text().then(function(t){var e=new Error(t||('HTTP '+r.status));e.status=r.status;throw e})})}
+  function post1(p){return fetch(C.url+'/rest/v1/rpc/formato_enviar',{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},body:JSON.stringify(p)}).then(function(r){if(!r.ok)return r.text().then(function(t){var e=new Error(t||('HTTP '+r.status));e.status=r.status;throw e})})}
+  // Con el programa del enlace (p_entorno, migración 0057); si el servidor aún no lo conoce, sin él.
+  function post(p){return post1(p).catch(function(e){if(p.p_entorno&&/PGRST202|schema cache|Could not find/i.test(e.message||'')){var q={};for(var k in p)if(k!=='p_entorno')q[k]=p[k];return post1(q)}throw e})}
   function leer(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){return null}}
   function guardar(p){try{localStorage.setItem(LSK,JSON.stringify(p))}catch(e){}}
   function soltar(pid){var x=leer();if(x&&x.p_id===pid)try{localStorage.removeItem(LSK)}catch(e){}}
@@ -253,6 +293,7 @@ $envio = @'
     ocupado=true;id=id||uuid();
     achicar(e).then(function(e2){
       var r=resumen(e2.valores||{}),p={p_id:id,p_tipo:C.tipo,p_nombre:r.nombre||'Sin nombre',p_detalle:r.detalle,p_datos:e2};
+      if(window.afEntorno)p.p_entorno=window.afEntorno;
       guardar(p);
       return post(p).then(function(){ultimo=s;soltar(p.p_id)},function(err){console.warn('No se pudo guardar la copia del formato:',err&&err.message);if(definitivo(err)){ultimo=s;soltar(p.p_id)}});
     }).then(function(){ocupado=false;if(otraVez){otraVez=false;enviar()}});
@@ -264,6 +305,155 @@ $envio = @'
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')enviar()});
   window.addEventListener('online',function(){pendiente();enviar()});
   setTimeout(pendiente,1500);
+})();
+</script>
+'@
+$ajustes = @'
+<script id="afAjustes">
+/* Check-in Asistencia: ajustes del formato por programa (entorno). Migración 0057_formatos_ajustes.sql.
+   - El enlace lleva el programa: /maestros/<formato>/<programa>/<código> (como archivo: ?ent=<código>). Sin código:
+     el último programa abierto en este dispositivo y, si no, el del administrador general.
+   - Al abrir se ponen el área de firma y los valores fijos que guardó el administrador de ese programa, y la copia
+     del formato llega a ese programa.
+   - Si lo abre un administrador (su sesión de la app está en este dispositivo): ve el enlace de su programa para
+     compartirlo; al tocar «✓ Listo» en «Ajustar área de firma» el área se guarda para todos los que abran ese
+     enlace; en el OMSE, «Datos de Seminarios e Institutos» deja escritos esos datos para todos. */
+(function(){
+  var C=%%CONFIG%%;
+  if(window.afSoloGenerar||/[?&]generar=/.test(location.search))return;
+  var LSE='ca_formato_entorno',web=/^https?:$/.test(location.protocol),$=function(id){return document.getElementById(id)};
+  var SK='sb-'+((C.url.match(/^https:\/\/([^.]+)\./)||[])[1]||'')+'-auth-token';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function slug(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim().replace(/\s+/g,'-')||'enlace'}
+  function deUrl(){var m=location.pathname.match(/\/maestros\/[^\/]+\/([^\/]+)\/([0-9a-fA-F]{8})\/?$/);if(m)return{id8:m[2].toLowerCase(),prog:m[1]};var q=new URLSearchParams(location.search).get('ent');return q&&/^[0-9a-f]{8}$/i.test(q)?{id8:q.toLowerCase(),prog:''}:null}
+  function recordado(){try{var x=JSON.parse(localStorage.getItem(LSE)||'null');return x&&/^[0-9a-f]{8}$/.test(x.id8)?x:null}catch(e){return null}}
+  function recordar(e){try{localStorage.setItem(LSE,JSON.stringify({id8:e.id8,prog:e.prog||''}))}catch(err){}}
+  function enlace(e){return web?location.origin+'/maestros/'+C.slug+'/'+e.prog+'/'+e.id8:location.href.split(/[?#]/)[0]+'?ent='+e.id8}
+  function faltaBase(e){return/PGRST202|schema cache|Could not find the function/i.test(String(e&&((e.code||'')+' '+(e.message||''))))}
+  var url=deUrl(),ent=url||recordado(),aj=null,base=null,puestos={},admin=null,sb=null;
+  window.afEntorno=ent?ent.id8:null;
+  function M(){return window.afMotor}
+  function irHub(){var h=$('afNavHub');if(h&&web&&ent&&ent.prog)h.href='/maestros/'+ent.prog+'/'+ent.id8}
+  irHub();
+  function rpc(fn,args){return fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},body:JSON.stringify(args)}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var er=new Error((j&&j.message)||t||('HTTP '+r.status));er.code=j&&j.code;er.status=r.status;throw er}return j})})}
+  function refrescar(){try{if(typeof renderTextInputs==='function')renderTextInputs()}catch(e){}try{if(typeof afSyncGuided==='function')afSyncGuided()}catch(e){}}
+  // Pone el área de firma del programa (o la del documento) y sus valores fijos. Los valores solo llenan campos vacíos
+  // o que tenían el valor fijo anterior; con forzar (el administrador los acaba de guardar) se escriben siempre.
+  function aplicar(a,forzar){
+    var m=M();if(!m||!a)return;
+    if(!base)base=m.cajas();
+    m.ponerCajas(a.firma||base);
+    var tv=window.textValues,v=a.valores||{},antes=puestos,cambio=false;puestos={};
+    if(tv){
+      Object.keys(antes).forEach(function(k){if(!(k in v)&&tv[k]===antes[k]){delete tv[k];cambio=true}});
+      Object.keys(v).forEach(function(k){var cur=tv[k];if(forzar||cur==null||cur===''||cur===antes[k]){if(cur!==v[k])cambio=true;tv[k]=v[k];puestos[k]=v[k]}});
+    }
+    if(cambio)refrescar();
+  }
+  function cargar(e,forzar){
+    return rpc('formato_ajustes',{p_tipo:C.tipo,p_entorno:e?e.id8:null}).then(function(a){
+      if(!a||!a.entorno)return null;
+      aj=a;ent={id8:a.entorno,prog:slug(a.programa)};window.afEntorno=a.entorno;
+      if(a.del_enlace&&url)recordar(ent);
+      irHub();aplicar(a,forzar);return a;
+    }).catch(function(err){console.warn('Ajustes del formato:',err&&err.message);return null});
+  }
+  var listo=cargar(ent,false);
+
+  // ---------- Administrador ----------
+  function haySesion(){try{var s=JSON.parse(localStorage.getItem(SK)||'null'),u=s&&(s.user||(s.currentSession&&s.currentSession.user));return!!(u&&!u.is_anonymous)}catch(e){return false}}
+  function cargarLib(){return window.supabase?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src=C.sbjs;s.onload=ok;s.onerror=function(){no(new Error('No se pudo cargar la conexión'))};document.head.appendChild(s)})}
+  function id8De(x){return String(x||'').slice(0,8).toLowerCase()}
+  function puede(cod){if(!admin||!cod)return false;if(id8De(admin.id)===cod)return true;return!!(admin.general&&(admin.entornos||[]).some(function(x){return id8De(x.id)===cod&&x.estado==='activo'}))}
+  function iguales(a,b){a=a||{};b=b||{};var ka=Object.keys(a),kb=Object.keys(b);if(ka.length!==kb.length)return false;return ka.every(function(p){return b[p]&&['x','y','w','h'].every(function(k){return Math.abs(Number(a[p][k])-Number(b[p][k]))<0.02})})}
+  var caja=null;
+  function msg(t,tipo){var el=$('afAdmMsg');if(!el)return;el.textContent=t||'';el.className='afAdmMsg'+(tipo?' '+tipo:'')}
+  function guardar(cambios,ok){
+    msg('Guardando…');
+    return sb.rpc('formato_guardar_ajustes',{p_entorno:aj.entorno,p_tipo:C.tipo,p_cambios:cambios}).then(function(r){
+      if(r.error)throw r.error;
+      if(r.data)aj=r.data;botones();msg(ok,'ok');return true;
+    }).catch(function(e){msg(faltaBase(e)?'Falta actualizar la base de datos (migración 0057) para guardar los ajustes de tu programa.':'No se pudo guardar: '+((e&&e.message)||e),'error');return false});
+  }
+  function guardarFirma(){
+    if(!aj||!puede(aj.entorno)||!M())return;
+    var c=M().cajas();
+    if(iguales(c,aj.firma||base))return;
+    guardar({firma:iguales(c,base)?null:c},'✓ Área de firma guardada: así la tendrán todos los que abran este enlace.');
+  }
+  function botones(){var o=$('afAdmOrig');if(o)o.classList.toggle('hidden',!(aj&&aj.firma))}
+  function copiar(t){
+    function viejo(){var i=$('afAdmUrl');if(i){i.focus();i.select();try{document.execCommand('copy')}catch(e){}}}
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).catch(viejo):Promise.resolve(viejo())).then(function(){msg('✓ Enlace copiado. Compártelo con los maestros y supervisores de tu programa.','ok')});
+  }
+  function abrirDatos(){
+    var v=(aj&&aj.valores)||{},grupos=[];
+    (C.datos||[]).forEach(function(d){var g=grupos.filter(function(x){return x.t===d.grupo})[0];if(!g){g={t:d.grupo,c:[]};grupos.push(g)}g.c.push(d)});
+    var ov=document.createElement('div');ov.className='afAdmModal';
+    ov.innerHTML='<div class="afAdmCard" role="dialog" aria-modal="true" aria-labelledby="afAdmDT"><h3 id="afAdmDT">Información de Seminarios e Institutos de Religión</h3>'
+      +'<p>Lo que escribas aquí queda escrito en el OMSE de todos los que abran el enlace de <b>'+esc(aj.programa)+'</b>. Deja en blanco lo que no quieras llenar.</p>'
+      +grupos.map(function(g){return'<fieldset><legend>'+esc(g.t)+'</legend>'+g.c.map(function(d){var t=/correo/i.test(d.label)?'email':/tel[eé]fono/i.test(d.label)?'tel':'text';return'<label class="afAdmF"><span>'+esc(d.label)+'</span><input type="'+t+'" data-k="'+esc(d.id)+'" maxlength="200" autocomplete="off" value="'+esc(v[d.id]||'')+'"></label>'}).join('')+'</fieldset>'}).join('')
+      +'<p class="afAdmErr" role="alert"></p><div class="afAdmPie"><button type="button" data-x>Cancelar</button><button type="button" class="primary" data-ok>Guardar para todos</button></div></div>';
+    document.body.appendChild(ov);
+    var cerrar=function(){ov.remove();document.removeEventListener('keydown',tecla)},tecla=function(e){if(e.key==='Escape')cerrar()};
+    document.addEventListener('keydown',tecla);
+    ov.addEventListener('click',function(e){if(e.target===ov)cerrar()});
+    ov.querySelector('[data-x]').onclick=cerrar;
+    var ok=ov.querySelector('[data-ok]');
+    ok.onclick=function(){
+      var nv={};Object.keys(v).forEach(function(k){if(!(C.datos||[]).some(function(d){return d.id===k}))nv[k]=v[k]});
+      ov.querySelectorAll('input[data-k]').forEach(function(i){var t=i.value.replace(/\s+/g,' ').trim();if(t)nv[i.dataset.k]=t});
+      ok.disabled=true;ok.textContent='Guardando…';
+      guardar({valores:nv},'✓ Datos de Seminarios e Institutos guardados: ya salen en el OMSE de todos los que abran este enlace.').then(function(b){
+        if(b){aplicar(aj,true);cerrar()}else{ok.disabled=false;ok.textContent='Guardar para todos';ov.querySelector('.afAdmErr').textContent=($('afAdmMsg')||{}).textContent||'No se pudo guardar.'}
+      });
+    };
+    var p=ov.querySelector('input');if(p)setTimeout(function(){p.focus()},50);
+  }
+  function pintarAdmin(propio){
+    var row=$('afSigAdjustRow'),btn=$('afSigAdjBtn'),hint=$('afSigAdjHint');if(!row||!btn||$('afAdmin'))return;
+    var edita=!!aj&&puede(aj.entorno);
+    caja=document.createElement('div');caja.id='afAdmin';caja.className='afAdmin';
+    var h='<b class="afAdmT">🛠️ Administrador · '+esc(edita?aj.programa:admin.programa)+'</b>';
+    if(!aj)h+='<span>Falta actualizar la base de datos (migración 0057) para guardar el área de firma'+(C.datos?' y los datos de Seminarios e Institutos':'')+' de tu programa.</span>';
+    else if(edita)h+='<span>Este es el enlace de este programa. El área de firma que acomodes (se guarda al tocar «✓ Listo»)'+(C.datos?' y los datos de Seminarios e Institutos quedan':' queda')+' así para todos los que lo abran.</span>'
+      +'<div class="afAdmLink"><input id="afAdmUrl" readonly value="'+esc(enlace(ent))+'" aria-label="Enlace para compartir"><button type="button" id="afAdmCopy">📋 Copiar enlace</button>'+(navigator.share?'<button type="button" id="afAdmShare">Compartir</button>':'')+'</div>';
+    else h+='<span>Este enlace es de <b>'+esc(aj.programa)+'</b>: su área de firma y sus datos los cambia su administrador.</span><div class="afAdmLink"><button type="button" class="primary" id="afAdmMio">Abrir el enlace de tu programa</button></div>';
+    caja.innerHTML=h+'<p id="afAdmMsg" class="afAdmMsg" role="status"></p>';
+    row.parentNode.insertBefore(caja,row.nextSibling);
+    var mio=$('afAdmMio');if(mio)mio.onclick=function(){location.href=enlace(propio)};
+    if(!edita)return;
+    $('afAdmCopy').onclick=function(){copiar(enlace(ent))};
+    var sh=$('afAdmShare');if(sh)sh.onclick=function(){navigator.share({title:document.title,url:enlace(ent)}).catch(function(){})};
+    if(hint)hint.textContent='Arrastra el recuadro para moverlo, o arrastra sus esquinas y lados para cambiar su tamaño. Al tocar «✓ Listo» se guarda para todos los que abran el enlace de este programa.';
+    var ant=btn;
+    if(C.datos){var d=document.createElement('button');d.type='button';d.id='afAdmDatos';d.textContent='🏛️ Datos de Seminarios e Institutos';d.onclick=abrirDatos;ant.parentNode.insertBefore(d,ant.nextSibling);ant=d}
+    var o=document.createElement('button');o.type='button';o.id='afAdmOrig';o.className='hidden';o.textContent='↺ Área original';o.title='Vuelve al área de firma del documento para todos';
+    o.onclick=function(){if(!confirm('¿Volver al área de firma original del documento para todos los que abran este enlace?'))return;if(btn.getAttribute('aria-pressed')==='true')btn.click();M().ponerCajas(base);guardar({firma:null},'✓ Se volvió al área de firma original del documento.')};
+    ant.parentNode.insertBefore(o,ant.nextSibling);botones();
+    var antes=btn.getAttribute('aria-pressed')==='true';
+    new MutationObserver(function(){var on=btn.getAttribute('aria-pressed')==='true';if(antes&&!on)guardarFirma();antes=on}).observe(btn,{attributes:true,attributeFilter:['aria-pressed']});
+  }
+  function iniciarAdmin(){
+    if(!haySesion())return;
+    cargarLib().then(function(){
+      sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+      return sb.rpc('mi_entorno');
+    }).then(function(r){
+      if(r.error)throw r.error;
+      if(!r.data||!r.data.id)return;
+      admin=r.data;
+      var propio={id8:id8De(admin.id),prog:slug(admin.programa)};
+      return listo.then(function(){
+        // Sin código en el enlace: el de su programa.
+        if(url)return;
+        try{history.replaceState(null,'',web?'/maestros/'+C.slug+'/'+propio.prog+'/'+propio.id8+location.hash:'?ent='+propio.id8+location.hash)}catch(e){}
+        url=propio;
+        if(!aj||aj.entorno!==propio.id8){ent=propio;window.afEntorno=propio.id8;irHub();return cargar(propio,false)}
+      }).then(function(){pintarAdmin(propio)});
+    }).catch(function(e){console.warn('Administrador del formato:',e&&e.message)});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciarAdmin);else iniciarAdmin();
 })();
 </script>
 '@
@@ -291,7 +481,8 @@ function Set-Tema([string]$html, [string]$pestana, [hashtable]$conf) {
   # El formulario pone «AutograFlow — Firmante 1» como título de la pestaña al iniciar: se cambia al final.
   $cfgJson = ([ordered]@{ url = $sbUrl; key = $sbKey; tipo = $conf.tipo; nombre = $conf.nombre; detalle = $conf.detalle } | ConvertTo-Json -Depth 10 -Compress)
   $iFin = $html.LastIndexOf('</body>')
-  $html = $html.Substring(0, $iFin) + "<script>document.title='$pestana';</script>" + $envio.Trim().Replace('%%CONFIG%%', $cfgJson) + $html.Substring($iFin)
+  $ajJson = ([ordered]@{ url = $sbUrl; key = $sbKey; tipo = $conf.tipo; slug = $conf.slug; sbjs = $sbJs; datos = $conf.datos } | ConvertTo-Json -Depth 10 -Compress)
+  $html = $html.Substring(0, $iFin) + "<script>document.title='$pestana';</script>" + $envio.Trim().Replace('%%CONFIG%%', $cfgJson) + $ajustes.Trim().Replace('%%CONFIG%%', $ajJson) + $html.Substring($iFin)
   return @{ html = $html; titulo = $titulo }
 }
 
@@ -303,8 +494,8 @@ foreach ($tipo in $formatos.Keys) {
   if ($Solo -notcontains $tipo) { continue }
   $f = $formatos[$tipo]
   $html = $plantilla
-  $conf = @{ tipo = $tipo; nombre = 'pf0'; detalle = @('pf1', 'pf2', [ordered]@{ calc = 'AMNT_TotalExpenses'; pre = 'Total ' }) }
-  if ($tipo -eq 'omse') { $o = New-Omse $html; $html = $o.html; $conf.nombre = $o.nombre; $conf.detalle = $o.detalle }
+  $conf = @{ tipo = $tipo; slug = $f.slug; datos = $null; nombre = 'pf0'; detalle = @('pf1', 'pf2', [ordered]@{ calc = 'AMNT_TotalExpenses'; pre = 'Total ' }) }
+  if ($tipo -eq 'omse') { $o = New-Omse $html; $html = $o.html; $conf.nombre = $o.nombre; $conf.detalle = $o.detalle; $conf.datos = $o.datos }
   $html = Set-Motor $html (Edit-Motor (Get-Motor $html))
   $r = Set-Tema $html $f.pestana $conf
   $destino = Join-Path $App "maestros\$($f.slug)\index.html"
