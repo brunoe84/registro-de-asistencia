@@ -510,6 +510,9 @@ button.ent-chip:hover{background:var(--blue-100)}
 .pg-t tbody tr{cursor:pointer}.pg-t tbody tr:hover td{background:var(--soft)}
 .pg-t .up{color:var(--green)}.pg-t .down{color:var(--red)}
 .pg-t td.tot{font:800 14px 'Manrope'}
+.pg-t td.pg-meta b{font:800 15px 'Manrope';color:#1B4A63}
+.pg-t td.pg-meta small.pg-falta{color:var(--gold-ink,#8a5a00)}
+.pg-t .pg-bar{text-align:left}.pg-t td.pg-bar small{font-weight:500;color:var(--muted)}
 .pg-desde{display:block;color:var(--muted);font-size:12px;font-weight:500}
 .per-anio{margin:14px 0 2px;font:800 12px 'Manrope';letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .per-anio .btn{letter-spacing:0;font-family:'Inter',system-ui,sans-serif;min-height:32px;padding:5px 10px;font-size:12.5px}
@@ -4599,14 +4602,122 @@ function progresoDatos(ws, app){
 // Crecimiento entre dos cubetas: número y porcentaje (sin porcentaje si antes había 0).
 const pgCrec = (a, b) => ({ d: b - a, p: a > 0 ? Math.round((b - a) / a * 100) : null });
 const pgFmt = (c, modo) => modo === 'pct' ? (c.p == null ? (c.d > 0 ? 'nuevo' : '—') : (c.p > 0 ? '+' : '') + c.p + ' %') : (c.d > 0 ? '+' : '') + c.d;
+/* Barrio y meta de cada maestro, con lo guardado al contar Potenciales y Programados (Informe para presidentes):
+   - Barrio (Seminario): el de la mayoría de sus alumnos, buscados por su nombre en Potenciales y Programados.
+     Si no se encuentra a ninguno, el barrio donde Programados le cuenta más alumnos.
+   - Meta: los alumnos con que cerró sus últimos periodos (2 en Seminario, 3 en Instituto; o el único que
+     tenga), en promedio, + 2 %, redondeado hacia arriba. */
+function pgInforme(rows){
+  const per = new Map(), maeS = new Map(), gen = (rows.find(r => r.estaca === '*') || {}).nombres || {};
+  // Primero Potenciales (el barrio de hoy en los registros); después Programados (el de cada periodo del año).
+  const ORDEN = ['semPot', 'i1Pot', 'i2Pot', 'nc1', 'nc2', 'rm', 'semEnr', 'i1Enr', 'i2Enr', 'nc1Enr', 'nc2Enr', 'rmEnr'];
+  let nombres = 0;
+  rows.forEach(r => {
+    const z = r.nombres, k = r.estaca; if(!z || !z.n || k === '*') return;
+    const ix = per.get(k) || { exact:new Map(), tok:new Map() }; per.set(k, ix);
+    const B = Object.entries(z.b || {});
+    ORDEN.forEach(col => B.forEach(([w, cols]) => (cols[col] || []).forEach(i => {
+      const t = wiseTokens(z.n[i] || ''); if(!t.length) return;
+      const id = t.slice().sort().join(' ');
+      if(ix.exact.has(id)) return;
+      const p = { t, w }; ix.exact.set(id, w); nombres++;
+      new Set(t).forEach(x => { const l = ix.tok.get(x) || []; l.push(p); ix.tok.set(x, l); });
+    })));
+    B.forEach(([w, cols]) => (cols.maeS || []).forEach(i => { const c = presMaeClave((z.i || [])[i] || ''); if(c) maeS.set(k + '|' + c, w); }));
+  });
+  return { per, maeS, nombres, mt:gen.mt || null, mh:gen.mh || {} };
+}
+// Barrio de un alumno: por su nombre exacto (palabras en cualquier orden) o, si falta un segundo nombre o
+// apellido, por el único nombre que contenga todas sus palabras.
+function pgBarrioAlumno(ix, t){
+  const id = t.slice().sort().join(' ');
+  if(ix.exact.has(id)) return ix.exact.get(id);
+  if(t.length < 2) return '';
+  const cuenta = new Map();
+  new Set(t).forEach(x => (ix.tok.get(x) || []).forEach(p => cuenta.set(p, (cuenta.get(p) || 0) + 1)));
+  let best = null, bc = 0, dudoso = false;
+  cuenta.forEach((n, p) => {
+    if(n < 2) return;
+    const c = wiseComunes(t, p.t); if(c < 2 || c !== Math.min(t.length, p.t.length)) return;
+    if(c > bc){ best = p; bc = c; dudoso = false; } else if(c === bc && p.w !== best.w) dudoso = true;
+  });
+  return best && !dudoso ? best.w : '';
+}
+function pgBarrioMae(INF, m){
+  const ix = INF.per.get(m.k), cnt = new Map(); let con = 0;
+  if(ix) m.al.forEach(x => { const w = pgBarrioAlumno(ix, x.t); if(w){ con++; cnt.set(w, (cnt.get(w) || 0) + 1); } });
+  if(cnt.size){ const [w, n] = [...cnt].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))[0]; return { w, n, con, de:m.al.size }; }
+  const w = INF.maeS.get(m.key);
+  return w ? { w, prog:true } : null;
+}
+// Número del periodo (1, 2, 3) como lo cuenta Wise: por su nombre ("1er Periodo", "Segundo Periodo"…) o por su lugar.
+function pgTermino(prog, per){
+  const i = ORDINAL_PER.findIndex(o => nombreWise(per.n, -1) === o + ' Periodo');
+  return i >= 0 ? i + 1 : (+String(per.key || '').slice(1) || 0) % PERIOD_DEFS[prog].length + 1;
+}
+function pgMeta(INF, prog, per, m){
+  const mt = INF.mt && INF.mt[prog]; if(!mt || !mt.m) return null;
+  let e = mt.m[m.key], k = m.key;
+  if(!e){
+    // El mismo maestro escrito distinto en la app y en Wise: todas las palabras del nombre más corto en el otro.
+    const t = m.key.slice(m.k.length + 1).split(' ').filter(Boolean), pre = m.k + '|';
+    let bc = 0, dudoso = false;
+    if(t.length >= 2) Object.keys(mt.m).forEach(x => {
+      if(!x.startsWith(pre)) return;
+      const u = x.slice(pre.length).split(' '), c = wiseComunes(t, u);
+      if(c < 2 || c !== Math.min(t.length, u.length)) return;
+      if(c > bc){ bc = c; k = x; e = mt.m[x]; dudoso = false; } else if(c === bc) dudoso = true;
+    });
+    if(dudoso){ e = null; k = m.key; }
+  }
+  const T = pgTermino(prog, per), N = prog === 'S' ? 2 : 3;
+  const antes = ((INF.mh[prog] || {})[k] || []).map(Number);
+  const este = e ? Object.keys(e.c || {}).map(Number).filter(t => t < T).sort((a, b) => a - b).map(t => +e.c[t] || 0) : [];
+  const l = antes.concat(este).filter(n => n > 0).slice(-N);
+  if(!l.length) return null;
+  const prom = l.reduce((s, n) => s + n, 0) / l.length;
+  return { v:Math.ceil(prom * 1.02 - 1e-9), l, prom };
+}
 async function renderInformeProgreso(){
   CUR = { type:'informe-prog', code:null };
   app.innerHTML = topbar({ back:'#/informes', title:'Progreso de maestro', sub:'Informes · app y Class Roll de Wise' }) + `<main class="wrap wide"><div id="pgBody">${loadingHTML('Leyendo el Class Roll…')}</div></main>`;
   bindTop();
   const body = $('#pgBody');
+  // Barrio y meta: lo guardado al contar Potenciales y Programados (Informe para presidentes), se lee una vez.
+  let INF = null, infEst = '', infAuto = false;
+  const conInf = async () => {
+    if(INF) return INF;
+    try{ const { data, error } = await SB.client.from('informe_estacas').select('estaca,nombres'); if(error) throw error; INF = pgInforme(data || []); }
+    catch(e){ console.warn('informe_estacas', e); INF = pgInforme([]); }
+    return INF;
+  };
+  const infP = conInf();
   let ws;
   try{ ws = (await SB.rpc('wise_clases_admin')) || []; }
   catch(e){ console.error(e); body.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; return; }
+  await infP;
+  // Vuelve a contar Potenciales y Programados (de la carpeta DEL DÍA o elegidos a mano) y repinta.
+  const leerInf = async (interactive, archivos) => {
+    let pot, prog;
+    if(archivos){ pot = archivos.find(f => /potencial/i.test(f.name)); prog = archivos.find(f => /programad/i.test(f.name)); }
+    else {
+      const r = await presArchivosCarpeta(interactive);
+      if(r.sinCarpeta || r.sinPermiso){ if(interactive){ toast('Elige Potenciales.xlsx y Programados.xlsx.', 'warn'); $('#pgFiles').click(); } return; }
+      pot = r.pot; prog = r.prog;
+    }
+    if(!pot || !prog){ if(interactive || archivos) toast(`Falta ${!pot ? 'Potenciales.xlsx' : 'Programados.xlsx'}.`, 'warn', { ms:6000 }); return; }
+    infEst = 'leyendo'; const h = $('#pgInf'); if(h) h.innerHTML = 'Leyendo Potenciales y Programados…';
+    try{ await armarInformePresidentes(pot, prog, { guardarNombres:true }); INF = null; await conInf(); if(interactive || archivos) toast('Meta y barrio actualizados', 'ok'); }
+    catch(e){ console.error(e); if(interactive || archivos) toast(errMsg(e), 'error', { ms:6000 }); }
+    infEst = '';
+    if(CUR.type === 'informe-prog') paint();
+  };
+  // Sin datos guardados todavía: si esta PC ya tiene permiso para la carpeta DEL DÍA, se cuentan solos.
+  const autoInf = async () => {
+    if(infAuto || !window.showDirectoryPicker) return; infAuto = true;
+    const dir = await fsGet('rollDir').catch(() => null);
+    if(dir && await dir.queryPermission({ mode:'read' }).catch(() => '') === 'granted') await leerInf(false);
+  };
   const sel = (id, val, ops) => `<select class="inp" id="${id}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   // Datos de la app: se piden la primera vez que hacen falta (por programa y periodo).
   const appCache = {};
@@ -4648,11 +4759,30 @@ async function renderInformeProgreso(){
     // Progreso por maestro: valor de cada semana/mes y su cambio.
     const orden = maestros.slice().sort((x, y) => ((val(y)[last] || 0) - (val(y)[0] || 0)) - ((val(x)[last] || 0) - (val(x)[0] || 0)) || (val(y)[last] || 0) - (val(x)[last] || 0) || x.n.localeCompare(y.n, 'es'));
     const celda = (v, i) => { if(!i) return `<td><b>${v[0] || 0}</b></td>`; const c = pgCrec(v[i - 1] || 0, v[i] || 0); return `<td><b>${v[i] || 0}</b>${c.d ? `<small class="${c.d > 0 ? 'up' : 'down'}">${pgFmt(c, PG.modo)}</small>` : ''}</td>`; };
+    // Meta (los dos programas) y barrio (solo Seminario) de cada maestro.
+    const sem = PG.prog === 'S', N = sem ? 2 : 3;
+    maestros.forEach(m => { m.meta = pgMeta(INF, PG.prog, D.per, m); m.barrio = sem ? pgBarrioMae(INF, m) : null; });
+    const celMeta = m => {
+      const x = m.meta; if(!x) return `<td class="pg-meta" title="Sin periodos anteriores en Programados"><span class="muted">—</span></td>`;
+      const tit = `${x.l.length === 1 ? `Cerró con ${x.l[0]} alumnos` : `Promedio de ${x.l.length} periodos (${x.l.join(', ')}): ${String(Math.round(x.prom * 10) / 10).replace('.', ',')}`} + 2 %`;
+      const hoy = m.enr[last] || 0, falta = x.v - hoy;
+      return `<td class="pg-meta" title="${esc(tit)}"><b>${x.v}</b>${PG.medida === 'enr' ? (falta <= 0 ? '<small class="up">✓ lograda</small>' : `<small class="pg-falta">faltan ${falta}</small>`) : ''}</td>`;
+    };
+    const celBarrio = m => { const b = m.barrio; if(!b) return '<td class="pg-bar"><span class="muted">—</span></td>';
+      return `<td class="pg-bar"><b>${esc(b.w)}</b><small>${b.prog ? 'según Programados' : `${b.n} de ${b.de} alumno${b.de === 1 ? '' : 's'}`}</small></td>`; };
+    const faltaMeta = !(INF.mt && INF.mt[PG.prog]), faltaBar = sem && !INF.nombres, faltaInf = faltaMeta || faltaBar;
+    if(faltaInf && !infEst) autoInf();
+    const lo = faltaMeta && faltaBar ? 'la <b>meta</b> y el <b>barrio</b>' : faltaMeta ? 'la <b>meta</b>' : 'el <b>barrio</b>';
+    const avisoInf = faltaInf ? `<div class="info-box" id="pgInf">${infEst === 'leyendo' ? 'Leyendo Potenciales y Programados…'
+      : `Para calcular ${lo} hay que leer Potenciales y Programados (se leen solos con el Class Roll de cada día, cuando cambian). <button class="btn sm" id="pgInfAct" style="margin-top:6px">Leer Potenciales y Programados</button>`}</div>` : '';
     const tabla = `<section class="card"><div class="inf-top"><h2 style="margin:0">Alumnos ${que} por ${unidad}</h2><span class="hint">${maestros.length} maestro${maestros.length === 1 ? '' : 's'} · toca uno para ver sus alumnos</span></div>
-      ${maestros.length ? `<div class="inf-scroll"><table class="pg-t"><thead><tr><th class="l">Maestro</th>${cub.map(c => `<th>${esc(c.t)}<small>${esc(c.sub)}</small></th>`).join('')}<th>Crecimiento</th></tr></thead>
-        <tbody>${orden.map(m => { const v = val(m), c = pgCrec(v[0] || 0, v[last] || 0); return `<tr data-m="${esc(m.key)}"><td class="l"><b>${esc(prettyName(m.n))}</b><small>${esc(stakeShort(m.k))} · ${m.clases.length} clase${m.clases.length === 1 ? '' : 's'}</small></td>${cub.map((_, i) => celda(v, i)).join('')}<td class="tot ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : ''}">${pgFmt(c, PG.modo)}</td></tr>`; }).join('')}</tbody></table></div>`
+      ${avisoInf}<input type="file" id="pgFiles" accept=".xlsx" multiple hidden>
+      ${maestros.length ? `<div class="inf-scroll"><table class="pg-t"><thead><tr><th class="l">Maestro</th><th title="Alumnos con que cerró sus últimos ${N} periodos (o el único que tenga), en promedio, + 2 %">Meta<small>alumnos</small></th>${sem ? '<th class="pg-bar">Barrio</th>' : ''}${cub.map(c => `<th>${esc(c.t)}<small>${esc(c.sub)}</small></th>`).join('')}<th>Crecimiento</th></tr></thead>
+        <tbody>${orden.map(m => { const v = val(m), c = pgCrec(v[0] || 0, v[last] || 0); return `<tr data-m="${esc(m.key)}"><td class="l"><b>${esc(prettyName(m.n))}</b><small>${esc(stakeShort(m.k))} · ${m.clases.length} clase${m.clases.length === 1 ? '' : 's'}</small></td>${celMeta(m)}${sem ? celBarrio(m) : ''}${cub.map((_, i) => celda(v, i)).join('')}<td class="tot ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : ''}">${pgFmt(c, PG.modo)}</td></tr>`; }).join('')}</tbody></table></div>`
         : '<div class="empty">No hay clases del Class Roll en este periodo. Se leen de la carpeta DEL DÍA en Class Roll de Wise.</div>'}</section>
       <details class="card" style="margin-top:14px"><summary><b>Cómo se cuenta</b></summary><ul class="hint" style="margin:8px 0 0;padding-left:18px;line-height:1.6">
+        <li><b>Meta</b>: los alumnos con que el maestro cerró sus últimos periodos según Programados (enrolados y sin retirarse; en Seminario los 2 últimos, en Instituto los 3 últimos, o el único que tenga), en promedio, más 2 % y redondeado hacia arriba. No cuenta el periodo actual. Pasa el cursor (o mantén presionado) sobre la meta para ver de dónde sale. “Faltan” compara la meta con sus alumnos enrolados de hoy.</li>
+        ${sem ? '<li><b>Barrio</b>: el barrio de la mayoría de sus alumnos, buscados por su nombre en Potenciales y Programados. Si no se encuentra a ninguno, el barrio donde Programados le cuenta más alumnos.</li>' : ''}
         <li><b>Fuente</b>: <b>Según Class Roll</b> usa las clases de Wise; <b>Según la app</b>, las clases en línea y lo que marcan los maestros; <b>Ambos</b> junta las dos: el mismo alumno (por su nombre) cuenta una vez y sus presentes de la app y de Wise se suman.</li>
         <li><b>Enrolados</b>: en el Class Roll, cada alumno cuenta desde la primera fecha en que tiene una marca (asistió o falta; si todavía no tiene ninguna, desde la última ${unidad}). En la app, desde que se agregó a la clase y, si se retiró, hasta su retiro.</li>
         <li><b>Asistiendo</b>: alumnos con al menos un presente en esa ${unidad}.</li>
@@ -4661,8 +4791,10 @@ async function renderInformeProgreso(){
         <li>El Class Roll trae alrededor de un mes de fechas; la app conserva las anteriores cada vez que lo lee, así que el progreso se completa a medida que se lee cada día.</li></ul></details>`;
     body.innerHTML = filtros + merito + tabla;
     bindF();
-    $$('#pgBody tr[data-m]').forEach(tr => tr.onclick = () => { const m = maestros.find(x => x.key === tr.dataset.m); if(m) pgAlumnos(m, D); });
+    $$('#pgBody tr[data-m]').forEach(tr => tr.onclick = () => { const m = maestros.find(x => x.key === tr.dataset.m); if(m) pgAlumnos(m, D, INF); });
     const sb = $('#pgB'); if(sb) sb.onchange = () => { PG.b = sb.value; paint(); };
+    const ia = $('#pgInfAct'); if(ia) ia.onclick = () => leerInf(true);
+    const pf = $('#pgFiles'); if(pf) pf.onchange = () => { const fs = [...pf.files]; pf.value = ''; if(fs.length) leerInf(false, fs); };
   };
   const bindF = () => {
     $('#pgProg').onchange = e => { PG.prog = e.target.value; PG.b = ''; paint(); };
@@ -4675,12 +4807,16 @@ async function renderInformeProgreso(){
   paint();
 }
 // Alumnos de un maestro: desde cuándo están y cuántas veces asistieron en el periodo.
-function pgAlumnos(m, D){
+function pgAlumnos(m, D, INF){
   const al = [...m.al.values()].sort((a, b) => (b.desde || '9999').localeCompare(a.desde || '9999') || a.n.localeCompare(b.n, 'es'));
   const enPer = x => [...x.pres].filter(f => f >= D.per.s && f <= D.per.e).length;
+  // Seminario: el barrio de cada alumno (de Potenciales y Programados), para ver de dónde sale el del maestro.
+  const ix = PG.prog === 'S' && INF ? INF.per.get(m.k) : null;
+  const barrioDe = x => { const w = ix ? pgBarrioAlumno(ix, x.t) : ''; return w ? ' · ' + esc(w) : ''; };
+  const extra = [m.meta ? `Meta: <b>${m.meta.v}</b> alumnos (${m.meta.l.length === 1 ? `cerró con ${m.meta.l[0]}` : `promedio de ${m.meta.l.join(', ')}`} + 2 %)` : '',m.barrio ? `Barrio: <b>${esc(m.barrio.w)}</b>` : ''].filter(Boolean).join(' · ');
   sheet(`${sheetHead(esc(prettyName(m.n)), esc([stakeShort(m.k), m.clases.map(c => [c.horario, c.curso].filter(Boolean).join(' · ')).join(' / ')].filter(Boolean).join(' · ')))}
-    <div class="pn-sum"><span class="pn-tot"><b>${al.filter(x => !x.baja).length}</b> alumnos${al.some(x => x.baja) ? ` · ${al.filter(x => x.baja).length} retirado${al.filter(x => x.baja).length === 1 ? '' : 's'}` : ''}</span></div>
-    <ol class="pn-list">${al.map(x => `<li${x.baja ? ' style="opacity:.6"' : ''}><span class="pn-av">${esc(initials(x.n))}</span><span class="pn-n">${esc(prettyName(x.n))}<small class="pg-desde">${x.desde ? 'desde el ' + fmtDMY(x.desde) : 'sin marcas todavía'}${x.baja ? ' · retirado el ' + fmtDMY(x.baja) : ''} · ${enPer(x)} asistencia${enPer(x) === 1 ? '' : 's'}${PG.fuente === 'ambos' && x.src && x.src.size === 1 ? (x.src.has('app') ? ' · solo en la app' : ' · solo en Wise') : ''}</small></span></li>`).join('') || '<li class="pn-vacio">Sin alumnos en el Class Roll.</li>'}</ol>
+    <div class="pn-sum"><span class="pn-tot"><b>${al.filter(x => !x.baja).length}</b> alumnos${al.some(x => x.baja) ? ` · ${al.filter(x => x.baja).length} retirado${al.filter(x => x.baja).length === 1 ? '' : 's'}` : ''}</span>${extra ? `<span class="pg-desde" style="font-size:13px">${extra}</span>` : ''}</div>
+    <ol class="pn-list">${al.map(x => `<li${x.baja ? ' style="opacity:.6"' : ''}><span class="pn-av">${esc(initials(x.n))}</span><span class="pn-n">${esc(prettyName(x.n))}<small class="pg-desde">${x.desde ? 'desde el ' + fmtDMY(x.desde) : 'sin marcas todavía'}${x.baja ? ' · retirado el ' + fmtDMY(x.baja) : ''} · ${enPer(x)} asistencia${enPer(x) === 1 ? '' : 's'}${PG.fuente === 'ambos' && x.src && x.src.size === 1 ? (x.src.has('app') ? ' · solo en la app' : ' · solo en Wise') : ''}${barrioDe(x)}</small></span></li>`).join('') || '<li class="pn-vacio">Sin alumnos en el Class Roll.</li>'}</ol>
     <p class="hint" style="margin:10px 0 0">Los más recientes primero: así se ve a quién invitó e inscribió en las últimas semanas.</p>
     <div class="sh-foot"><button class="btn primary" data-close>Cerrar</button></div>`, { wide:true });
 }
@@ -6458,8 +6594,15 @@ function calcPresidentes(pot, prog, hoy){
   // Periodo actual de cada programa: el último que trae Programados.
   const term = { S:Math.max(0, ...filas.filter(x => x.tipo === 'S').map(x => x.t)), I:Math.max(0, ...filas.filter(x => x.tipo === 'I').map(x => x.t)) };
   const actuales = new Set(), maeSem = new Map();
+  // Alumnos con que cerró cada maestro cada periodo del año (para la meta de Progreso de maestro).
+  const cie = { S:new Map(), I:new Map() };
   filas.forEach(x => {
     const cur = x.t === term[x.tipo];
+    const kc = x.pk || x.ek, mc = presMaeClave(x.r.instructor);
+    if(kc && mc && x.t){
+      const e = cie[x.tipo].get(kc + '|' + mc) || { n:String(x.r.instructor).trim(), c:new Map() };
+      const s = e.c.get(x.t) || new Set(); s.add(persona(x.n, kc)); e.c.set(x.t, s); cie[x.tipo].set(kc + '|' + mc, e);
+    }
     if(x.ek){
       const per = persona(x.n, x.ek); nom.set(per, x.n);
       if(cur) actuales.add(per);
@@ -6510,7 +6653,9 @@ function calcPresidentes(pot, prog, hoy){
       barrios: Object.entries(e.barrios).map(([w, b]) => ({ b:w, ...Object.fromEntries(COLS_SET.map(c => [c, b[c].size])) })).sort((a, b) => a.b.localeCompare(b.b, 'es')),
       mpEnr:e.mp.size, mpCls:e.mpCls.size, maeI:e.maeI.size };
   });
-  return { porEstaca, term, det:{ est:out, nom, ins, cls } };
+  // { S:{ t:periodo actual, m:{ 'estaca|maestro': { n:nombre, c:{ periodo: alumnos } } } }, I:{…} }
+  const cierre = Object.fromEntries(['S', 'I'].map(p => [p, { t:term[p], m:Object.fromEntries([...cie[p]].map(([k, e]) => [k, { n:e.n, c:Object.fromEntries([...e.c].map(([t, s]) => [t, s.size])) }])) }]));
+  return { porEstaca, term, det:{ est:out, nom, ins, cls }, cierre };
 }
 // Detalle con nombres de la última cuenta, en la memoria de esta página (se borra al salir del informe).
 // En la nube (columna "nombres", solo administrador) va empacado por estaca: solo nombres, sin edades ni fechas.
@@ -6619,7 +6764,29 @@ async function armarInformePresidentes(potFile, progFile, { guardarNombres=false
   // Sin la migración 0035 (columna "nombres") se guardan igual los totales.
   if(error && /nombres/i.test(String(error.message))) ({ error } = await presGuardarEstacas(filas.map(({ nombres, ...f }) => f)));
   if(error) throw error;
+  try{ await presGuardarCierres(R.cierre, sello); }catch(e){ console.warn('Alumnos con que cerró cada maestro', e); }
   return { estacas:filas.length, fecha:hoy, meta };
+}
+/* Alumnos con que cerró cada maestro cada periodo (Programados), para la meta de Progreso de maestro.
+   Van en la fila "*" del programa, cuyos nombres nunca salen en los enlaces de los presidentes.
+   Programados trae solo el año escolar: cuando su periodo vuelve atrás (año nuevo), lo del año anterior
+   pasa al historial (mh), así el primer periodo del año también tiene con qué calcular la meta. */
+async function presGuardarCierres(cie, sello){
+  const { data, error } = await SB.client.from('informe_estacas').select('nombres').eq('estaca', '*');
+  if(error) throw error;
+  const viejo = ((data || [])[0] || {}).nombres || {};
+  const mh = JSON.parse(JSON.stringify(viejo.mh || {}));
+  ['S', 'I'].forEach(p => {
+    const a = (viejo.mt || {})[p], b = cie[p];
+    if(!a || !b || !b.t || !(a.t > b.t)) return;
+    const H = mh[p] = mh[p] || {};
+    Object.entries(a.m || {}).forEach(([k, e]) => {
+      const l = Object.keys(e.c || {}).map(Number).sort((x, y) => x - y).map(t => +e.c[t] || 0).filter(n => n > 0);
+      if(l.length) H[k] = (H[k] || []).concat(l).slice(-3);
+    });
+  });
+  const r = await presGuardarEstacas([{ estaca:'*', nombres:{ ...viejo, mt:cie, mh, mts:sello } }]);
+  if(r.error) throw r.error;
 }
 // Busca Potenciales y Programados en la carpeta DEL DÍA vinculada (la misma del Class Roll).
 async function presArchivosCarpeta(interactive){

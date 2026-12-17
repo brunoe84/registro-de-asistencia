@@ -71,6 +71,15 @@ Se guardan con `formato_guardar_ajustes` y el formulario los lee al abrirse con 
 
 Las aplicaciones se abren en otra pestaña.
 
+## Progreso de maestro
+
+`#/informes/progreso` muestra, semana a semana o mes a mes, los alumnos de cada maestro según el Class Roll de Wise y la app. Junto al nombre del maestro hay dos columnas:
+
+- **Meta** (Seminario e Instituto): el promedio de alumnos con que el maestro cerró sus últimos periodos, más 2 %, redondeado hacia arriba. En Seminario se usan los 2 últimos periodos y en Instituto los 3 últimos; si solo tiene uno, se usa ese. El periodo actual no cuenta. Los datos salen de Programados: alumnos enrolados y sin retirarse en cada periodo («Term Number»). Debajo de la meta dice cuántos alumnos faltan, o «✓ lograda».
+- **Barrio** (solo Seminario): el barrio donde viven la mayoría de los alumnos del maestro. Cada alumno se busca por su nombre en Potenciales y Programados. Si no aparece ninguno, se usa el barrio donde Programados le cuenta más alumnos.
+
+Los números se guardan cada vez que se cuentan Potenciales y Programados para el Informe para presidentes: al leer el Class Roll del día o al tocar **Actualizar**. Las cuentas de cada maestro van en la fila `*` de `informe_estacas`, y esa fila no aparece en los enlaces de los presidentes. Programados solo trae el año escolar. Por eso, cuando empieza un año nuevo, la app guarda los periodos del año anterior en un historial; así el primer periodo del año también tiene meta.
+
 ## Enlaces para compartir
 
 Los enlaces que se envían a líderes y maestros llevan el nombre de lo que se comparte: `/<sección>/<estaca o programa>/<clave>`.
