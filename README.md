@@ -75,10 +75,14 @@ Las aplicaciones se abren en otra pestaña.
 
 `#/informes/progreso` muestra, semana a semana o mes a mes, los alumnos de cada maestro según el Class Roll de Wise y la app. Junto al nombre del maestro hay dos columnas:
 
-- **Meta** (Seminario e Instituto): el promedio de alumnos con que el maestro cerró sus últimos periodos, más 2 %, redondeado hacia arriba. En Seminario se usan los 2 últimos periodos y en Instituto los 3 últimos; si solo tiene uno, se usa ese. El periodo actual no cuenta. Los datos salen de Programados: alumnos enrolados y sin retirarse en cada periodo («Term Number»). Debajo de la meta dice cuántos alumnos faltan, o «✓ lograda».
+- **Meta del año** (Seminario e Instituto): el promedio de alumnos con que el maestro cerró los periodos del año anterior (2 en Seminario, 3 en Instituto, los que haya dictado), más el **% de crecimiento**, redondeado hacia arriba. Cuando termina el último periodo del año, la meta pasa a ser la del año siguiente: en diciembre de 2026 se ve la meta 2027, calculada con 2026. Los datos salen de Programados: alumnos enrolados y sin retirarse en cada periodo («Term Number»). Durante el año de la meta, debajo dice cuántos alumnos faltan, o «✓ lograda».
 - **Barrio** (solo Seminario): el barrio donde viven la mayoría de los alumnos del maestro. Cada alumno se busca por su nombre en Potenciales y Programados. Si no aparece ninguno, se usa el barrio donde Programados le cuenta más alumnos.
 
-Los números se guardan cada vez que se cuentan Potenciales y Programados para el Informe para presidentes: al leer el Class Roll del día o al tocar **Actualizar**. Las cuentas de cada maestro van en la fila `*` de `informe_estacas`, y esa fila no aparece en los enlaces de los presidentes. Programados solo trae el año escolar. Por eso, cuando empieza un año nuevo, la app guarda los periodos del año anterior en un historial; así el primer periodo del año también tiene meta.
+La meta de cada maestro se puede escribir a mano tocando el número. Queda guardada y marcada, y ↺ vuelve a la calculada. El **% de crecimiento** se cambia en los filtros (2 % al inicio) y vale para los dos programas. Solo cambia las metas calculadas, no las escritas a mano. Los filtros también tienen **Barrio** (Seminario) y **✕ Borrar filtros**, que vuelve a todo excepto al programa.
+
+Los números se guardan cada vez que se cuentan Potenciales y Programados para el Informe para presidentes: al leer el Class Roll del día o al tocar **Actualizar**. Las cuentas de cada maestro, las metas escritas a mano y el % van en la fila `*` de `informe_estacas`. Esa fila no aparece en los enlaces de los presidentes. Programados solo trae un año escolar, así que cuando llega el del año siguiente, el del año anterior pasa a un historial por año (`mh`).
+
+La asistencia de las clases de la app se lee con `progreso_asistencia` (migración `0058_progreso_asistencia.sql`). Esta función revisa el permiso una vez por clase. Antes se revisaba fila por fila, y con muchas clases el servidor cortaba la consulta («statement timeout»). Sin la migración, la app lee la asistencia por partes pequeñas.
 
 ## Enlaces para compartir
 

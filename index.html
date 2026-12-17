@@ -487,7 +487,7 @@ button.ent-chip:hover{background:var(--blue-100)}
 .pend-act{display:flex;gap:8px;flex-wrap:wrap}
 .per-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;align-items:end}
 .late-box.anio-box{background:#EEF4FB;border-color:#C9D9EE}
-.pg-f{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}
+.pg-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .pg-f label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}
 @media(max-width:980px){.pg-f{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.pg-f{grid-template-columns:1fr 1fr}}
@@ -510,8 +510,14 @@ button.ent-chip:hover{background:var(--blue-100)}
 .pg-t tbody tr{cursor:pointer}.pg-t tbody tr:hover td{background:var(--soft)}
 .pg-t .up{color:var(--green)}.pg-t .down{color:var(--red)}
 .pg-t td.tot{font:800 14px 'Manrope'}
-.pg-t td.pg-meta b{font:800 15px 'Manrope';color:#1B4A63}
+.pg-t td.pg-meta{cursor:default}
+.pg-meta-in{width:66px;text-align:center;font:800 15px 'Manrope';color:#1B4A63;border:1px solid var(--line);border-radius:8px;padding:4px 2px;background:#fff}
+.pg-meta-in:focus{outline:2px solid #1B4A63;outline-offset:1px}
+.pg-meta-in.man{background:#FFF4D6;border-color:#E2B04A;color:#7A4E00}
+.pg-reset{display:block;margin:3px auto 0;border:0;background:none;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;padding:0}
+.pg-reset:hover{color:#1B4A63;text-decoration:underline}
 .pg-t td.pg-meta small.pg-falta{color:var(--gold-ink,#8a5a00)}
+.pg-limpiar{align-self:flex-start}
 .pg-t .pg-bar{text-align:left}.pg-t td.pg-bar small{font-weight:500;color:var(--muted)}
 .pg-desde{display:block;color:var(--muted);font-size:12px;font-weight:500}
 .per-anio{margin:14px 0 2px;font:800 12px 'Manrope';letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -4510,15 +4516,34 @@ function renderInformes(){
      ninguna, cuenta desde la última semana (o mes).
    - Asistiendo: alumnos con al menos un "presente" en esa semana (o mes).
    - Un maestro con varias clases suma a sus alumnos sin repetirlos. */
-const PG = { prog:'I', k:'', vista:'sem', medida:'enr', modo:'num', b:'', fuente:'ambos' };
+const PG = { prog:'I', k:'', bar:'', vista:'sem', medida:'enr', modo:'num', b:'', fuente:'ambos' };
 // Datos de la app (clases en línea del periodo, sus alumnos y los presentes), se piden una vez por programa.
 async function progresoApp(prog, per){
   const res = ((await SB.rpc('resumen_clases')) || []).filter(c => c.programa === prog && (!c.inicio || c.inicio <= per.e) && (!c.fin || c.fin >= per.s));
   const ids = res.map(c => c.id), alumnos = [], marcas = [];
-  for(let i = 0; i < ids.length; i += 80){
-    const t = ids.slice(i, i + 80);
-    alumnos.push(...await traerTodo(() => SB.client.from('clase_alumnos').select('id,clase_id,nombre,agregado_en,retirado_en').in('clase_id', t).order('id')));
-    marcas.push(...await traerTodo(() => SB.client.from('asistencia').select('alumno_id,fecha').in('clase_id', t).in('estado', ['P', 'T', 'M']).gte('fecha', per.s).lte('fecha', per.e).order('alumno_id').order('fecha')));
+  if(!ids.length) return { clases:res, alumnos, marcas };
+  // Todo en una consulta del servidor (migración 0058): el permiso se revisa una vez por clase.
+  try{
+    for(let i = 0; i < ids.length; i += 300){
+      const r = (await SB.rpc('progreso_asistencia', { p_clases:ids.slice(i, i + 300), p_desde:per.s, p_hasta:per.e })) || {};
+      alumnos.push(...(r.alumnos || []));
+      Object.entries(r.marcas || {}).forEach(([id, fs]) => (fs || []).forEach(f => marcas.push({ alumno_id:id, fecha:f })));
+    }
+    return { clases:res, alumnos, marcas };
+  }catch(e){
+    if(!/progreso_asistencia|PGRST202|schema cache/i.test(String(e && ((e.code || '') + ' ' + (e.message || ''))))) throw e;
+    alumnos.length = marcas.length = 0;
+  }
+  // Sin la migración 0058: por partes pequeñas (el permiso de cada fila hace lenta la consulta).
+  try{
+    for(let i = 0; i < ids.length; i += 15){
+      const t = ids.slice(i, i + 15);
+      alumnos.push(...await traerTodo(() => SB.client.from('clase_alumnos').select('id,clase_id,nombre,agregado_en,retirado_en').in('clase_id', t).order('id')));
+      marcas.push(...await traerTodo(() => SB.client.from('asistencia').select('alumno_id,fecha').in('clase_id', t).in('estado', ['P', 'T', 'M']).gte('fecha', per.s).lte('fecha', per.e).order('alumno_id').order('fecha')));
+    }
+  }catch(e){
+    if(/statement timeout/i.test(String(e && e.message))) throw new Error('el servidor tardó demasiado. Aplica la migración 0058 (progreso_asistencia) en Supabase.');
+    throw e;
   }
   return { clases:res, alumnos, marcas };
 }
@@ -4605,8 +4630,11 @@ const pgFmt = (c, modo) => modo === 'pct' ? (c.p == null ? (c.d > 0 ? 'nuevo' : 
 /* Barrio y meta de cada maestro, con lo guardado al contar Potenciales y Programados (Informe para presidentes):
    - Barrio (Seminario): el de la mayoría de sus alumnos, buscados por su nombre en Potenciales y Programados.
      Si no se encuentra a ninguno, el barrio donde Programados le cuenta más alumnos.
-   - Meta: los alumnos con que cerró sus últimos periodos (2 en Seminario, 3 en Instituto; o el único que
-     tenga), en promedio, + 2 %, redondeado hacia arriba. */
+   - Meta del año: el promedio de alumnos con que cerró los periodos del año anterior (2 en Seminario, 3 en
+     Instituto; los que haya dictado), + el % de crecimiento (2 % si no se cambió), redondeado hacia arriba.
+     Cuando termina el último periodo del año, la meta ya es la del año siguiente.
+   - Las metas escritas a mano y el % van en la fila "*" de informe_estacas (nombres.metas[año][programa]
+     y nombres.metaPct). El % no cambia las metas escritas a mano. */
 function pgInforme(rows){
   const per = new Map(), maeS = new Map(), gen = (rows.find(r => r.estaca === '*') || {}).nombres || {};
   // Primero Potenciales (el barrio de hoy en los registros); después Programados (el de cada periodo del año).
@@ -4625,7 +4653,7 @@ function pgInforme(rows){
     })));
     B.forEach(([w, cols]) => (cols.maeS || []).forEach(i => { const c = presMaeClave((z.i || [])[i] || ''); if(c) maeS.set(k + '|' + c, w); }));
   });
-  return { per, maeS, nombres, mt:gen.mt || null, mh:gen.mh || {} };
+  return { per, maeS, nombres, gen };
 }
 // Barrio de un alumno: por su nombre exacto (palabras en cualquier orden) o, si falta un segundo nombre o
 // apellido, por el único nombre que contenga todas sus palabras.
@@ -4655,28 +4683,64 @@ function pgTermino(prog, per){
   const i = ORDINAL_PER.findIndex(o => nombreWise(per.n, -1) === o + ' Periodo');
   return i >= 0 ? i + 1 : (+String(per.key || '').slice(1) || 0) % PERIOD_DEFS[prog].length + 1;
 }
+// Año de la meta: el del periodo que se ve; si ya terminaron todos los periodos de ese año, el siguiente.
+function pgAnioMeta(prog, per){
+  const y = per.s.slice(0, 4), fin = periodsOf(prog).filter(p => p.s.slice(0, 4) === y).reduce((m, p) => p.e > m ? p.e : m, '');
+  return fin && fin < todayISO() ? +y + 1 : +y;
+}
+// Año escolar de lo que trae Programados: el del periodo con ese número que ya empezó cuando se bajó el archivo.
+function presAnioProgramados(prog, t, fecha){
+  const f = String(fecha || todayISO()).slice(0, 10);
+  const ps = periodsOf(prog).filter(p => pgTermino(prog, p) === t).sort((a, b) => a.s.localeCompare(b.s));
+  const p = ps.filter(x => x.s <= f).pop() || ps[0];
+  return p ? +p.s.slice(0, 4) : +f.slice(0, 4);
+}
+// % de crecimiento de la meta calculada (el administrador lo cambia en los filtros; 2 % si no se cambió).
+const pgPct = INF => { const v = ((INF && INF.gen) || {}).metaPct; return v != null && v !== '' && isFinite(+v) && +v >= 0 ? +v : 2; };
+// Año escolar de lo guardado de Programados (antes no se guardaba: el año de la fecha del archivo).
+const pgAnioMt = (g, mt) => +(mt.y || String(g.mts || '').split('|')[1] || '').toString().slice(0, 4) || +todayISO().slice(0, 4);
+// Alumnos con que cerró cada maestro cada periodo de un año: lo de Programados de ese año o su historial.
+function pgCierresDe(INF, prog, anio){
+  const g = INF.gen || {}, mt = (g.mt || {})[prog];
+  const ymt = mt && pgAnioMt(g, mt);
+  if(mt && mt.m && +ymt === anio) return mt.m;
+  const h = ((g.mh || {})[prog] || {})[anio];
+  return h && typeof h === 'object' && !Array.isArray(h) ? h : null;
+}
 function pgMeta(INF, prog, per, m){
-  const mt = INF.mt && INF.mt[prog]; if(!mt || !mt.m) return null;
-  let e = mt.m[m.key], k = m.key;
-  if(!e){
+  const anio = pgAnioMeta(prog, per), pct = pgPct(INF);
+  const man = ((((INF.gen || {}).metas || {})[anio] || {})[prog] || {})[m.key];
+  const r = { anio, pct, man: man != null && man !== '' ? +man : null, calc:null, l:[], prom:0 };
+  const src = pgCierresDe(INF, prog, anio - 1);
+  let e = src && src[m.key];
+  if(src && !e){
     // El mismo maestro escrito distinto en la app y en Wise: todas las palabras del nombre más corto en el otro.
     const t = m.key.slice(m.k.length + 1).split(' ').filter(Boolean), pre = m.k + '|';
     let bc = 0, dudoso = false;
-    if(t.length >= 2) Object.keys(mt.m).forEach(x => {
+    if(t.length >= 2) Object.keys(src).forEach(x => {
       if(!x.startsWith(pre)) return;
       const u = x.slice(pre.length).split(' '), c = wiseComunes(t, u);
       if(c < 2 || c !== Math.min(t.length, u.length)) return;
-      if(c > bc){ bc = c; k = x; e = mt.m[x]; dudoso = false; } else if(c === bc) dudoso = true;
+      if(c > bc){ bc = c; e = src[x]; dudoso = false; } else if(c === bc) dudoso = true;
     });
-    if(dudoso){ e = null; k = m.key; }
+    if(dudoso) e = null;
   }
-  const T = pgTermino(prog, per), N = prog === 'S' ? 2 : 3;
-  const antes = ((INF.mh[prog] || {})[k] || []).map(Number);
-  const este = e ? Object.keys(e.c || {}).map(Number).filter(t => t < T).sort((a, b) => a - b).map(t => +e.c[t] || 0) : [];
-  const l = antes.concat(este).filter(n => n > 0).slice(-N);
-  if(!l.length) return null;
-  const prom = l.reduce((s, n) => s + n, 0) / l.length;
-  return { v:Math.ceil(prom * 1.02 - 1e-9), l, prom };
+  if(e){
+    r.l = Object.keys(e.c || {}).map(Number).sort((a, b) => a - b).map(t => +e.c[t] || 0).filter(n => n > 0).slice(-(prog === 'S' ? 2 : 3));
+    if(r.l.length){ r.prom = r.l.reduce((s, n) => s + n, 0) / r.l.length; r.calc = Math.ceil(r.prom * (1 + pct / 100) - 1e-9); }
+  }
+  r.v = r.man != null ? r.man : r.calc;
+  return r;
+}
+// Cambia la fila "*" (metas a mano, % de la meta) leyendo antes lo último guardado.
+async function pgGuardarGen(cambio){
+  const { data, error } = await SB.client.from('informe_estacas').select('nombres').eq('estaca', '*');
+  if(error) throw error;
+  const n = ((data || [])[0] || {}).nombres || {};
+  cambio(n);
+  const r = await presGuardarEstacas([{ estaca:'*', nombres:n }]);
+  if(r.error) throw r.error;
+  return n;
 }
 async function renderInformeProgreso(){
   CUR = { type:'informe-prog', code:null };
@@ -4728,20 +4792,38 @@ async function renderInformeProgreso(){
     if(!appCache[k]){ body.style.opacity = .5; try{ appCache[k] = await progresoApp(PG.prog, per); }catch(e){ console.error(e); toast('No se pudo leer la asistencia de la app: ' + errMsg(e), 'error', { ms:6000 }); appCache[k] = { clases:[], alumnos:[], marcas:[] }; } body.style.opacity = ''; }
     return appCache[k];
   };
+  // Último pintado: para guardar una meta escrita a mano y repintar solo su celda.
+  let ultimo = null;
+  const fmtN = n => String(Math.round(n * 10) / 10).replace('.', ',');
   const paint = async () => {
     const D = progresoDatos(ws, await conApp());
+    const sem = PG.prog === 'S';
+    if(!sem) PG.bar = '';
+    // Meta y barrio antes de los filtros: el filtro de barrio sale de los barrios de los maestros.
+    const todos = D.err ? [] : D.maestros;
+    todos.forEach(m => { m.meta = pgMeta(INF, PG.prog, D.per, m); m.barrio = sem ? pgBarrioMae(INF, m) : null; });
+    const barKey = m => m.barrio ? m.k + '|' + m.barrio.w : '-';
+    const bars = new Map(); todos.forEach(m => { const k = barKey(m); if(!bars.has(k) && k !== '-') bars.set(k, m.barrio.w + (PG.k ? '' : ' · ' + stakeShort(m.k))); });
+    const sinBar = todos.some(m => !m.barrio);
+    if(PG.bar && !(bars.has(PG.bar) || (PG.bar === '-' && sinBar))) PG.bar = '';
+    const opBar = [['', 'Todos'], ...[...bars].sort((a, b) => a[1].localeCompare(b[1], 'es')), ...(sinBar ? [['-', 'Sin barrio']] : [])];
+    const hayFiltros = !!(PG.k || PG.bar || PG.vista !== 'sem' || PG.medida !== 'enr' || PG.modo !== 'num' || PG.fuente !== 'ambos');
     const filtros = `<section class="card"><div class="inf-top"><div><h2 style="margin:0">Progreso de maestro</h2>
-        <p class="meta" style="margin:2px 0 0">${D.per ? `${esc(D.per.n)} · ${fmtDMY(D.per.s)} al ${fmtDMY(D.per.e)} · ` : ''}${{ ambos:'App y Class Roll de Wise', roll:'Class Roll de Wise', app:'Asistencia de la app' }[PG.fuente]}</p></div></div>
+        <p class="meta" style="margin:2px 0 0">${D.per ? `${esc(D.per.n)} · ${fmtDMY(D.per.s)} al ${fmtDMY(D.per.e)} · ` : ''}${{ ambos:'App y Class Roll de Wise', roll:'Class Roll de Wise', app:'Asistencia de la app' }[PG.fuente]}</p></div>
+        <button class="btn sm pg-limpiar" id="pgLimpiar" ${hayFiltros ? '' : 'disabled'} title="Vuelve a Todas las estacas, Todos los barrios, Semana, Alumnos enrolados, Número de alumnos y Ambos">✕ Borrar filtros</button></div>
       <div class="pg-f">
         <label>Programa${sel('pgProg', PG.prog, [['I', 'Instituto'], ['S', 'Seminario']])}</label>
         <label>Estaca${sel('pgEst', PG.k, [['', 'Todas'], ...PROG_STAKES.map(k => [k, stakeShort(k)])])}</label>
+        ${sem ? `<label>Barrio${sel('pgBar', PG.bar, opBar)}</label>` : ''}
         <label>Ver por${sel('pgVista', PG.vista, [['sem', 'Semana'], ['mes', 'Mes']])}</label>
         <label>Medir${sel('pgMed', PG.medida, [['enr', 'Alumnos enrolados'], ['asi', 'Alumnos asistiendo']])}</label>
         <label>Crecimiento en${sel('pgModo', PG.modo, [['num', 'Número de alumnos'], ['pct', 'Porcentaje']])}</label>
         <label>Fuente${sel('pgFuente', PG.fuente, [['ambos', 'Ambos (app y Class Roll)'], ['roll', 'Según Class Roll'], ['app', 'Según la app']])}</label>
+        <label title="Se suma al promedio con que cada maestro cerró el año anterior. No cambia las metas escritas a mano.">Meta: % de crecimiento<input class="inp" id="pgPct" type="number" min="0" max="100" step="0.5" inputmode="decimal" value="${pgPct(INF)}"></label>
       </div></section>`;
     if(D.err){ body.innerHTML = filtros + `<div class="empty">${esc(D.err)}</div>`; bindF(); return; }
-    const { cub, maestros } = D, last = cub.length - 1, val = m => PG.medida === 'asi' ? m.asi : m.enr;
+    const maestros = PG.bar ? todos.filter(m => barKey(m) === PG.bar) : todos;
+    const { cub } = D, last = cub.length - 1, val = m => PG.medida === 'asi' ? m.asi : m.enr;
     const que = PG.medida === 'asi' ? 'asistiendo' : 'enrolados', unidad = PG.vista === 'sem' ? 'semana' : 'mes';
     // Tabla de mérito: crecimiento de una semana/mes respecto a la anterior, o de todo el periodo.
     if(PG.b === '' || (PG.b !== 'todo' && (+PG.b < 1 || +PG.b > last))) PG.b = last >= 1 ? String(last) : 'todo';
@@ -4754,34 +4836,35 @@ async function renderInformeProgreso(){
     const merito = `<section class="card"><div class="inf-top"><h2 style="margin:0">🏆 Tabla de mérito · Top 10</h2>
         <label class="pg-sel">${sel('pgB', PG.b, opcB)}</label></div>
       <p class="hint" style="margin:4px 0 10px">Los maestros cuyos alumnos ${que} más crecieron ${PG.b === 'todo' ? 'desde el inicio del periodo' : `respecto a ${PG.vista === 'sem' ? 'la semana' : 'el mes'} anterior`}${PG.modo === 'pct' ? ', en porcentaje (sin los que empezaron en 0)' : ''}.</p>
-      ${rank.length ? `<ol class="pg-rank">${rank.map((x, i) => `<li><span class="pg-med">${medalla(i)}</span><span class="ii"><b>${esc(prettyName(x.m.n))}</b><small>${esc(stakeShort(x.m.k))} · ${x.m.clases.length} clase${x.m.clases.length === 1 ? '' : 's'} · de ${x.a} a ${x.b} ${que}</small></span><span class="pg-up">${pgFmt(x, PG.modo)}</span></li>`).join('')}</ol>`
+      ${rank.length ? `<ol class="pg-rank">${rank.map((x, i) => `<li><span class="pg-med">${medalla(i)}</span><span class="ii"><b>${esc(prettyName(x.m.n))}</b><small>${esc(stakeShort(x.m.k))}${x.m.barrio ? ' · ' + esc(x.m.barrio.w) : ''} · ${x.m.clases.length} clase${x.m.clases.length === 1 ? '' : 's'} · de ${x.a} a ${x.b} ${que}</small></span><span class="pg-up">${pgFmt(x, PG.modo)}</span></li>`).join('')}</ol>`
         : `<div class="empty">Ningún maestro creció en ${PG.b === 'todo' ? 'el periodo' : `esta ${unidad}`}.</div>`}</section>`;
     // Progreso por maestro: valor de cada semana/mes y su cambio.
     const orden = maestros.slice().sort((x, y) => ((val(y)[last] || 0) - (val(y)[0] || 0)) - ((val(x)[last] || 0) - (val(x)[0] || 0)) || (val(y)[last] || 0) - (val(x)[last] || 0) || x.n.localeCompare(y.n, 'es'));
     const celda = (v, i) => { if(!i) return `<td><b>${v[0] || 0}</b></td>`; const c = pgCrec(v[i - 1] || 0, v[i] || 0); return `<td><b>${v[i] || 0}</b>${c.d ? `<small class="${c.d > 0 ? 'up' : 'down'}">${pgFmt(c, PG.modo)}</small>` : ''}</td>`; };
-    // Meta (los dos programas) y barrio (solo Seminario) de cada maestro.
-    const sem = PG.prog === 'S', N = sem ? 2 : 3;
-    maestros.forEach(m => { m.meta = pgMeta(INF, PG.prog, D.per, m); m.barrio = sem ? pgBarrioMae(INF, m) : null; });
+    // Meta del año (los dos programas; se puede escribir a mano) y barrio (solo Seminario).
+    const anioMeta = pgAnioMeta(PG.prog, D.per), mismoAnio = anioMeta === +D.per.s.slice(0, 4), pct = pgPct(INF);
     const celMeta = m => {
-      const x = m.meta; if(!x) return `<td class="pg-meta" title="Sin periodos anteriores en Programados"><span class="muted">—</span></td>`;
-      const tit = `${x.l.length === 1 ? `Cerró con ${x.l[0]} alumnos` : `Promedio de ${x.l.length} periodos (${x.l.join(', ')}): ${String(Math.round(x.prom * 10) / 10).replace('.', ',')}`} + 2 %`;
-      const hoy = m.enr[last] || 0, falta = x.v - hoy;
-      return `<td class="pg-meta" title="${esc(tit)}"><b>${x.v}</b>${PG.medida === 'enr' ? (falta <= 0 ? '<small class="up">✓ lograda</small>' : `<small class="pg-falta">faltan ${falta}</small>`) : ''}</td>`;
+      const x = m.meta, man = x.man != null;
+      const de = x.calc != null ? `${x.l.length === 1 ? `Cerró ${x.anio - 1} con ${x.l[0]} alumnos` : `Promedio de sus ${x.l.length} periodos de ${x.anio - 1} (${x.l.join(', ')}): ${fmtN(x.prom)}`} + ${fmtN(x.pct)} % = ${x.calc}` : `Sin alumnos en Programados ${x.anio - 1}: escribe su meta`;
+      const falta = mismoAnio && PG.medida === 'enr' && x.v != null ? x.v - (m.enr[last] || 0) : null;
+      return `<td class="pg-meta"><input class="pg-meta-in${man ? ' man' : ''}" type="number" min="0" step="1" inputmode="numeric" value="${x.v ?? ''}" placeholder="—" data-mk="${esc(m.key)}" aria-label="Meta ${x.anio} de ${esc(prettyName(m.n))}" title="${esc(man ? `Escrita a mano. ${de}` : de)}">${man ? `<button type="button" class="pg-reset" data-mr="${esc(m.key)}" title="Volver a la meta calculada">↺ ${x.calc ?? '—'}</button>` : ''}${falta != null ? (falta <= 0 ? '<small class="up">✓ lograda</small>' : `<small class="pg-falta">faltan ${falta}</small>`) : ''}</td>`;
     };
     const celBarrio = m => { const b = m.barrio; if(!b) return '<td class="pg-bar"><span class="muted">—</span></td>';
       return `<td class="pg-bar"><b>${esc(b.w)}</b><small>${b.prog ? 'según Programados' : `${b.n} de ${b.de} alumno${b.de === 1 ? '' : 's'}`}</small></td>`; };
-    const faltaMeta = !(INF.mt && INF.mt[PG.prog]), faltaBar = sem && !INF.nombres, faltaInf = faltaMeta || faltaBar;
+    ultimo = { D, todos, celMeta };
+    const faltaMeta = !(((INF.gen || {}).mt || {})[PG.prog]), faltaBar = sem && !INF.nombres, faltaInf = faltaMeta || faltaBar;
     if(faltaInf && !infEst) autoInf();
     const lo = faltaMeta && faltaBar ? 'la <b>meta</b> y el <b>barrio</b>' : faltaMeta ? 'la <b>meta</b>' : 'el <b>barrio</b>';
     const avisoInf = faltaInf ? `<div class="info-box" id="pgInf">${infEst === 'leyendo' ? 'Leyendo Potenciales y Programados…'
       : `Para calcular ${lo} hay que leer Potenciales y Programados (se leen solos con el Class Roll de cada día, cuando cambian). <button class="btn sm" id="pgInfAct" style="margin-top:6px">Leer Potenciales y Programados</button>`}</div>` : '';
     const tabla = `<section class="card"><div class="inf-top"><h2 style="margin:0">Alumnos ${que} por ${unidad}</h2><span class="hint">${maestros.length} maestro${maestros.length === 1 ? '' : 's'} · toca uno para ver sus alumnos</span></div>
       ${avisoInf}<input type="file" id="pgFiles" accept=".xlsx" multiple hidden>
-      ${maestros.length ? `<div class="inf-scroll"><table class="pg-t"><thead><tr><th class="l">Maestro</th><th title="Alumnos con que cerró sus últimos ${N} periodos (o el único que tenga), en promedio, + 2 %">Meta<small>alumnos</small></th>${sem ? '<th class="pg-bar">Barrio</th>' : ''}${cub.map(c => `<th>${esc(c.t)}<small>${esc(c.sub)}</small></th>`).join('')}<th>Crecimiento</th></tr></thead>
+      ${maestros.length ? `<div class="inf-scroll"><table class="pg-t"><thead><tr><th class="l">Maestro</th><th title="Promedio de alumnos con que cerró ${anioMeta - 1} + ${fmtN(pct)} %. Toca el número para escribir otra meta.">Meta ${anioMeta}<small>alumnos</small></th>${sem ? '<th class="pg-bar">Barrio</th>' : ''}${cub.map(c => `<th>${esc(c.t)}<small>${esc(c.sub)}</small></th>`).join('')}<th>Crecimiento</th></tr></thead>
         <tbody>${orden.map(m => { const v = val(m), c = pgCrec(v[0] || 0, v[last] || 0); return `<tr data-m="${esc(m.key)}"><td class="l"><b>${esc(prettyName(m.n))}</b><small>${esc(stakeShort(m.k))} · ${m.clases.length} clase${m.clases.length === 1 ? '' : 's'}</small></td>${celMeta(m)}${sem ? celBarrio(m) : ''}${cub.map((_, i) => celda(v, i)).join('')}<td class="tot ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : ''}">${pgFmt(c, PG.modo)}</td></tr>`; }).join('')}</tbody></table></div>`
-        : '<div class="empty">No hay clases del Class Roll en este periodo. Se leen de la carpeta DEL DÍA en Class Roll de Wise.</div>'}</section>
+        : `<div class="empty">${PG.bar ? 'Ningún maestro de este barrio.' : 'No hay clases del Class Roll en este periodo. Se leen de la carpeta DEL DÍA en Class Roll de Wise.'}</div>`}</section>
       <details class="card" style="margin-top:14px"><summary><b>Cómo se cuenta</b></summary><ul class="hint" style="margin:8px 0 0;padding-left:18px;line-height:1.6">
-        <li><b>Meta</b>: los alumnos con que el maestro cerró sus últimos periodos según Programados (enrolados y sin retirarse; en Seminario los 2 últimos, en Instituto los 3 últimos, o el único que tenga), en promedio, más 2 % y redondeado hacia arriba. No cuenta el periodo actual. Pasa el cursor (o mantén presionado) sobre la meta para ver de dónde sale. “Faltan” compara la meta con sus alumnos enrolados de hoy.</li>
+        <li><b>Meta ${anioMeta}</b>: el promedio de alumnos con que el maestro cerró los periodos de ${anioMeta - 1} según Programados (enrolados y sin retirarse; en Seminario 2 periodos, en Instituto 3, los que haya dictado), más el <b>% de crecimiento</b> de los filtros (${fmtN(pct)} %), redondeado hacia arriba. Cuando termina el último periodo del año, la meta pasa a ser la del año siguiente.</li>
+        <li>Toca la meta de un maestro para escribir otra: queda guardada y marcada, y el % ya no la cambia. ↺ vuelve a la calculada. “Faltan” compara la meta con sus alumnos enrolados de hoy, durante el año de la meta.</li>
         ${sem ? '<li><b>Barrio</b>: el barrio de la mayoría de sus alumnos, buscados por su nombre en Potenciales y Programados. Si no se encuentra a ninguno, el barrio donde Programados le cuenta más alumnos.</li>' : ''}
         <li><b>Fuente</b>: <b>Según Class Roll</b> usa las clases de Wise; <b>Según la app</b>, las clases en línea y lo que marcan los maestros; <b>Ambos</b> junta las dos: el mismo alumno (por su nombre) cuenta una vez y sus presentes de la app y de Wise se suman.</li>
         <li><b>Enrolados</b>: en el Class Roll, cada alumno cuenta desde la primera fecha en que tiene una marca (asistió o falta; si todavía no tiene ninguna, desde la última ${unidad}). En la app, desde que se agregó a la clase y, si se retiró, hasta su retiro.</li>
@@ -4791,18 +4874,52 @@ async function renderInformeProgreso(){
         <li>El Class Roll trae alrededor de un mes de fechas; la app conserva las anteriores cada vez que lo lee, así que el progreso se completa a medida que se lee cada día.</li></ul></details>`;
     body.innerHTML = filtros + merito + tabla;
     bindF();
-    $$('#pgBody tr[data-m]').forEach(tr => tr.onclick = () => { const m = maestros.find(x => x.key === tr.dataset.m); if(m) pgAlumnos(m, D, INF); });
+    $$('#pgBody tr[data-m]').forEach(tr => tr.onclick = e => { if(e.target.closest('.pg-meta')) return; const m = todos.find(x => x.key === tr.dataset.m); if(m) pgAlumnos(m, D, INF); });
     const sb = $('#pgB'); if(sb) sb.onchange = () => { PG.b = sb.value; paint(); };
     const ia = $('#pgInfAct'); if(ia) ia.onclick = () => leerInf(true);
     const pf = $('#pgFiles'); if(pf) pf.onchange = () => { const fs = [...pf.files]; pf.value = ''; if(fs.length) leerInf(false, fs); };
   };
+  // Meta escrita a mano (vacía o igual a la calculada: vuelve a la calculada). Se repinta solo su celda,
+  // así se puede seguir con la del maestro de abajo.
+  const guardarMeta = async (key, valor) => {
+    const m = ultimo && ultimo.todos.find(x => x.key === key); if(!m || !m.meta) return;
+    const { anio } = m.meta, prog = PG.prog, txt = String(valor ?? '').trim();
+    let v = txt === '' ? null : Math.round(+txt.replace(',', '.'));
+    if(v != null && (!isFinite(v) || v < 0)){ toast('Escribe un número de alumnos.', 'warn'); v = m.meta.man; }
+    if(v === m.meta.calc) v = null;
+    if(v !== m.meta.man){
+      try{
+        INF.gen = await pgGuardarGen(g => {
+          g.metas = g.metas || {}; const A = g.metas[anio] = g.metas[anio] || {}, P = A[prog] = A[prog] || {};
+          if(v == null) delete P[key]; else P[key] = v;
+        });
+        toast(v == null ? 'Meta calculada' : `Meta de ${prettyName(m.n)}: ${v}`, 'ok');
+      }catch(e){ console.error(e); toast(errMsg(e), 'error', { ms:6000 }); }
+    }
+    m.meta = pgMeta(INF, prog, ultimo.D.per, m);
+    const inp = [...body.querySelectorAll('input[data-mk]')].find(i => i.dataset.mk === key), td = inp && inp.closest('td');
+    if(td) td.outerHTML = ultimo.celMeta(m);
+  };
+  body.addEventListener('change', e => { const i = e.target.closest && e.target.closest('input[data-mk]'); if(i) guardarMeta(i.dataset.mk, i.value); });
+  body.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches && e.target.matches('input[data-mk]')) e.target.blur(); });
+  body.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mr]'); if(b) guardarMeta(b.dataset.mr, ''); });
   const bindF = () => {
-    $('#pgProg').onchange = e => { PG.prog = e.target.value; PG.b = ''; paint(); };
+    $('#pgProg').onchange = e => { PG.prog = e.target.value; PG.b = ''; PG.bar = ''; paint(); };
     $('#pgEst').onchange = e => { PG.k = e.target.value; paint(); };
+    const pb = $('#pgBar'); if(pb) pb.onchange = e => { PG.bar = e.target.value; paint(); };
     $('#pgVista').onchange = e => { PG.vista = e.target.value; PG.b = ''; paint(); };
     $('#pgMed').onchange = e => { PG.medida = e.target.value; paint(); };
     $('#pgModo').onchange = e => { PG.modo = e.target.value; paint(); };
     $('#pgFuente').onchange = e => { PG.fuente = e.target.value; paint(); };
+    $('#pgLimpiar').onclick = () => { Object.assign(PG, { k:'', bar:'', vista:'sem', medida:'enr', modo:'num', fuente:'ambos', b:'' }); paint(); };
+    // % de crecimiento de las metas calculadas (para todos los maestros; no cambia las escritas a mano).
+    $('#pgPct').onchange = async e => {
+      const txt = String(e.target.value).trim(), v = txt === '' ? 2 : Math.round(+txt.replace(',', '.') * 100) / 100;
+      if(!isFinite(v) || v < 0 || v > 100){ toast('Escribe un porcentaje entre 0 y 100.', 'warn'); e.target.value = pgPct(INF); return; }
+      try{ INF.gen = await pgGuardarGen(g => { g.metaPct = v; }); toast(`Metas calculadas con ${fmtN(v)} % de crecimiento`, 'ok'); }
+      catch(err){ console.error(err); toast(errMsg(err), 'error', { ms:6000 }); }
+      paint();
+    };
   };
   paint();
 }
@@ -4813,7 +4930,8 @@ function pgAlumnos(m, D, INF){
   // Seminario: el barrio de cada alumno (de Potenciales y Programados), para ver de dónde sale el del maestro.
   const ix = PG.prog === 'S' && INF ? INF.per.get(m.k) : null;
   const barrioDe = x => { const w = ix ? pgBarrioAlumno(ix, x.t) : ''; return w ? ' · ' + esc(w) : ''; };
-  const extra = [m.meta ? `Meta: <b>${m.meta.v}</b> alumnos (${m.meta.l.length === 1 ? `cerró con ${m.meta.l[0]}` : `promedio de ${m.meta.l.join(', ')}`} + 2 %)` : '',m.barrio ? `Barrio: <b>${esc(m.barrio.w)}</b>` : ''].filter(Boolean).join(' · ');
+  const x = m.meta, pct = x ? String(x.pct).replace('.', ',') : '';
+  const extra = [x && x.v != null ? `Meta ${x.anio}: <b>${x.v}</b> alumnos (${x.man != null ? `escrita a mano; calculada: ${x.calc ?? '—'}` : `${x.l.length === 1 ? `cerró ${x.anio - 1} con ${x.l[0]}` : `promedio de ${x.anio - 1}: ${x.l.join(', ')}`} + ${pct} %`})` : '',m.barrio ? `Barrio: <b>${esc(m.barrio.w)}</b>` : ''].filter(Boolean).join(' · ');
   sheet(`${sheetHead(esc(prettyName(m.n)), esc([stakeShort(m.k), m.clases.map(c => [c.horario, c.curso].filter(Boolean).join(' · ')).join(' / ')].filter(Boolean).join(' · ')))}
     <div class="pn-sum"><span class="pn-tot"><b>${al.filter(x => !x.baja).length}</b> alumnos${al.some(x => x.baja) ? ` · ${al.filter(x => x.baja).length} retirado${al.filter(x => x.baja).length === 1 ? '' : 's'}` : ''}</span>${extra ? `<span class="pg-desde" style="font-size:13px">${extra}</span>` : ''}</div>
     <ol class="pn-list">${al.map(x => `<li${x.baja ? ' style="opacity:.6"' : ''}><span class="pn-av">${esc(initials(x.n))}</span><span class="pn-n">${esc(prettyName(x.n))}<small class="pg-desde">${x.desde ? 'desde el ' + fmtDMY(x.desde) : 'sin marcas todavía'}${x.baja ? ' · retirado el ' + fmtDMY(x.baja) : ''} · ${enPer(x)} asistencia${enPer(x) === 1 ? '' : 's'}${PG.fuente === 'ambos' && x.src && x.src.size === 1 ? (x.src.has('app') ? ' · solo en la app' : ' · solo en Wise') : ''}${barrioDe(x)}</small></span></li>`).join('') || '<li class="pn-vacio">Sin alumnos en el Class Roll.</li>'}</ol>
@@ -6764,26 +6882,33 @@ async function armarInformePresidentes(potFile, progFile, { guardarNombres=false
   // Sin la migración 0035 (columna "nombres") se guardan igual los totales.
   if(error && /nombres/i.test(String(error.message))) ({ error } = await presGuardarEstacas(filas.map(({ nombres, ...f }) => f)));
   if(error) throw error;
-  try{ await presGuardarCierres(R.cierre, sello); }catch(e){ console.warn('Alumnos con que cerró cada maestro', e); }
+  try{ await presGuardarCierres(R.cierre, sello, meta.prog); }catch(e){ console.warn('Alumnos con que cerró cada maestro', e); }
   return { estacas:filas.length, fecha:hoy, meta };
 }
 /* Alumnos con que cerró cada maestro cada periodo (Programados), para la meta de Progreso de maestro.
    Van en la fila "*" del programa, cuyos nombres nunca salen en los enlaces de los presidentes.
-   Programados trae solo el año escolar: cuando su periodo vuelve atrás (año nuevo), lo del año anterior
-   pasa al historial (mh), así el primer periodo del año también tiene con qué calcular la meta. */
-async function presGuardarCierres(cie, sello){
+   Programados trae solo el año escolar (mt.y): cuando llega el de otro año, lo del año anterior pasa al
+   historial (mh[programa][año]), así la meta del año siguiente siempre tiene con qué calcularse. */
+async function presGuardarCierres(cie, sello, progFecha){
   const { data, error } = await SB.client.from('informe_estacas').select('nombres').eq('estaca', '*');
   if(error) throw error;
   const viejo = ((data || [])[0] || {}).nombres || {};
   const mh = JSON.parse(JSON.stringify(viejo.mh || {}));
   ['S', 'I'].forEach(p => {
-    const a = (viejo.mt || {})[p], b = cie[p];
-    if(!a || !b || !b.t || !(a.t > b.t)) return;
-    const H = mh[p] = mh[p] || {};
-    Object.entries(a.m || {}).forEach(([k, e]) => {
-      const l = Object.keys(e.c || {}).map(Number).sort((x, y) => x - y).map(t => +e.c[t] || 0).filter(n => n > 0);
-      if(l.length) H[k] = (H[k] || []).concat(l).slice(-3);
-    });
+    const a = (viejo.mt || {})[p], b = cie[p]; if(!b) return;
+    // Historial de antes (por maestro, sin año): no sirve para la meta por año.
+    if(mh[p] && Object.values(mh[p]).some(Array.isArray)) mh[p] = {};
+    // Un Programados sin alumnos de este programa no borra lo que ya estaba.
+    if(!Object.keys(b.m || {}).length && a && a.m && Object.keys(a.m).length){ cie[p] = a; return; }
+    let y = presAnioProgramados(p, b.t, progFecha);
+    const ya = a && a.m ? pgAnioMt(viejo, a) : 0;
+    // El periodo volvió atrás: es el año siguiente, aunque sus periodos todavía no tengan fechas.
+    if(a && b.t && a.t > b.t && ya >= y) y = ya + 1;
+    b.y = y;
+    if(ya && ya !== y && Object.keys(a.m).length){
+      const H = mh[p] = mh[p] || {}; H[ya] = a.m;
+      Object.keys(H).map(Number).sort((x, z) => z - x).slice(3).forEach(v => delete H[v]);
+    }
   });
   const r = await presGuardarEstacas([{ estaca:'*', nombres:{ ...viejo, mt:cie, mh, mts:sello } }]);
   if(r.error) throw r.error;
