@@ -62,6 +62,15 @@ El administrador que abre **Maestros y Supervisores** con su sesión ve los enla
 
 Se guardan con `formato_guardar_ajustes` y el formulario los lee al abrirse con `formato_ajustes` (migración `0057_formatos_ajustes.sql`, que también separa los formatos recibidos por entorno).
 
+## Herramientas
+
+`#/herramientas` muestra cosas distintas según quién entra:
+
+- **Administrador del entorno** (desde **Administración → Herramientas**): los botones de favoritos para Wise2 (Pasar asistencia, Crear año en Wise, Crear clase en Wise) y las aplicaciones Creador de horarios de institutos (`horariosinstitutos.vercel.app`) y Creador de boletines (`boletinessei.vercel.app`).
+- **Maestros y supervisores** (desde su inicio): solo el Creador de boletines, el único con `publico:true` en `APPS_HERRAMIENTAS`.
+
+Las aplicaciones se abren en otra pestaña.
+
 ## Enlaces para compartir
 
 Los enlaces que se envían a líderes y maestros llevan el nombre de lo que se comparte: `/<sección>/<estaca o programa>/<clave>`.

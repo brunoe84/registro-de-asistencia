@@ -3126,7 +3126,7 @@ function homeOnlineHTML(){
       <button class="item" data-go="#/alertas"><span class="ico g">${ICON.users}</span><span class="ii"><b>Alertas de base</b><small>Alumnos sin coincidencia con la base de personas</small></span><span class="num-badge alert-badge hide" data-badge="alertas"></span>${ICON.next}</button>
       <button class="item" data-go="#/retrasos"><span class="ico g">${ICON.eye}</span><span class="ii"><b>Audit · Clases con retraso</b><small>Lo que reporta Wise + retrasos de 8 días o más · filtra y escribe al maestro</small></span>${ICON.next}</button>
       <button class="item" data-go="#/wiseroll"><span class="ico t">${ICON.grid}</span><span class="ii"><b>Class Roll de Wise</b><small>Lee la carpeta DEL DÍA · crea las clases de Wise · compara la asistencia</small></span>${ICON.next}</button>
-      <button class="item" data-go="#/herramientas"><span class="ico t">${ICON.gear}</span><span class="ii"><b>Herramientas</b><small>Botones de favoritos para Wise2 · pasar asistencia, crear el año y crear clases</small></span>${ICON.next}</button>
+      <button class="item" data-go="#/herramientas"><span class="ico t">${ICON.gear}</span><span class="ii"><b>Herramientas</b><small>Botones de favoritos para Wise2 · creador de horarios de institutos y de boletines</small></span>${ICON.next}</button>
       <button class="item" data-go="#/admin"><span class="ico t">${ICON.db}</span><span class="ii"><b>Base de personas y periodos</b><small>Subir la base actualizada, feriados y periodos</small></span>${ICON.next}</button>
       ${SB.entorno && SB.entorno.general ? `<button class="item" data-go="#/administradores"><span class="ico g">${ICON.userPlus}</span><span class="ii"><b>Administradores</b><small>Entornos de cada programa · aprobar solicitudes de nuevos administradores</small></span><span class="num-badge alert-badge hide" data-badge="entornos"></span>${ICON.next}</button>` : ''}
     </section>` : ''}`;
@@ -7806,11 +7806,12 @@ function route(){
   if(parts[0] === 'coordinador' && parts[1]) return renderModeloCR({ ent:parts[1] });
   if(parts[0] === 'administradores'){ if(SB.admin && SB.entorno && SB.entorno.general) return renderAdministradores(); go('#/'); return; }
   if(parts[0] === 'formatos'){ if(SB.admin && SB.entorno) return renderFormatos(); go('#/'); return; }
-  if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio','herramientas'].includes(parts[0])){
+  // Herramientas: el administrador ve todas; los maestros y supervisores, solo las públicas (Creador de boletines).
+  if(parts[0] === 'herramientas') return renderHerramientas();
+  if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio'].includes(parts[0])){
     if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : parts[1] === 'cursos' ? renderInformeCursos() : parts[1] === 'graduados' ? renderInformeGraduados() : renderInformes();
     if(!SB.admin){ go('#/'); return; }
     if(parts[0] === 'wiseroll') return renderWiseRoll();
-    if(parts[0] === 'herramientas') return renderHerramientas();
     if(parts[0] === 'retrasos') return renderRetrasos();
     if(parts[0] === 'anio') return renderLimpiarAnio();
     if(parts[0] === 'inscripciones') return renderInscripciones();
@@ -7944,6 +7945,7 @@ function renderHome(fresco){
     ${colab ? '</div>' : ''}
     <section class="section">
       <button class="item" data-go="#/maestros"><span class="ico t">${ICON.users}</span><span class="ii"><b>Maestros y Supervisores</b><small>Manual con cronograma / OMSE / Solicitud de reembolso</small></span>${ICON.next}</button>
+      ${SB.admin || miRol() === 'otro' ? '' : `<button class="item" data-go="#/herramientas"><span class="ico g">${ICON.grad}</span><span class="ii"><b>Herramientas</b><small>Creador de boletines de clase e individuales</small></span>${ICON.next}</button>`}
     </section>
     <section class="section">
       <div class="section-h"><h2>Aprende</h2></div>
@@ -12631,7 +12633,13 @@ function WISE_CLASE(){
     caja('Abre en Wise2 la <b>clase del año anterior</b> que quieres repetir (para copiarla) o la pantalla <b>Add Class</b> del periodo nuevo (para llenarla) y vuelve a tocar este botón.');
   })().catch(e => caja('Algo falló: ' + esc((e && e.message) || e) + '.', false, true));
 }
-/* ---------- Herramientas: los botones de favoritos para Wise2 ---------- */
+/* ---------- Herramientas (#/herramientas) ----------
+   El administrador del entorno: los botones de favoritos para Wise2 y las aplicaciones. Los maestros y supervisores
+   (desde su inicio): solo las aplicaciones con publico:true. Las aplicaciones se abren en otra pestaña. */
+const APPS_HERRAMIENTAS = [
+  { id:'horarios', t:'Creador de horarios de institutos', s:'Arma los horarios de clases de los institutos de religión.', ico:'grid', url:'https://horariosinstitutos.vercel.app/', boton:'Abrir creador de horarios', publico:false },
+  { id:'boletines', t:'Creador de boletines', s:'Crea boletines de clase e individuales para el alumno (Seminarios e Institutos).', ico:'grad', url:'https://boletinessei.vercel.app/', boton:'Abrir creador de boletines', publico:true },
+];
 const HERRAMIENTAS = [
   { id:'pase', t:'Pasar asistencia', s:'Wise2 · Students → Attendance: marca en verde a los que asistieron, con lo copiado en la Planilla de la clase.', ico:'check', href:() => wisePaseHref(), fn:() => WISE_PASE, ayuda:() => ayudaPaseWise() },
   { id:'anio', t:'Crear año en Wise', s:'Wise2 · Crear curso académico: escribe las fechas de cada periodo y marca los días sin clase, con lo copiado en Periodos y feriados.', ico:'cal', href:() => wiseAnioHref(), fn:() => WISE_ANIO, ayuda:() => ayudaAnioWise() },
@@ -12640,13 +12648,21 @@ const HERRAMIENTAS = [
 function renderHerramientas(){
   CUR = { type:'herramientas', code:null };
   const ver = h => (String(h.fn()).match(/VER = '(v\d+)'/) || [])[1] || '';
-  app.innerHTML = topbar({ back:'#/', title:'Herramientas', sub:'Administración' }) + `<main class="wrap">
+  const adm = !!SB.admin, apps = APPS_HERRAMIENTAS.filter(a => adm || a.publico);
+  const appsHTML = apps.map(a => `<section class="card hr-card">
+      <div class="hr-h"><span class="ico ${a.id === 'boletines' ? 'g' : 't'}">${ICON[a.ico]}</span><div class="hr-t"><b>${esc(a.t)}</b><small>${esc(a.s)}</small></div></div>
+      <div class="hr-acc"><a class="btn primary" href="${esc(a.url)}" target="_blank" rel="noopener">${ICON.link} ${esc(a.boton)}</a></div>
+    </section>`).join('');
+  app.innerHTML = topbar({ back:'#/', title:'Herramientas', sub:adm ? 'Administración' : 'Maestros y Supervisores' }) + `<main class="wrap">
+    ${adm ? '' : `<section class="section" style="margin-top:4px">${appsHTML}</section>`}
+    ${adm ? `<section class="section" style="margin-top:4px"><div class="section-h"><h2>Botones de favoritos para Wise2</h2></div>
     <p class="hint" style="margin:0 2px 12px">Botones para la <b>barra de favoritos</b> del navegador (si no la ves: Ctrl+Shift+B). Arrastra cada uno una sola vez y úsalo dentro de Wise2. Si aquí cambia su versión, arrástralo de nuevo y borra el anterior.</p>
     ${HERRAMIENTAS.map(h => `<section class="card hr-card">
       <div class="hr-h"><span class="ico ${h.id === 'clase' ? 'g' : 't'}">${ICON[h.ico]}</span><div class="hr-t"><b>${esc(h.t)}</b><small>${esc(h.s)}</small></div></div>
       ${h.id === 'clase' ? `<label class="hr-cfg">Lección donde termina el Periodo 1 <input class="inp" type="number" id="hrMitad" min="2" max="400" value="${wiseClaseMitad()}"><small>El Periodo 2 empieza en la siguiente</small></label>` : ''}
       <div class="hr-acc"><a class="btn primary" data-bm="${h.id}" href="${h.href()}" draggable="true" style="cursor:grab" title="Arrástralo a la barra de favoritos">${ICON[h.ico]} ${esc(h.t)}</a><button class="btn" data-ay="${h.id}">${ICON.help} Cómo se usa</button>${ver(h) ? `<span class="hr-ver">versión ${ver(h)}</span>` : ''}</div>
-    </section>`).join('')}
+    </section>`).join('')}</section>
+    <section class="section"><div class="section-h"><h2>Aplicaciones</h2></div>${appsHTML}</section>` : ''}
   </main>`;
   bindTop();
   $$('[data-bm]').forEach(a => a.onclick = e => { e.preventDefault(); toast('Arrástralo a la barra de favoritos; se usa dentro de Wise2', 'warn', {ms:3600}); });
