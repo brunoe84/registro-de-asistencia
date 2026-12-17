@@ -568,6 +568,10 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .fer-head>div:first-child{flex:1 1 460px;min-width:0}
 .fer-head h3{margin:0;font:800 16.5px 'Manrope';color:var(--ink)}
 .fer-tabs{margin:0;border-bottom-width:2px}
+.fer-pais{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:10px}
+.fer-pais>b{font-size:13.5px;color:var(--ink)}
+.fer-pais select.inp{width:auto;min-width:210px;padding:7px 10px;font-size:14px;font-weight:700;color:var(--navy)}
+.fer-pais small{flex:1 1 260px;color:var(--muted);font-size:12.5px}
 .fer-wrap{display:grid;gap:18px}
 .cal-months.fer-cal{grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px 22px}
 .fer-cal .wy-d,.fer-cal .wy-x{height:36px}
@@ -2056,16 +2060,97 @@ function easter(y){
   const mo = Math.floor((h+l-7*m+114)/31), da = ((h+l-7*m+114)%31)+1;
   return new Date(y, mo-1, da);
 }
-/* Feriados nacionales del Perú + los días que agregue el administrador */
-const PE_FIXED = [['01-01','Año Nuevo'],['05-01','Día del Trabajo'],['06-07','Batalla de Arica y Día de la Bandera'],['06-29','San Pedro y San Pablo'],['07-23','Día de la Fuerza Aérea del Perú'],['07-28','Fiestas Patrias'],['07-29','Fiestas Patrias'],['08-06','Batalla de Junín'],['08-30','Santa Rosa de Lima'],['10-08','Combate de Angamos'],['11-01','Día de Todos los Santos'],['12-08','Inmaculada Concepción'],['12-09','Batalla de Ayacucho'],['12-25','Navidad']];
+/* Feriados nacionales del país del entorno (ajustes.pais; sin elegir, Perú) + los días que agregue el administrador.
+   Cada feriado es 'código Nombre', separados por '|':
+     MM-DD          fecha fija.  MM-DD/a/n: solo cada n años desde el año a.
+     MM-DD>R        con regla de traslado (la de la ley de cada país):
+                      L al lunes siguiente (Ley Emiliani, Colombia)
+                      T mar/mié → lunes anterior; jue/vie → lunes siguiente
+                      C mar/mié/jue → lunes anterior; vie → lunes siguiente (Chile)
+                      D domingo → lunes
+                      E mar → lunes anterior; mié/jue → viernes; sáb → viernes anterior; dom → lunes (Ecuador)
+                      F sáb → viernes anterior; dom → lunes
+                      V mar → viernes anterior; mié → viernes siguiente (Chile, 31 de octubre)
+     P±n            días desde el Domingo de Pascua (P-2 Viernes Santo).  Nmm-k: k-ésimo lunes del mes mm.
+     SOL            solsticio de invierno (Chile).  HN: Semana Morazánica (Honduras).  ECN: 2 y 3 de noviembre (Ecuador).
+   Los traslados que un gobierno decreta cada año (puentes, días no laborables) los marca el administrador en el calendario. */
+const PAISES = {
+  PE:['Perú', '01-01 Año Nuevo|P-3 Jueves Santo|P-2 Viernes Santo|05-01 Día del Trabajo|06-07 Batalla de Arica y Día de la Bandera|06-29 San Pedro y San Pablo|07-23 Día de la Fuerza Aérea del Perú|07-28 Fiestas Patrias|07-29 Fiestas Patrias|08-06 Batalla de Junín|08-30 Santa Rosa de Lima|10-08 Combate de Angamos|11-01 Día de Todos los Santos|12-08 Inmaculada Concepción|12-09 Batalla de Ayacucho|12-25 Navidad'],
+  BO:['Bolivia', '01-01>D Año Nuevo|01-22>D Día del Estado Plurinacional|P-48 Carnaval|P-47 Carnaval|P-2 Viernes Santo|05-01>D Día del Trabajo|P+60 Corpus Christi|06-21>D Año Nuevo Andino Amazónico|08-06>D Día de la Independencia|11-02>D Día de Todos los Difuntos|12-25>D Navidad'],
+  EC:['Ecuador', '01-01>F Año Nuevo|P-48 Carnaval|P-47 Carnaval|P-2 Viernes Santo|05-01>E Día del Trabajo|05-24>E Batalla de Pichincha|08-10>E Primer Grito de Independencia|10-09>E Independencia de Guayaquil|ECN Difuntos e Independencia de Cuenca|12-25>F Navidad'],
+  CO:['Colombia', '01-01 Año Nuevo|01-06>L Día de los Reyes Magos|03-19>L Día de San José|P-3 Jueves Santo|P-2 Viernes Santo|05-01 Día del Trabajo|P+43 Ascensión del Señor|P+64 Corpus Christi|P+71 Sagrado Corazón|06-29>L San Pedro y San Pablo|07-20 Día de la Independencia|08-07 Batalla de Boyacá|08-15>L Asunción de la Virgen|10-12>L Día de la Raza|11-01>L Todos los Santos|11-11>L Independencia de Cartagena|12-08 Inmaculada Concepción|12-25 Navidad'],
+  VE:['Venezuela', '01-01 Año Nuevo|P-48 Carnaval|P-47 Carnaval|P-3 Jueves Santo|P-2 Viernes Santo|04-19 Declaración de la Independencia|05-01 Día del Trabajador|06-24 Batalla de Carabobo|07-05 Día de la Independencia|07-24 Natalicio de Simón Bolívar|10-12 Día de la Resistencia Indígena|12-25 Navidad'],
+  CL:['Chile', '01-01 Año Nuevo|P-2 Viernes Santo|P-1 Sábado Santo|05-01 Día del Trabajo|05-21 Día de las Glorias Navales|SOL Día de los Pueblos Indígenas|06-29>C San Pedro y San Pablo|07-16 Virgen del Carmen|08-15 Asunción de la Virgen|09-18 Independencia Nacional|09-19 Día de las Glorias del Ejército|10-12>C Encuentro de Dos Mundos|10-31>V Día de las Iglesias Evangélicas|11-01 Día de Todos los Santos|12-08 Inmaculada Concepción|12-25 Navidad'],
+  AR:['Argentina', '01-01 Año Nuevo|P-48 Carnaval|P-47 Carnaval|03-24 Día de la Memoria por la Verdad y la Justicia|04-02 Día del Veterano y de los Caídos en Malvinas|P-2 Viernes Santo|05-01 Día del Trabajador|05-25 Revolución de Mayo|06-17>T Paso a la Inmortalidad de Güemes|06-20 Paso a la Inmortalidad de Belgrano|07-09 Día de la Independencia|08-17>T Paso a la Inmortalidad de San Martín|10-12>T Día del Respeto a la Diversidad Cultural|11-20>T Día de la Soberanía Nacional|12-08 Inmaculada Concepción|12-25 Navidad'],
+  UY:['Uruguay', '01-01 Año Nuevo|01-06>T Día de Reyes|P-48 Carnaval|P-47 Carnaval|P-6 Semana de Turismo|P-5 Semana de Turismo|P-4 Semana de Turismo|P-3 Semana de Turismo|P-2 Semana de Turismo|04-19>T Desembarco de los 33 Orientales|05-01 Día de los Trabajadores|05-18>T Batalla de Las Piedras|06-19 Natalicio de Artigas|07-18 Jura de la Constitución|08-25 Declaratoria de la Independencia|10-12>T Día de la Diversidad Cultural|11-02 Día de los Difuntos|12-25 Navidad'],
+  PY:['Paraguay', '01-01 Año Nuevo|03-01 Día de los Héroes|P-3 Jueves Santo|P-2 Viernes Santo|05-01 Día del Trabajador|05-14 Independencia Nacional|05-15 Independencia Nacional|06-12 Paz del Chaco|08-15 Fundación de Asunción|09-29 Victoria de Boquerón|12-08 Virgen de Caacupé|12-25 Navidad'],
+  BR:['Brasil', '01-01 Confraternização Universal|P-48 Carnaval|P-47 Carnaval|P-2 Sexta-feira Santa|04-21 Tiradentes|05-01 Dia do Trabalho|P+60 Corpus Christi|09-07 Independência do Brasil|10-12 Nossa Senhora Aparecida|11-02 Finados|11-15 Proclamação da República|11-20 Dia da Consciência Negra|12-25 Natal'],
+  MX:['México', '01-01 Año Nuevo|N02-1 Día de la Constitución|N03-3 Natalicio de Benito Juárez|P-3 Jueves Santo|P-2 Viernes Santo|05-01 Día del Trabajo|09-16 Día de la Independencia|10-01/2024/6 Transmisión del Poder Ejecutivo|N11-3 Día de la Revolución|12-25 Navidad'],
+  GT:['Guatemala', '01-01 Año Nuevo|P-3 Jueves Santo|P-2 Viernes Santo|P-1 Sábado Santo|05-01 Día del Trabajo|06-30 Día del Ejército|09-15 Día de la Independencia|10-20 Revolución de 1944|11-01 Día de Todos los Santos|12-25 Navidad'],
+  HN:['Honduras', '01-01 Año Nuevo|04-14 Día de las Américas|P-3 Jueves Santo|P-2 Viernes Santo|P-1 Sábado Santo|05-01 Día del Trabajo|09-15 Día de la Independencia|HN Semana Morazánica|12-25 Navidad'],
+  SV:['El Salvador', '01-01 Año Nuevo|P-3 Jueves Santo|P-2 Viernes Santo|P-1 Sábado Santo|05-01 Día del Trabajo|05-10 Día de la Madre|06-17 Día del Padre|08-06 Fiestas Agostinas|09-15 Día de la Independencia|11-02 Día de los Difuntos|12-25 Navidad'],
+  NI:['Nicaragua', '01-01 Año Nuevo|P-3 Jueves Santo|P-2 Viernes Santo|05-01 Día del Trabajo|05-30 Día de las Madres|07-19 Día de la Revolución|09-14 Batalla de San Jacinto|09-15 Día de la Independencia|12-08 Purísima Concepción|12-25 Navidad'],
+  CR:['Costa Rica', '01-01 Año Nuevo|04-11 Día de Juan Santamaría|P-3 Jueves Santo|P-2 Viernes Santo|05-01 Día del Trabajo|07-25 Anexión del Partido de Nicoya|08-02 Virgen de los Ángeles|08-15 Día de la Madre|08-31 Día de la Persona Negra|09-15 Día de la Independencia|12-01 Abolición del Ejército|12-25 Navidad'],
+  PA:['Panamá', '01-01>D Año Nuevo|01-09>D Día de los Mártires|P-48 Carnaval|P-47 Carnaval|P-2 Viernes Santo|05-01>D Día del Trabajo|11-03>D Separación de Panamá de Colombia|11-05>D Día de Colón|11-10>D Primer Grito de Independencia|11-28>D Independencia de Panamá de España|12-08>D Día de las Madres|12-20>D Día de Duelo Nacional|12-25>D Navidad'],
+  DO:['República Dominicana', '01-01 Año Nuevo|01-06>T Día de los Santos Reyes|01-21 Nuestra Señora de la Altagracia|01-26>T Natalicio de Juan Pablo Duarte|02-27 Día de la Independencia|P-2 Viernes Santo|05-01>T Día del Trabajo|P+60 Corpus Christi|08-16 Día de la Restauración|09-24 Nuestra Señora de las Mercedes|11-06>T Día de la Constitución|12-25 Navidad'],
+  XX:['Otro país (sin feriados nacionales)', '']
+};
+// En el selector: Sudamérica primero (Área Sudamérica Noroeste arriba), luego México, Centroamérica y el Caribe.
+const PAIS_GRUPOS = [['Sudamérica', ['PE', 'BO', 'EC', 'CO', 'VE', 'CL', 'AR', 'UY', 'PY', 'BR']], ['México, Centroamérica y el Caribe', ['MX', 'GT', 'HN', 'SV', 'NI', 'CR', 'PA', 'DO']], ['Otro', ['XX']]];
+const paisDe = st => (st && PAISES[st.pais]) ? st.pais : 'PE';
+const paisNombre = c => (PAISES[c] || PAISES.PE)[0];
+// País que más se repite en los nombres de las estacas ("Cochabamba Bolivia Stake" → BO); vacío si no se reconoce.
+const PAIS_CLAVES = { PE:'peru', BO:'bolivia', EC:'ecuador', CO:'colombia', VE:'venezuela', CL:'chile', AR:'argentina', UY:'uruguay', PY:'paraguay', BR:'brazil|brasil',
+  MX:'mexico', GT:'guatemala', HN:'honduras', SV:'el salvador', NI:'nicaragua', CR:'costa rica', PA:'panama', DO:'dominican|dominicana|republica dominicana' };
+function paisDeEstacas(lista){
+  const n = {};
+  (lista || []).forEach(x => { const t = norm(x && x.estaca || x); Object.entries(PAIS_CLAVES).forEach(([c, re]) => { if(new RegExp(`\\b(${re})\\b`).test(t)) n[c] = (n[c] || 0) + 1; }); });
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || '';
+}
 let HOL_CACHE = {};
-function feriadosNacionales(y){
-  const map = {};
-  PE_FIXED.forEach(([md, n]) => map[`${y}-${md}`] = n);
-  const ea = easter(y);
-  const th = new Date(ea); th.setDate(ea.getDate()-3); map[iso(th)] = 'Jueves Santo';
-  const fr = new Date(ea); fr.setDate(ea.getDate()-2); map[iso(fr)] = 'Viernes Santo';
-  return map;
+const FER_NAC = {};
+function feriadosNacionales(y, pais){
+  pais = PAISES[pais] ? pais : paisDe(SETTINGS);
+  const k = pais + y;
+  if(!FER_NAC[k]){
+    const map = {}, movidos = [], ea = easter(y);
+    const F = (m, d) => new Date(y, m - 1, d);
+    const mas = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    // empujar: si el día ya es feriado, el trasladado pasa al día siguiente (Bolivia, Ecuador, Panamá).
+    const poner = (d, n, empujar) => { let f = iso(d); while(empujar && map[f] && map[f] !== n){ d = mas(d, 1); f = iso(d); } map[f] = map[f] && map[f] !== n ? map[f] + ' · ' + n : n; };
+    const SALTO = { L: w => (8 - w) % 7, T: w => [0, 0, -1, -2, 4, 3, 0][w], C: w => [0, 0, -1, -2, -3, 3, 0][w], D: w => w === 0 ? 1 : 0,
+      E: w => [1, 0, -1, 2, 1, 0, -1][w], F: w => w === 6 ? -1 : w === 0 ? 1 : 0, V: w => w === 2 ? -4 : w === 3 ? 2 : 0 };
+    PAISES[pais][1].split('|').filter(Boolean).forEach(e => {
+      const sp = e.indexOf(' '), c = e.slice(0, sp), n = e.slice(sp + 1);
+      let m;
+      if((m = c.match(/^P([+-]\d+)$/))) return poner(mas(ea, +m[1]), n);
+      if((m = c.match(/^N(\d\d)-(\d)$/))){ const d = F(+m[1], 1); return poner(mas(d, (8 - d.getDay()) % 7 + 7 * (m[2] - 1)), n); }
+      if(c === 'SOL'){ // solsticio de junio en hora de Chile (UTC−4)
+        const ms = (2451716.56767 + 365.24162 * (y - 2000) - 2440587.5) * 864e5 - 4 * 36e5;
+        return poner(F(6, new Date(ms).getUTCDate()), n);
+      }
+      if(c === 'HN'){ const d = F(10, 1), mie = mas(d, (10 - d.getDay()) % 7); return [0, 1, 2].forEach(k => poner(mas(mie, k), n)); } // primer miércoles de octubre al viernes
+      if(c === 'ECN'){ // 2 y 3 de noviembre: se juntan en dos días seguidos o junto al fin de semana
+        const dias = { 0:[3, 4], 1:[2, 3], 2:[1, 2], 3:[3, 4], 4:[2, 3], 5:[1, 2], 6:[1, 4] }[F(11, 2).getDay()];
+        poner(F(11, dias[0]), 'Día de los Difuntos'); return poner(F(11, dias[1]), 'Independencia de Cuenca');
+      }
+      if(!(m = c.match(/^(\d\d)-(\d\d)(?:>([A-Z]))?(?:\/(\d{4})\/(\d+))?$/))) return;
+      if(m[4] && (y - m[4]) % m[5]) return;
+      const d = F(+m[1], +m[2]), s = m[3] && SALTO[m[3]] ? SALTO[m[3]](d.getDay()) : 0;
+      if(!s) return poner(d, n);
+      movidos.push([mas(d, s), `${n} (traslado del ${m[2]}/${m[1]})`, 'DEF'.includes(m[3])]);
+    });
+    movidos.forEach(([d, n, e]) => poner(d, n, e));
+    FER_NAC[k] = map;
+  }
+  return Object.assign({}, FER_NAC[k]);
+}
+// Feriados nacionales de un país entre dos fechas (r = { s, e }).
+function nacEnRango(r, pais){
+  const o = {};
+  for(let y = +r.s.slice(0, 4); y <= +r.e.slice(0, 4); y++) Object.assign(o, feriadosNacionales(y, pais));
+  Object.keys(o).forEach(f => { if(f < r.s || f > r.e) delete o[f]; });
+  return o;
 }
 /* Rango del año académico: del primer inicio al último fin de los periodos de Seminario e Instituto que empiezan ese año. */
 function rangoAnio(st, a){
@@ -2081,14 +2166,14 @@ function diasSinClaseAnio(st, a){
   const set = new Set();
   (st.holidays || []).forEach(h => { if(h.d && h.d >= r.s && h.d <= r.e) set.add(h.d); });
   ['S', 'I'].forEach(pg => ((st.periods || {})[pg] || []).forEach(p => ((p && p.w) || []).forEach(d => { if(d >= r.s && d <= r.e) set.add(d); })));
-  if(r.s <= todayISO()) for(let y = +r.s.slice(0, 4); y <= +r.e.slice(0, 4); y++) Object.keys(feriadosNacionales(y)).forEach(d => { if(d >= r.s && d <= r.e) set.add(d); });
+  if(r.s <= todayISO()) for(let y = +r.s.slice(0, 4); y <= +r.e.slice(0, 4); y++) Object.keys(feriadosNacionales(y, paisDe(st))).forEach(d => { if(d >= r.s && d <= r.e) set.add(d); });
   return [...set].sort();
 }
-/* Feriados: nacionales del Perú + los que agregó el administrador. En un año académico con días sin clase marcados
-   a mano, dentro de su rango solo cuentan los marcados. */
+/* Feriados: nacionales del país del entorno + los que agregó el administrador. En un año académico con días sin clase
+   marcados a mano, dentro de su rango solo cuentan los marcados. */
 function holidaysOf(y){
   if(HOL_CACHE[y]) return HOL_CACHE[y];
-  const map = feriadosNacionales(y);
+  const map = feriadosNacionales(y, paisDe(SETTINGS));
   (SETTINGS.holidays||[]).forEach(h => { if(h.d && h.d.startsWith(String(y))) map[h.d] = h.n || 'Día no laborable'; });
   Object.entries(SETTINGS.feriados || {}).forEach(([a, marc]) => {
     const r = Array.isArray(marc) && rangoAnio(SETTINGS, a); if(!r) return;
@@ -11858,7 +11943,7 @@ function abrirAnioWise(draft, pg, anio, guardar, verFeriados){
   // Ajustes con las fechas escritas aquí: el rango del año y los días marcados en Feriados.
   const ajustes = () => Object.assign({}, draft, { periods: Object.assign({}, draft.periods, { [pg]: draft.periods[pg].map((p, i) => { const x = per.find(z => z.i === i); return x ? Object.assign({}, p, { s: x.s, e: x.e }) : p; }) }) });
   let marc = new Set(), nac = {};
-  const calcular = () => { marc = new Set(diasSinClaseAnio(ajustes(), anio)); nac = Object.assign({}, feriadosNacionales(+anio), feriadosNacionales(+anio + 1)); };
+  const calcular = () => { marc = new Set(diasSinClaseAnio(ajustes(), anio)); nac = Object.assign({}, feriadosNacionales(+anio, paisDe(draft)), feriadosNacionales(+anio + 1, paisDe(draft))); };
   const marcados = x => [...marc].filter(f => enRango(x, f)).sort();
   const curso = () => per.every(listo) ? { s: per.map(x => x.s).sort()[0], e: per.map(x => x.e).sort().pop() } : null;
   const dm = f => `${f.slice(8)}/${f.slice(5, 7)}`;
@@ -13765,7 +13850,7 @@ function renderAdmin(){
     let body = `<div class="empty">Escribe las fechas de los periodos de ${a} (arriba) para ver su calendario.</div>`;
     if(r){
       const marc = new Set(diasSinClaseAnio(draft, a)), conf = Array.isArray((draft.feriados || {})[a]);
-      const nac = {}; for(let y = +r.s.slice(0, 4); y <= +r.e.slice(0, 4); y++) Object.assign(nac, feriadosNacionales(y));
+      const nac = nacEnRango(r, paisDe(draft));
       const nombres = {}; (draft.holidays || []).forEach(h => { if(h.d) nombres[h.d] = h.n; });
       const pers = pg => (draft.periods[pg] || []).filter(p => !p._quitar && p.s && p.e && p.s.slice(0, 4) === a);
       const PS = pers('S'), PI = pers('I');
@@ -13787,15 +13872,23 @@ function renderAdmin(){
         return `<div class="hol-i${on ? '' : ' off'}"><span class="fer-li"><b>${esc(fmtDate(f).replace(/\s\d{4}$/, ''))}</b>${n ? ` · ${esc(n)}` : ` <input class="inp fer-nom" data-fn="${f}" value="${esc(nombres[f] || 'Día no laborable')}" aria-label="Motivo">`}</span>
           <span class="fer-ac">${g ? `<span class="fer-pg" title="${esc(progTxt(g))}">${g.includes('S') ? '<i class="s"></i>S' : ''}${g.includes('I') ? '<i class="i"></i>I' : ''}</span>` : ''}${on ? `<button type="button" class="icon-btn sm" data-fq="${f}" aria-label="Quitar" title="Quitar">${ICON.x}</button>` : `<button type="button" class="btn sm ghost" data-fd="${f}">Marcar</button>`}</span></div>`;
       }).join('');
-      body = `${conf ? '' : `<div class="info-box" style="margin:0 0 10px">${r.s <= todayISO() ? `${a} ya empezó: se ven marcados los feriados que la app ya está usando.` : `Aún no marcaste los días sin clase de ${a}; mientras tanto la app usa los feriados nacionales.`} Al marcar o quitar un día, entre el ${fmtDMY(r.s)} y el ${fmtDMY(r.e)} solo quedan sin clase los días marcados.</div>`}
+      body = `${conf ? '' : `<div class="info-box" style="margin:0 0 10px">${r.s <= todayISO() ? `${a} ya empezó: se ven marcados los feriados que la app ya está usando.` : paisDe(draft) === 'XX' ? `Aún no marcaste los días sin clase de ${a}; mientras tanto solo los domingos quedan sin clase.` : `Aún no marcaste los días sin clase de ${a}; mientras tanto la app usa los feriados nacionales de ${esc(paisNombre(paisDe(draft)))}.`} Al marcar o quitar un día, entre el ${fmtDMY(r.s)} y el ${fmtDMY(r.e)} solo quedan sin clase los días marcados.</div>`}
         <div class="cal-legend"><span><i class="lgd wy-on"></i>Sin clase · ${marc.size}</span><span><i class="lgd wy-sug"></i>Feriado sugerido · ${sug.length}</span><span><i class="fd-l s"></i>Seminario</span><span><i class="fd-l i"></i>Instituto</span>
           <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${sug.length ? `<button type="button" class="btn sm" id="ferSug">${ICON.check} Marcar ${sug.length} sugerido${sug.length > 1 ? 's' : ''}</button>` : ''}${marc.size ? '<button type="button" class="btn sm ghost" id="ferClr">Quitar todos</button>' : ''}</span></div>
         <div class="fer-wrap"><div class="cal-months fer-cal">${mesesEntre(r.s, r.e).map(([y, mo]) => mesCalHTML(y, mo, cell)).join('')}</div>
           <aside class="fer-side"><b>Días sin clase de ${a}</b><div class="hint">Del ${fmtDMY(r.s)} al ${fmtDMY(r.e)}. A Wise2 pasan ${cuenta(PS)} a Seminario y ${cuenta(PI)} a Instituto (los que caen en sus periodos).</div>
             <div class="hol-list">${lista || '<div class="empty" style="margin:8px">Aún no hay días marcados.</div>'}</div></aside></div>`;
     }
-    sec.innerHTML = `<div class="fer-head"><div><h3>Feriados y días sin clase</h3><p class="hint" style="margin:2px 0 0">Un solo calendario para Seminario e Instituto, del inicio al fin del año. Toca un día para marcarlo o quitarlo; en gris, los feriados nacionales sugeridos. Los días marcados quedan sin clase en la app y, con <b>Crear año en Wise2</b>, pasan a Wise2 según los periodos de cada programa.</p></div>${tabs}</div>${body}`;
+    const pa = paisDe(draft);
+    // Sin país elegido y con estacas de otro país (p. ej. "Cochabamba Bolivia Stake"): se ofrece usar sus feriados.
+    const sugPais = draft.pais ? '' : paisDeEstacas(PROG_STAKES);
+    const paisSel = `<div class="fer-pais"><b>País</b><select class="inp" id="ferPais" aria-label="País de los feriados">${PAIS_GRUPOS.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(c => `<option value="${c}"${c === pa ? ' selected' : ''}>${esc(PAISES[c][0])}</option>`).join('')}</optgroup>`).join('')}</select>
+      ${sugPais && sugPais !== pa ? `<button type="button" class="btn sm primary" id="ferPaisSug">Tus estacas son de ${esc(paisNombre(sugPais))}: usar sus feriados</button>` : ''}
+      <small>${pa === 'XX' ? 'Sin feriados sugeridos: marca a mano los días sin clase.' : `Se sugieren los feriados nacionales de ${esc(paisNombre(pa))}. Si el gobierno traslada un feriado o declara un día no laborable, márcalo a mano.`}</small></div>`;
+    sec.innerHTML = `<div class="fer-head"><div><h3>Feriados y días sin clase</h3><p class="hint" style="margin:2px 0 0">Un solo calendario para Seminario e Instituto, del inicio al fin del año. Toca un día para marcarlo o quitarlo; en gris, los feriados nacionales sugeridos. Los días marcados quedan sin clase en la app y, con <b>Crear año en Wise2</b>, pasan a Wise2 según los periodos de cada programa.</p>${paisSel}</div>${tabs}</div>${body}`;
     $$('[data-fy]', sec).forEach(b => b.onclick = () => { FER_ANIO = b.dataset.fy; paintFer(); });
+    $('#ferPais', sec).onchange = e => cambiarPais(e.target.value);
+    const bps = $('#ferPaisSug', sec); if(bps) bps.onclick = () => cambiarPais(sugPais);
     const marcar = (fs, on) => {
       const cur = new Set(diasSinClaseAnio(draft, a));
       fs.forEach(f => on ? cur.add(f) : cur.delete(f));
@@ -13808,6 +13901,35 @@ function renderAdmin(){
     const bs = $('#ferSug', sec); if(bs) bs.onclick = () => marcar([...sec.querySelectorAll('.wy-d.sug')].map(x => x.dataset.fd), true);
     const bc = $('#ferClr', sec); if(bc) bc.onclick = () => marcar(diasSinClaseAnio(draft, a), false);
     $$('.fer-nom', sec).forEach(i => i.onchange = () => { const f = i.dataset.fn, n = i.value.trim() || 'Día no laborable'; draft.holidays = (draft.holidays || []).filter(h => h.d !== f).concat([{ d: f, n }]).sort((x, y) => x.d.localeCompare(y.d)); });
+  };
+  /* País de los feriados (entornos de otros países): los sugeridos pasan a ser los del nuevo país y, en los años sin
+     marcar, la app bloquea esos feriados. En los años ya marcados que aún no terminan, desde hoy se quitan los feriados
+     del país anterior y se marcan los del nuevo; los días marcados a mano se mantienen. Se guarda al instante. */
+  const cambiarPais = async nuevo => {
+    const antes = paisDe(draft); if(nuevo === antes || !PAISES[nuevo]) return;
+    leerFilas();
+    const hoy = todayISO();
+    const cambios = ferAnios().map(a => {
+      const r = rangoAnio(draft, a), man = (draft.feriados || {})[a];
+      if(!r || !Array.isArray(man) || r.e < hoy) return null;
+      const viejo = nacEnRango(r, antes), nuevos = nacEnRango(r, nuevo);
+      const enClase = f => ['S', 'I'].some(pg => (draft.periods[pg] || []).some(p => !p._quitar && p.s && p.e && p.s.slice(0, 4) === a && f >= p.s && f <= p.e));
+      const quitar = man.filter(f => f >= hoy && viejo[f] && !nuevos[f]);
+      const poner = Object.keys(nuevos).filter(f => f >= hoy && enClase(f) && !man.includes(f)).sort();
+      return quitar.length || poner.length ? { a, quitar, poner } : null;
+    }).filter(Boolean);
+    if(cambios.length){
+      const frase = c => [c.quitar.length ? `se ${c.quitar.length === 1 ? 'quita 1 feriado' : `quitan ${c.quitar.length} feriados`} de ${esc(paisNombre(antes))}` : '',
+        c.poner.length ? `se ${c.poner.length === 1 ? 'marca 1 feriado' : `marcan ${c.poner.length} feriados`} de ${esc(paisNombre(nuevo))}` : ''].filter(Boolean).join(' y ');
+      const ok = await confirmBox(`${cambios.map(c => `<b>${c.a}</b>: ${frase(c)}.`).join('<br>')}<br><br>Solo cambian los días que aún no pasan; los días que marcaste a mano se mantienen. Luego revisa el calendario.`,
+        { title: nuevo === 'XX' ? 'Sin feriados nacionales' : `Feriados de ${paisNombre(nuevo)}`, ok:'Cambiar feriados' });
+      if(!ok){ const s = $('#ferPais'); if(s) s.value = antes; return; }
+      cambios.forEach(c => { draft.feriados[c.a] = [...new Set(draft.feriados[c.a].filter(f => !c.quitar.includes(f)).concat(c.poner))].sort(); });
+    }
+    draft.pais = nuevo;
+    paintFer();
+    await $('#perSave').onclick();
+    const s = $('#ferSec'); if(s) s.scrollIntoView({ block:'start' });
   };
   paintFer();
   // Al cambiar las fechas de un periodo, el calendario de feriados se ajusta al nuevo rango.
