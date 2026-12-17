@@ -516,8 +516,11 @@ button.ent-chip:hover{background:var(--blue-100)}
 .pg-meta-in.man{background:#FFF4D6;border-color:#E2B04A;color:#7A4E00}
 .pg-reset{display:block;margin:3px auto 0;border:0;background:none;color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;padding:0}
 .pg-reset:hover{color:#1B4A63;text-decoration:underline}
-.pg-t td.pg-meta small.pg-falta{color:var(--gold-ink,#8a5a00)}
+.pg-t small.pg-falta{color:var(--gold-ink,#8a5a00)}
 .pg-limpiar{align-self:flex-start}
+.pg-pot-b{display:block;width:100%;border:0;background:none;padding:2px 4px;border-radius:8px;cursor:pointer;font:inherit;color:inherit;text-align:center}
+.pg-pot-b b{font:800 15px 'Manrope';color:#1B4A63}
+.pg-pot-b:hover{background:var(--soft)}.pg-pot-b:hover small{text-decoration:underline}
 .pg-t .pg-bar{text-align:left}.pg-t td.pg-bar small{font-weight:500;color:var(--muted)}
 .pg-desde{display:block;color:var(--muted);font-size:12px;font-weight:500}
 .per-anio{margin:14px 0 2px;font:800 12px 'Manrope';letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -4652,8 +4655,55 @@ function pgInforme(rows){
       new Set(t).forEach(x => { const l = ix.tok.get(x) || []; l.push(p); ix.tok.set(x, l); });
     })));
     B.forEach(([w, cols]) => (cols.maeS || []).forEach(i => { const c = presMaeClave((z.i || [])[i] || ''); if(c) maeS.set(k + '|' + c, w); }));
+    // Potencial de Seminario (14 a 17) de cada barrio, y los enrolados de la estaca: en el periodo actual
+    // (semAct) o, si la cuenta guardada es anterior, en el año (semEnr).
+    const nc = new Set(); B.forEach(([, cols]) => (cols.nc1 || []).forEach(i => nc.add(i)));
+    ix.pot = new Map(); ix.ins = pgIdx(); ix.act = !!z.sa;
+    B.forEach(([w, cols]) => {
+      const l = (cols.semPot || []).map(i => ({ n:z.n[i] || '', t:wiseTokens(z.n[i] || ''), nc:nc.has(i) })).filter(p => p.t.length);
+      if(l.length) ix.pot.set(w, l);
+      (cols[z.sa ? 'semAct' : 'semEnr'] || []).forEach(i => ix.ins.add(wiseTokens(z.n[i] || '')));
+    });
   });
   return { per, maeS, nombres, gen };
+}
+// Lista de nombres para saber si alguien está: por sus palabras en cualquier orden o, si le falta un segundo
+// nombre o apellido, porque todas sus palabras están en el otro nombre (así no se confunden hermanos).
+function pgIdx(){
+  const exact = new Set(), tok = new Map();
+  return {
+    add(t){ if(!t.length) return; exact.add(t.slice().sort().join(' ')); const p = { t }; new Set(t).forEach(x => { const l = tok.get(x) || []; l.push(p); tok.set(x, l); }); },
+    has(t){
+      if(!t.length) return false;
+      if(exact.has(t.slice().sort().join(' '))) return true;
+      if(t.length < 2) return false;
+      const cuenta = new Map();
+      new Set(t).forEach(x => (tok.get(x) || []).forEach(p => cuenta.set(p, (cuenta.get(p) || 0) + 1)));
+      for(const [p, n] of cuenta){ if(n < 2) continue; const c = wiseComunes(t, p.t); if(c >= 2 && c === Math.min(t.length, p.t.length)) return true; }
+      return false;
+    }
+  };
+}
+// Jóvenes potenciales de un barrio que faltan inscribir (lista que abre la columna Potencial).
+function pgPotencial(p){
+  const l = p.faltan.slice().map(x => Object.assign({}, x, { b:nombreBonito(x.n) })).sort((a, b) => a.b.localeCompare(b.b, 'es'));
+  const ins = p.total - l.length, ini = n => n.split(' ').filter(Boolean).slice(0, 2).map(s => s[0]).join('').toUpperCase();
+  sheet(`${sheetHead('Potencial de ' + esc(p.w), esc(stakeShort(p.k) + ' · Seminario · 14 a 17 años'))}
+    <div class="pn-sum"><span class="pn-tot"><b>${l.length}</b> por inscribir · ${ins} de ${p.total} ya inscrito${ins === 1 ? '' : 's'}</span></div>
+    ${l.length > 8 ? '<input class="inp pn-q" id="ppQ" type="search" placeholder="Buscar nombre…" autocomplete="off">' : ''}
+    <ol class="pn-list" id="ppL">${l.map(x => `<li data-n="${esc(norm(x.b))}"><span class="pn-av">${esc(ini(x.b))}</span><span class="pn-n">${esc(x.b)}${x.nc ? '<small class="pg-desde">Nuevo converso</small>' : ''}</span></li>`).join('') || '<li class="pn-vacio">Todos los jóvenes potenciales del barrio ya están inscritos.</li>'}</ol>
+    <p class="hint" style="margin:10px 0 0">Jóvenes de 14 a 17 años del barrio según Potenciales que no están enrolados en Seminario ${p.act ? 'en el periodo actual' : 'este año'} (Programados) ni en la lista de ninguna clase de Seminario de la estaca (Class Roll o app): falta invitarlos a inscribirse y asistir. Solo los ve el administrador.</p>
+    <div class="sh-foot">${l.length ? `<button class="btn" id="ppCopy">${ICON.copy} Copiar lista</button>` : ''}<button class="btn primary" data-close>Cerrar</button></div>`, {
+    wide:true,
+    onMount(el){
+      const q = $('#ppQ', el); if(q) q.oninput = () => { const t = norm(q.value); $$('#ppL li[data-n]', el).forEach(li => { li.hidden = !!t && !li.dataset.n.includes(t); }); };
+      const c = $('#ppCopy', el);
+      if(c) c.onclick = async () => {
+        const txt = `Jóvenes por inscribir en Seminario · ${p.w} (${stakeShort(p.k)})\n` + l.map((x, i) => `${i + 1}. ${x.b}`).join('\n');
+        try{ await navigator.clipboard.writeText(txt); toast('Lista copiada', 'ok'); }catch(e){ toast('No se pudo copiar la lista', 'error'); }
+      };
+    }
+  });
 }
 // Barrio de un alumno: por su nombre exacto (palabras en cualquier orden) o, si falta un segundo nombre o
 // apellido, por el único nombre que contenga todas sus palabras.
@@ -4851,7 +4901,21 @@ async function renderInformeProgreso(){
     };
     const celBarrio = m => { const b = m.barrio; if(!b) return '<td class="pg-bar"><span class="muted">—</span></td>';
       return `<td class="pg-bar"><b>${esc(b.w)}</b><small>${b.prog ? 'según Programados' : `${b.n} de ${b.de} alumno${b.de === 1 ? '' : 's'}`}</small></td>`; };
-    ultimo = { D, todos, celMeta };
+    // Potencial del barrio de cada maestro (Seminario): los jóvenes de Potenciales y cuántos faltan inscribir,
+    // es decir, los que no están enrolados en el periodo (Programados) ni en la lista de ninguna clase de Seminario.
+    const enClase = new Map();
+    if(sem) todos.forEach(m => { const I = enClase.get(m.k) || pgIdx(); enClase.set(m.k, I); m.al.forEach(x => { if(!x.baja) I.add(x.t); }); });
+    const potCache = new Map();
+    const potDe = (k, w) => {
+      const key = k + '|' + w; if(potCache.has(key)) return potCache.get(key);
+      const ix = INF.per.get(k), l = ix && ix.pot && ix.pot.get(w), C = enClase.get(k);
+      const r = l ? { k, w, total:l.length, act:ix.act, faltan:l.filter(p => !ix.ins.has(p.t) && !(C && C.has(p.t))) } : null;
+      potCache.set(key, r); return r;
+    };
+    const celPot = m => { const p = m.barrio && potDe(m.k, m.barrio.w); if(!p) return '<td class="pg-pot"><span class="muted">—</span></td>';
+      const f = p.faltan.length;
+      return `<td class="pg-pot"><button type="button" class="pg-pot-b" data-pot="${esc(p.k + '|' + p.w)}" title="Ver los jóvenes de ${esc(p.w)} que faltan inscribir"><b>${p.total}</b><small class="${f ? 'pg-falta' : 'up'}">${f ? `Faltan ${f}` : '✓ Todos inscritos'}</small></button></td>`; };
+    ultimo = { D, todos, celMeta, potDe };
     const faltaMeta = !(((INF.gen || {}).mt || {})[PG.prog]), faltaBar = sem && !INF.nombres, faltaInf = faltaMeta || faltaBar;
     if(faltaInf && !infEst) autoInf();
     const lo = faltaMeta && faltaBar ? 'la <b>meta</b> y el <b>barrio</b>' : faltaMeta ? 'la <b>meta</b>' : 'el <b>barrio</b>';
@@ -4859,13 +4923,14 @@ async function renderInformeProgreso(){
       : `Para calcular ${lo} hay que leer Potenciales y Programados (se leen solos con el Class Roll de cada día, cuando cambian). <button class="btn sm" id="pgInfAct" style="margin-top:6px">Leer Potenciales y Programados</button>`}</div>` : '';
     const tabla = `<section class="card"><div class="inf-top"><h2 style="margin:0">Alumnos ${que} por ${unidad}</h2><span class="hint">${maestros.length} maestro${maestros.length === 1 ? '' : 's'} · toca uno para ver sus alumnos</span></div>
       ${avisoInf}<input type="file" id="pgFiles" accept=".xlsx" multiple hidden>
-      ${maestros.length ? `<div class="inf-scroll"><table class="pg-t"><thead><tr><th class="l">Maestro</th><th title="Promedio de alumnos con que cerró ${anioMeta - 1} + ${fmtN(pct)} %. Toca el número para escribir otra meta.">Meta ${anioMeta}<small>alumnos</small></th>${sem ? '<th class="pg-bar">Barrio</th>' : ''}${cub.map(c => `<th>${esc(c.t)}<small>${esc(c.sub)}</small></th>`).join('')}<th>Crecimiento</th></tr></thead>
-        <tbody>${orden.map(m => { const v = val(m), c = pgCrec(v[0] || 0, v[last] || 0); return `<tr data-m="${esc(m.key)}"><td class="l"><b>${esc(prettyName(m.n))}</b><small>${esc(stakeShort(m.k))} · ${m.clases.length} clase${m.clases.length === 1 ? '' : 's'}</small></td>${celMeta(m)}${sem ? celBarrio(m) : ''}${cub.map((_, i) => celda(v, i)).join('')}<td class="tot ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : ''}">${pgFmt(c, PG.modo)}</td></tr>`; }).join('')}</tbody></table></div>`
+      ${maestros.length ? `<div class="inf-scroll"><table class="pg-t"><thead><tr><th class="l">Maestro</th>${sem ? '<th title="Jóvenes de 14 a 17 años del barrio del maestro según Potenciales, y cuántos faltan inscribir en Seminario. Toca el número para ver la lista.">Potencial<small>del barrio</small></th>' : ''}<th title="Promedio de alumnos con que cerró ${anioMeta - 1} + ${fmtN(pct)} %. Toca el número para escribir otra meta.">Meta ${anioMeta}<small>alumnos</small></th>${sem ? '<th class="pg-bar">Barrio</th>' : ''}${cub.map(c => `<th>${esc(c.t)}<small>${esc(c.sub)}</small></th>`).join('')}<th>Crecimiento</th></tr></thead>
+        <tbody>${orden.map(m => { const v = val(m), c = pgCrec(v[0] || 0, v[last] || 0); return `<tr data-m="${esc(m.key)}"><td class="l"><b>${esc(prettyName(m.n))}</b><small>${esc(stakeShort(m.k))} · ${m.clases.length} clase${m.clases.length === 1 ? '' : 's'}</small></td>${sem ? celPot(m) : ''}${celMeta(m)}${sem ? celBarrio(m) : ''}${cub.map((_, i) => celda(v, i)).join('')}<td class="tot ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : ''}">${pgFmt(c, PG.modo)}</td></tr>`; }).join('')}</tbody></table></div>`
         : `<div class="empty">${PG.bar ? 'Ningún maestro de este barrio.' : 'No hay clases del Class Roll en este periodo. Se leen de la carpeta DEL DÍA en Class Roll de Wise.'}</div>`}</section>
       <details class="card" style="margin-top:14px"><summary><b>Cómo se cuenta</b></summary><ul class="hint" style="margin:8px 0 0;padding-left:18px;line-height:1.6">
         <li><b>Meta ${anioMeta}</b>: el promedio de alumnos con que el maestro cerró los periodos de ${anioMeta - 1} según Programados (enrolados y sin retirarse; en Seminario 2 periodos, en Instituto 3, los que haya dictado), más el <b>% de crecimiento</b> de los filtros (${fmtN(pct)} %), redondeado hacia arriba. Cuando termina el último periodo del año, la meta pasa a ser la del año siguiente.</li>
         <li>Toca la meta de un maestro para escribir otra: queda guardada y marcada, y el % ya no la cambia. ↺ vuelve a la calculada. “Faltan” compara la meta con sus alumnos enrolados de hoy, durante el año de la meta.</li>
-        ${sem ? '<li><b>Barrio</b>: el barrio de la mayoría de sus alumnos, buscados por su nombre en Potenciales y Programados. Si no se encuentra a ninguno, el barrio donde Programados le cuenta más alumnos.</li>' : ''}
+        ${sem ? `<li><b>Potencial</b>: los jóvenes de 14 a 17 años del barrio del maestro según Potenciales. “Faltan” son los que no están enrolados en Seminario en el periodo actual (Programados) ni en la lista de ninguna clase de Seminario de la estaca (Class Roll o app), sea la del maestro u otra. Toca el número para ver la lista de los que faltan inscribir.</li>
+        <li><b>Barrio</b>: el barrio de la mayoría de sus alumnos, buscados por su nombre en Potenciales y Programados. Si no se encuentra a ninguno, el barrio donde Programados le cuenta más alumnos.</li>` : ''}
         <li><b>Fuente</b>: <b>Según Class Roll</b> usa las clases de Wise; <b>Según la app</b>, las clases en línea y lo que marcan los maestros; <b>Ambos</b> junta las dos: el mismo alumno (por su nombre) cuenta una vez y sus presentes de la app y de Wise se suman.</li>
         <li><b>Enrolados</b>: en el Class Roll, cada alumno cuenta desde la primera fecha en que tiene una marca (asistió o falta; si todavía no tiene ninguna, desde la última ${unidad}). En la app, desde que se agregó a la clase y, si se retiró, hasta su retiro.</li>
         <li><b>Asistiendo</b>: alumnos con al menos un presente en esa ${unidad}.</li>
@@ -4874,7 +4939,7 @@ async function renderInformeProgreso(){
         <li>El Class Roll trae alrededor de un mes de fechas; la app conserva las anteriores cada vez que lo lee, así que el progreso se completa a medida que se lee cada día.</li></ul></details>`;
     body.innerHTML = filtros + merito + tabla;
     bindF();
-    $$('#pgBody tr[data-m]').forEach(tr => tr.onclick = e => { if(e.target.closest('.pg-meta')) return; const m = todos.find(x => x.key === tr.dataset.m); if(m) pgAlumnos(m, D, INF); });
+    $$('#pgBody tr[data-m]').forEach(tr => tr.onclick = e => { if(e.target.closest('.pg-meta, .pg-pot')) return; const m = todos.find(x => x.key === tr.dataset.m); if(m) pgAlumnos(m, D, INF); });
     const sb = $('#pgB'); if(sb) sb.onchange = () => { PG.b = sb.value; paint(); };
     const ia = $('#pgInfAct'); if(ia) ia.onclick = () => leerInf(true);
     const pf = $('#pgFiles'); if(pf) pf.onchange = () => { const fs = [...pf.files]; pf.value = ''; if(fs.length) leerInf(false, fs); };
@@ -4902,7 +4967,11 @@ async function renderInformeProgreso(){
   };
   body.addEventListener('change', e => { const i = e.target.closest && e.target.closest('input[data-mk]'); if(i) guardarMeta(i.dataset.mk, i.value); });
   body.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches && e.target.matches('input[data-mk]')) e.target.blur(); });
-  body.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mr]'); if(b) guardarMeta(b.dataset.mr, ''); });
+  body.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-mr]'); if(b) guardarMeta(b.dataset.mr, '');
+    const p = e.target.closest && e.target.closest('[data-pot]');
+    if(p && ultimo){ const s = p.dataset.pot, i = s.indexOf('|'), d = ultimo.potDe(s.slice(0, i), s.slice(i + 1)); if(d) pgPotencial(d); }
+  });
   const bindF = () => {
     $('#pgProg').onchange = e => { PG.prog = e.target.value; PG.b = ''; PG.bar = ''; paint(); };
     $('#pgEst').onchange = e => { PG.k = e.target.value; paint(); };
@@ -6703,7 +6772,7 @@ function calcPresidentes(pot, prog, hoy){
   const nom = new Map(), ins = new Map(), cls = new Map();
   const out = {};
   const E = k => out[k] = out[k] || { barrios:{}, mp:new Set(), mpCls:new Set(), maeI:new Set(), mpDe:new Map() };
-  const COLS_SET = ['semPot', 'semEnr', 'i1Pot', 'i1Enr', 'i2Pot', 'i2Enr', 'nc1', 'nc1Enr', 'nc2', 'nc2Enr', 'rm', 'rmEnr', 'maeS'];
+  const COLS_SET = ['semPot', 'semEnr', 'semAct', 'i1Pot', 'i1Enr', 'i2Pot', 'i2Enr', 'nc1', 'nc1Enr', 'nc2', 'nc2Enr', 'rm', 'rmEnr', 'maeS'];
   const B = (e, w) => e.barrios[w] = e.barrios[w] || Object.fromEntries(COLS_SET.map(c => [c, new Set()]));
   const si = v => /^(yes|si|sí|1|true)$/i.test(String(v).trim());
   // Programados: alumnos enrolados en el año escolar, sin los que se retiraron.
@@ -6725,7 +6794,8 @@ function calcPresidentes(pot, prog, hoy){
       const per = persona(x.n, x.ek); nom.set(per, x.n);
       if(cur) actuales.add(per);
       if(x.w){ const b = B(E(x.ek), x.w);
-        if(x.tipo === 'S') b.semEnr.add(per);
+        // semAct: enrolados en el periodo actual (para la columna Potencial de Progreso de maestro).
+        if(x.tipo === 'S'){ b.semEnr.add(per); if(cur) b.semAct.add(per); }
         else if(enEdad(x.edad, PRES_EDAD.i1)) b.i1Enr.add(per);
         else if(enEdad(x.edad, PRES_EDAD.i2)) b.i2Enr.add(per); }
     }
@@ -6786,7 +6856,8 @@ function presEmpacar(det, k){
   const b = {};
   Object.entries(x.barrios).forEach(([w, s]) => { b[w] = {}; Object.entries(s).forEach(([col, set]) => { if(set.size) b[w][col] = [...set].map(col === 'maeS' ? pi : pn); }); });
   const mpDe = {}; (x.mpDe || new Map()).forEach((set, c) => { mpDe[pc(c)] = [...set].map(pn); });
-  return { n:N, i:I, c:C, b, mp:[...x.mp].map(pn), mpCls:[...x.mpCls].map(pc), maeI:[...x.maeI].map(pi), mpDe };
+  // sa: ya trae "semAct" (enrolados de Seminario en el periodo actual), aunque esté vacío.
+  return { n:N, i:I, c:C, b, mp:[...x.mp].map(pn), mpCls:[...x.mpCls].map(pc), maeI:[...x.maeI].map(pi), mpDe, sa:1 };
 }
 function presDesempacar(rows){
   const det = { est:{}, nom:new Map(), ins:new Map(), cls:new Map() };

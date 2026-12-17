@@ -73,8 +73,9 @@ Las aplicaciones se abren en otra pestaña.
 
 ## Progreso de maestro
 
-`#/informes/progreso` muestra, semana a semana o mes a mes, los alumnos de cada maestro según el Class Roll de Wise y la app. Junto al nombre del maestro hay dos columnas:
+`#/informes/progreso` muestra, semana a semana o mes a mes, los alumnos de cada maestro según el Class Roll de Wise y la app. Junto al nombre del maestro hay estas columnas:
 
+- **Potencial** (solo Seminario): los jóvenes de 14 a 17 años del barrio del maestro según Potenciales. Debajo, «Faltan N» cuenta a los que no están enrolados en Seminario en el periodo actual (según Programados, columna `semAct`) ni en la lista de ninguna clase de Seminario de la estaca (Class Roll o app). Tocar el número abre la lista de los que faltan inscribir, con la opción **Copiar lista**. Si la cuenta guardada es anterior a `semAct`, se usan los enrolados del año hasta que se vuelvan a leer Potenciales y Programados.
 - **Meta del año** (Seminario e Instituto): el promedio de alumnos con que el maestro cerró los periodos del año anterior (2 en Seminario, 3 en Instituto, los que haya dictado), más el **% de crecimiento**, redondeado hacia arriba. Cuando termina el último periodo del año, la meta pasa a ser la del año siguiente: en diciembre de 2026 se ve la meta 2027, calculada con 2026. Los datos salen de Programados: alumnos enrolados y sin retirarse en cada periodo («Term Number»). Durante el año de la meta, debajo dice cuántos alumnos faltan, o «✓ lograda».
 - **Barrio** (solo Seminario): el barrio donde viven la mayoría de los alumnos del maestro. Cada alumno se busca por su nombre en Potenciales y Programados. Si no aparece ninguno, se usa el barrio donde Programados le cuenta más alumnos.
 
