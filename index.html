@@ -659,6 +659,29 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .lid-row .pi{flex:1 1 220px;min-width:0}
 .lid-acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 @media (max-width:600px){ .lid-acts{width:100%;justify-content:flex-end} }
+/* Comentarios de líderes en Graduados */
+.gr-cm{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-weight:700;font-size:11px;color:#1F7A4D;background:#E6F3EC;border-radius:99px;padding:1px 7px 1px 5px;vertical-align:1px}
+.gr-cm svg{width:12px;height:12px}
+.gr-cm.pend{color:#B4470E;background:#FDEBDD}
+.gr-alc{cursor:pointer;border-radius:8px}
+.gr-alc:hover b{text-decoration:underline;text-decoration-color:var(--border-2)}
+.gr-com-tip{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:9px 12px;border-radius:10px;background:#FFF6E3;color:#6B4A0B;font-size:13px;line-height:1.4}
+.gr-com-tip svg{width:16px;height:16px;flex:none;margin-top:1px}
+.gr-com{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:#FFFBF5}
+.gr-com.ok{background:var(--soft);opacity:.8}
+.gr-com p{margin:4px 0;white-space:pre-wrap;color:var(--text);font-size:14px}
+.gr-com small{color:var(--muted);font-size:12px}
+.gr-com-h{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.gr-com-a{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.gr-coms{padding:12px 16px}
+.gr-coms summary{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;cursor:pointer;list-style:none}
+.gr-coms summary::-webkit-details-marker{display:none}
+.gr-coms-t{display:inline-flex;gap:6px;align-items:center}
+.gr-coms-t svg{width:17px;height:17px}
+.gr-coms[open] summary{margin-bottom:10px}
+.gr-coms-l{max-height:420px;overflow:auto}
+.gr-row.gr-flash{animation:grFlash 2.2s ease}
+@keyframes grFlash{0%,40%{background:#FFF1C9}100%{background:transparent}}
 @media(min-width:980px){
   .home-top{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch;margin-inline:calc((100% - min(1120px, 100vw - 48px)) / 2)}
   .home-top .hero{display:flex;flex-direction:column;justify-content:center}
@@ -2502,6 +2525,8 @@ const SB = {
     if(c && this.entorno){ try{ c.formatos = await this.rpc('formatos_sin_ver') || 0; }catch(e){ c.formatos = 0; } }
     // Líderes por aprobar (sin la migración 0059, cero).
     if(c){ try{ c.lideres = ((await this.rpc('lideres_admin')) || []).filter(l => l.estado === 'pendiente').length; }catch(e){ c.lideres = 0; } }
+    // Comentarios de líderes en Graduados sin atender (sin la migración 0060, cero).
+    if(c){ try{ c.comentarios = await this.rpc('graduados_comentarios_pendientes') || 0; }catch(e){ c.comentarios = 0; } }
     this.counts = c; paintBadges();
     if(c){ CAMPANA.n = c.formatos || 0; pintarCampana(); }
   },
@@ -3303,13 +3328,15 @@ const PERM_ACCESOS = [
   ['lider_estaca', 'Presidente de Estaca', 'Toda su estaca o distrito'],
   ['lider_barrio', 'Obispo o Pres. de Rama', 'Solo su barrio o rama']
 ];
+// Comentar y Editar solo en Graduados: los demás son informes de resultados (solo se ven).
 const PERM_INFORMES = [
-  ['graduados', 'Graduados', 'Candidatos a graduación (con nombres)', true],
-  ['presidentes', 'Informe para presidentes', 'Totales de la estaca, sin nombres', true],
-  ['progreso', 'Progreso de maestro', 'Llega en la parte 2', false],
-  ['jas', 'Centros JAS', 'Llega en la parte 2', false]
+  ['graduados', 'Graduados', 'Candidatos a graduación (con nombres)', ['no', 'ver', 'comentar', 'editar']],
+  ['presidentes', 'Informe para presidentes', 'Totales de la estaca, sin nombres', ['no', 'ver']],
+  ['progreso', 'Progreso de maestro', 'Llega en la parte 2', ['no', 'ver']],
+  ['jas', 'Centros JAS', 'Llega en la parte 2', ['no', 'ver']]
 ];
 const PERM_NIVELES = [['no', 'No lo ve'], ['ver', 'Solo lectura'], ['comentar', 'Comentar'], ['editar', 'Editar']];
+const PERM_PRONTO = ['editar'];
 // Igual que permisos_por_defecto() en el servidor.
 const PERMISOS_DEF = {
   maestro:{ graduados:'ver', presidentes:'no', progreso:'no', jas:'no' },
@@ -3326,7 +3353,7 @@ async function renderAccesos(){
       <p class="hint" style="margin-top:0">Presidentes de estaca, obispos y presidentes de rama que pidieron ver los informes. Revisa sus datos y su celular antes de aprobarlos: el obispo o presidente de rama solo ve su barrio o rama.</p>
       <div id="accLidL">${loadingHTML('Cargando líderes…')}</div></section>
     <section class="card" id="accPerm"><h2>${ICON.lock} Qué informe ve cada acceso</h2>
-      <p class="hint" style="margin-top:0">Cada acceso ve solo su parte: el maestro y el supervisor, las estacas de sus clases; el presidente de estaca, su estaca; el obispo o presidente de rama, su barrio. <b>Comentar</b> y <b>Editar</b> llegan más adelante.</p>
+      <p class="hint" style="margin-top:0">Cada acceso ve solo su parte: el maestro y el supervisor, las estacas de sus clases; el presidente de estaca, su estaca; el obispo o presidente de rama, su barrio. En <b>Graduados</b> también puedes dejar que <b>comenten</b>: tocan el nombre de un joven y te dejan una nota que ves en Informes → Graduados. Los demás informes son de resultados: solo se ven.</p>
       <div id="accPermT"></div>
       <div class="btn-row" style="margin-top:12px"><button class="btn primary" id="accSave">${ICON.save} Guardar permisos</button><button class="btn ghost" id="accDef">Volver a lo recomendado</button></div>
     </section></main>`;
@@ -3336,7 +3363,7 @@ async function renderAccesos(){
   PERM_ACCESOS.forEach(([a]) => { draft[a] = Object.assign({}, PERMISOS_DEF[a], draft[a] || {}); });
   const pintarPerm = () => {
     $('#accPermT').innerHTML = `<div class="perm-wrap"><table class="perm-t"><thead><tr><th>Informe</th>${PERM_ACCESOS.map(([, t, s]) => `<th><b>${esc(t)}</b><small>${esc(s)}</small></th>`).join('')}</tr></thead>
-      <tbody>${PERM_INFORMES.map(([k, t, s]) => `<tr><th><b>${esc(t)}</b><small>${esc(s)}</small></th>${PERM_ACCESOS.map(([a]) => `<td><select class="inp perm-s${draft[a][k] === 'no' ? ' no' : ''}" data-a="${a}" data-i="${k}" aria-label="${esc(t)} · ${esc(a)}">${PERM_NIVELES.map(([v, l]) => `<option value="${v}" ${draft[a][k] === v ? 'selected' : ''} ${v === 'comentar' || v === 'editar' ? 'disabled' : ''}>${l}${v === 'comentar' || v === 'editar' ? ' (pronto)' : ''}</option>`).join('')}</select></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      <tbody>${PERM_INFORMES.map(([k, t, s, niv]) => `<tr><th><b>${esc(t)}</b><small>${esc(s)}</small></th>${PERM_ACCESOS.map(([a]) => `<td><select class="inp perm-s${draft[a][k] === 'no' ? ' no' : ''}" data-a="${a}" data-i="${k}" aria-label="${esc(t)} · ${esc(a)}">${PERM_NIVELES.filter(([v]) => niv.includes(v)).map(([v, l]) => `<option value="${v}" ${draft[a][k] === v ? 'selected' : ''} ${PERM_PRONTO.includes(v) ? 'disabled' : ''}>${l}${PERM_PRONTO.includes(v) ? ' (pronto)' : ''}</option>`).join('')}</select></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     $$('#accPermT .perm-s').forEach(s => s.onchange = () => { draft[s.dataset.a][s.dataset.i] = s.value; s.classList.toggle('no', s.value === 'no'); });
   };
   pintarPerm();
@@ -3505,7 +3532,7 @@ function adminMenuHTML(){
       it('#/alertas', 'users', 'g', 'Alertas de base', 'Alumnos sin coincidencia con la base de personas', 'alertas')
     ],
     inf: [
-      it('#/informes', 'download', 't', 'Informes', 'Asistencia de Centros JAS, Progreso de maestro, Graduados y más'),
+      it('#/informes', 'download', 't', 'Informes', 'Asistencia de Centros JAS, Progreso de maestro, Graduados y más', 'comentarios', 'Comentarios de líderes sin atender'),
       SB.entorno ? it('#/formatos', 'list', 'g', 'Formatos recibidos', 'OMSE y solicitudes de reembolso que firmaron los maestros · descarga el PDF', 'formatos', 'Sin ver') : ''
     ],
     aj: [
@@ -4883,8 +4910,8 @@ function renderInformes(){
     ${gen ? `<section class="card inf-ent"><div><small>Informes de</small><b>${esc(SB.entorno.programa)}</b></div>
       ${otros.length ? `<label>Ver los de otro programa<select class="inp" id="infEnt"><option value="">Elegir…</option>${otros.map(e => `<option value="${e.id}">${esc(e.programa)}</option>`).join('')}</select></label>` : '<span class="hint">Cuando apruebes otros programas podrás ver sus informes desde aquí.</span>'}</section>` : ''}
     <p class="hint" style="margin:0 2px 10px">Informes con los datos de la app y de Wise${SB.entorno ? ' de ' + esc(SB.entorno.programa) : ''}.</p>
-    <section class="section">${INFORMES.filter(i => !i.general || gen).map(i => `<button class="item" data-go="#/informes/${i.id}"><span class="ico t">${ICON[i.ico] || ICON.grid}</span><span class="ii"><b>${esc(i.t)}</b><small>${esc(i.s)}</small></span>${ICON.next}</button>`).join('')}</section></main>`;
-  bindTop();
+    <section class="section">${INFORMES.filter(i => !i.general || gen).map(i => `<button class="item" data-go="#/informes/${i.id}"><span class="ico t">${ICON[i.ico] || ICON.grid}</span><span class="ii"><b>${esc(i.t)}</b><small>${esc(i.s)}</small></span>${i.id === 'graduados' ? `<span class="num-badge alert-badge hide" data-badge="comentarios" title="Comentarios de líderes sin atender"></span>` : ''}${ICON.next}</button>`).join('')}</section></main>`;
+  bindTop(); paintBadges();
   const sel = $('#infEnt');
   if(sel) sel.onchange = () => {
     if(!sel.value) return;
@@ -5881,13 +5908,19 @@ function grCeldaHTML(c, k, i, cur, edit){
   tip = `${LIBRO_N[k]}, ${grPer(i)}: ${tip}`;
   return edit ? `<button type="button" class="gr-p ${cls}" data-cel="${k}|${i}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(t)}</button>` : `<span class="gr-p ${cls}" title="${esc(tip)}">${esc(t)}</span>`;
 }
+// Comentarios de líderes sobre un joven (migración 0060): marca en la fila; naranja si hay alguno sin atender.
+const grComTag = f => { const L = f.comentarios || []; if(!L.length) return ''; const p = L.filter(c => !c.atendido).length;
+  return ` <i class="gr-cm${p ? ' pend' : ''}" title="${L.length} comentario${L.length === 1 ? '' : 's'}${p ? ` · ${p} sin atender` : ' · atendido'}">${ICON.chat}${L.length}</i>`; };
+// Nombre del alumno: en el informe del administrador abre la edición; donde se puede comentar, los comentarios.
+const grAlHTML = (f, al, edit, tit) => edit ? `<button type="button" class="gr-al" data-al="${esc(f.id)}" title="${tit}">${al}</button>`
+  : f.comentar ? `<button type="button" class="gr-al gr-alc" data-com="${esc(f.id)}" title="Comentar sobre este joven">${al}</button>` : `<div class="gr-al">${al}</div>`;
 function grFilaS(f, n, anio, edit){
   const cur = venSigueme(anio), x = grInfo(f, anio), C = f.cursos || {}, pr = String(f.promocion || '');
   const rez = /^\d{4}$/.test(pr) && +pr < anio;
-  const sub = [f.barrio, pr ? (rez ? 'Rezagado ' + pr : /^\d{4}$/.test(pr) ? 'Promoción ' + pr : pr) : ''].filter(Boolean).map(esc).join(' · ') + (f.wise === false ? ' · <i class="gr-nw">no está en Wise</i>' : '') + (edit && f.nota ? ` · <i class="gr-nt" title="${esc(f.nota)}">nota</i>` : '');
+  const sub = [f.barrio, pr ? (rez ? 'Rezagado ' + pr : /^\d{4}$/.test(pr) ? 'Promoción ' + pr : pr) : ''].filter(Boolean).map(esc).join(' · ') + (f.wise === false ? ' · <i class="gr-nw">no está en Wise</i>' : '') + (edit && f.nota ? ` · <i class="gr-nt" title="${esc(f.nota)}">nota</i>` : '') + grComTag(f);
   const al = `<b>${esc(grNombre(f))}</b><small>${sub}</small>`;
   return `<div class="gr-row" data-id="${esc(f.id || '')}"><span class="gr-n">${n}</span>
-    ${edit ? `<button type="button" class="gr-al" data-al="${esc(f.id)}" title="Editar alumno">${al}</button>` : `<div class="gr-al">${al}</div>`}
+    ${grAlHTML(f, al, edit, 'Editar alumno')}
     <div class="gr-cs">${GR_K.map(k => `<div class="gr-cg${k === cur ? ' cur' : ''}"><i>${GR_C[k]}</i>${[0, 1].map(i => grCeldaHTML((C[k] || [])[i] || null, k, i, cur, edit)).join('')}</div>`).join('')}</div>
     <span class="gr-comp"><i>Compensaciones</i>${x.comp ? `<b>${x.comp}</b>` : '<span class="gr-0">0</span>'}</span>
     <span class="gr-av"><i>Créditos</i><span class="gr-bar"><i style="width:${Math.round(x.cred / 8 * 100)}%"></i></span><b>${x.cred}/8</b></span>
@@ -5896,8 +5929,9 @@ function grFilaS(f, n, anio, edit){
 const grEncS = anio => { const cur = venSigueme(anio); return `<div class="gr-row gr-hd"><span class="gr-n">#</span><span>Alumno</span><div class="gr-cs">${GR_K.map(k => `<div class="gr-cg${k === cur ? ' cur' : ''}"><b>${esc(LIBRO_N[k])}${k === cur ? ' ' + anio : ''}</b><small>1.º · 2.º</small></div>`).join('')}</div><span class="gr-comp">Comp.</span><span>Créditos</span><span>Estado</span></div>`; };
 function grFilaI(f, n, edit){
   const g = f.estado === 'graduado';
-  const al = `<b>${esc(grNombre(f))}</b>${edit && f.nota ? `<small><i class="gr-nt">${esc(f.nota)}</i></small>` : ''}`;
-  return `<div class="gr-row gr-ri" data-id="${esc(f.id || '')}"><span class="gr-n">${n}</span>${edit ? `<button type="button" class="gr-al" data-al="${esc(f.id)}" title="Editar">${al}</button>` : `<div class="gr-al">${al}</div>`}
+  const tag = grComTag(f);
+  const al = `<b>${esc(grNombre(f))}</b>${(edit && f.nota) || tag ? `<small>${edit && f.nota ? `<i class="gr-nt">${esc(f.nota)}</i>` : ''}${tag}</small>` : ''}`;
+  return `<div class="gr-row gr-ri" data-id="${esc(f.id || '')}"><span class="gr-n">${n}</span>${grAlHTML(f, al, edit, 'Editar')}
     <span class="gr-bi">${esc(f.barrio || '—')}</span><span class="gr-st"><span class="gr-chip ${g ? 'ok' : 'cur'}">${g ? 'Graduado' : 'Candidato'}</span></span></div>`;
 }
 const grEncI = () => `<div class="gr-row gr-ri gr-hd"><span class="gr-n">#</span><span>Nombre</span><span>Barrio</span><span>Estado</span></div>`;
@@ -5952,6 +5986,18 @@ function grCacheGuardar(anio, d){
 }
 const grHora = t => { try{ return new Date(t).toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' }); }catch(e){ return ''; } };
 
+/* Administrador: comentarios que dejaron los líderes (con permiso «Comentar») sobre los jóvenes del año. */
+function grComsAdminHTML(L){
+  if(!L || !L.length) return '';
+  const pend = L.filter(c => !c.atendido_en).length;
+  return `<details class="card gr-coms" ${pend ? 'open' : ''}><summary><span class="gr-coms-t">${ICON.chat} <b>Comentarios de líderes</b></span><span class="badge ${pend ? 'b-new' : 'b-ok'}">${pend ? pend + ' sin atender' : 'todos atendidos'}</span><small>${L.length} en total</small></summary>
+    <div class="gr-coms-l">${L.map(c => `<div class="gr-com${c.atendido_en ? ' ok' : ''}" data-cid="${esc(c.id)}">
+      <div class="gr-com-h"><b>${esc(c.joven)}</b><small>${c.programa === 'I' ? 'Institutos' : 'Seminarios'} · ${esc(stakeShort(c.estaca))}${c.barrio ? ' · ' + esc(c.barrio) : ''}${c.graduado ? '' : ' · <i>ya no está en la lista</i>'}</small></div>
+      <p>${esc(c.texto)}</p>
+      <small>${esc(c.autor || 'Sin nombre')}${c.cargo ? ' · ' + esc(c.cargo) : ''} · ${esc(fechaCorta(c.creado_en))}${c.atendido_en ? ' · atendido el ' + esc(fechaCorta(c.atendido_en)) : ''}</small>
+      <div class="gr-com-a">${c.graduado ? `<button class="btn sm ghost" data-cver>${ICON.search} Ver en la lista</button>` : ''}${c.celular ? `<button class="btn sm ghost" data-cwa title="${esc(c.celular)}">${ICON.chat} WhatsApp</button>` : ''}
+        <button class="btn sm ${c.atendido_en ? '' : 'primary'}" data-cok>${c.atendido_en ? 'Volver a pendiente' : ICON.check + ' Atendido'}</button><button class="link-btn" data-cdel>Borrar</button></div></div>`).join('')}</div></details>`;
+}
 async function renderInformeGraduados(){
   const YO = CUR = { type:'informe-gr', code:null };
   app.innerHTML = topbar({ back:'#/informes', title:'Graduados', sub:'Informes · Seminarios e Institutos' }) + `<main class="wrap wide full"><div id="grBody">${loadingHTML('Cargando la lista…')}</div></main>`;
@@ -5968,6 +6014,8 @@ async function renderInformeGraduados(){
   const cargar = async () => {
     const d = await SB.rpc('graduados_admin', { su_anio:GR.anio });
     d.filas = d.filas || []; d.anios = (d.anios || []).map(Number); d.enlaces = d.enlaces || {};
+    // Comentarios de líderes de ese año (sin la migración 0060, ninguno).
+    d.coms = await SB.rpc('graduados_comentarios_admin', { su_anio:GR.anio }).catch(() => []) || [];
     D = d; sync = { modo:'ok', t:new Date().toISOString() }; grCacheGuardar(GR.anio, D);
   };
   const falla = e => { console.error(e); const s = String(e && (e.message || e.code));
@@ -6018,6 +6066,10 @@ async function renderInformeGraduados(){
     const vis = base.filter(f => grPasa(f, S ? grInfo(f, anio) : null, GR.est));
     const G = grGrupos(vis, ESTS.filter(k => !nk || nucleoEstaca(k) === nk)).filter(g => g.filas.length || !(GR.est || qn || GR.b));
     const vacio = !D.filas.some(f => f.programa === GR.prog);
+    // Comentarios de líderes: marca en cada fila (por el id actual del joven) y la lista arriba.
+    const COMS = D.coms || [], porJoven = new Map();
+    COMS.forEach(c => { if(c.graduado){ const l = porJoven.get(c.graduado) || []; l.push({ atendido:!!c.atendido_en }); porJoven.set(c.graduado, l); } });
+    D.filas.forEach(f => { f.comentarios = porJoven.get(f.id) || []; });
     body.innerHTML = `<section class="card">
         <div class="inf-top"><div><h2 style="margin:0">Graduados ${anio}</h2>
           <p class="meta" style="margin:2px 0 0">${S ? `Candidatos a graduarse de Seminarios: su avance en los cuatro cursos (dos periodos cada uno). Se gradúan con los 8 créditos. Este año el curso es <b>${esc(LIBRO_N[cur])}</b>.` : 'Candidatos a graduarse de Institutos y los que ya se graduaron.'}</p></div>
@@ -6038,6 +6090,7 @@ async function renderInformeGraduados(){
           <button class="btn" id="grRes">${ICON.chat} Copiar resumen</button>
         </div>
       </section>
+      ${grComsAdminHTML(COMS)}
       ${vacio ? `<div class="empty gr-vacio"><b>Todavía no hay ${S ? 'candidatos de Seminarios' : 'nadie de Institutos'} en ${anio}.</b><br>Importa los Excel de las estacas${S ? ', usa <b>Sugerir candidatos</b> (jóvenes de 17 y 18 años enrolados con asistencia en Programados y los pendientes del año anterior)' : ''} o agrégalos uno por uno.</div>` : `
       ${grKpis(base, GR.prog, anio, GR.est)}
       ${S ? grLeyenda(anio, true) : ''}
@@ -6057,6 +6110,26 @@ async function renderInformeGraduados(){
     $('#grB').onchange = e => { GR.b = e.target.value; if(GR.b && !GR.k){ const n = GR.b.split('|')[0]; GR.k = ESTS.find(k => nucleoEstaca(k) === n) || ''; } paint(); };
     $('#grQ').oninput = e => { GR.q = e.target.value; conservarVista(body, paint); };
     $$('[data-est]', body).forEach(b => b.onclick = () => { GR.est = GR.est === b.dataset.est ? '' : b.dataset.est; conservarVista(body, paint); });
+    // Comentarios de líderes: ir al joven, escribir al autor, marcar atendido o borrar.
+    const comDe = el => (D.coms || []).find(c => c.id === el.closest('[data-cid]').dataset.cid);
+    $$('[data-cver]', body).forEach(b => b.onclick = () => { const c = comDe(b); GR.prog = c.programa; GR.k = ESTS.find(k => nucleoEstaca(k) === nucleoEstaca(c.estaca)) || ''; GR.b = ''; GR.est = ''; GR.q = String(c.joven || '').split(',')[0].trim(); paint();
+      const f = D.filas.find(x => x.id === c.graduado), r = f && body.querySelector(`.gr-row[data-id="${CSS.escape(f.id)}"]`); if(r){ r.scrollIntoView({ block:'center' }); r.classList.add('gr-flash'); setTimeout(() => r.classList.remove('gr-flash'), 2200); } });
+    $$('[data-cwa]', body).forEach(b => b.onclick = () => { const c = comDe(b); waOpen(`Hola ${String(c.autor || '').split(' ')[0]} 👋, te escribe el administrador de Seminarios e Institutos sobre tu comentario de *${c.joven}*: `, c.celular); });
+    $$('[data-cok]', body).forEach(b => b.onclick = async () => {
+      const c = comDe(b), si = !c.atendido_en; b.disabled = true;
+      try{ await SB.rpc('atender_comentario_graduado', { p_id:c.id, atendido:si }); c.atendido_en = si ? new Date().toISOString() : null; grCacheGuardar(GR.anio, D);
+        if(SB.counts){ SB.counts.comentarios = Math.max(0, (SB.counts.comentarios || 0) + (si ? -1 : 1)); paintBadges(); }
+        toast(si ? '✓ Marcado como atendido' : 'Comentario pendiente otra vez', 'ok'); conservarVista(body, paint); }
+      catch(e){ console.error(e); toast(errMsg(e), 'error'); b.disabled = false; }
+    });
+    $$('[data-cdel]', body).forEach(b => b.onclick = async () => {
+      const c = comDe(b);
+      if(!(await confirmBox(`Se borrará el comentario de <b>${esc(c.autor || 'un líder')}</b> sobre <b>${esc(c.joven)}</b>.`, { title:'Borrar comentario', ok:'Borrar', danger:true }))) return;
+      try{ await SB.rpc('borrar_comentario_graduado', { p_id:c.id }); D.coms = D.coms.filter(x => x.id !== c.id); grCacheGuardar(GR.anio, D);
+        if(SB.counts && !c.atendido_en){ SB.counts.comentarios = Math.max(0, (SB.counts.comentarios || 0) - 1); paintBadges(); }
+        conservarVista(body, paint); }
+      catch(e){ console.error(e); toast(errMsg(e), 'error'); }
+    });
     $$('.gr-row[data-id]', body).forEach(r => {
       const f = D.filas.find(x => x.id === r.dataset.id); if(!f) return;
       $$('[data-cel]', r).forEach(b => b.onclick = () => { const [k, i] = b.dataset.cel.split('|'); grEditarCelda(f, k, +i, anio, guardar); });
@@ -6626,7 +6699,8 @@ function grpPintar(){
   const G = grGrupos(vis, d.estaca === '*' ? [] : ests).filter(g => g.filas.length);
   const lugar = (d.estaca === '*' ? 'Todas las estacas' : (/district/i.test(d.estaca) ? 'Distrito ' : 'Estaca ') + stakeShort(d.estaca)) + (d.barrio ? ' · solo ' + d.barrio : '');
   main.innerHTML = `<section class="card qr-ev"><small>Seminarios e Institutos${d.programa ? ' · ' + esc(d.programa) : ''}</small><h1>Candidatos a graduación ${anio}</h1>
-      <p class="meta">${esc(lugar)}${d.actualizado ? ' · actualizado el ' + esc(fechaCorta(d.actualizado)) : ''}</p></section>
+      <p class="meta">${esc(lugar)}${d.actualizado ? ' · actualizado el ' + esc(fechaCorta(d.actualizado)) : ''}</p>
+      ${d.comentar ? `<p class="gr-com-tip">${ICON.chat} <span><b>Toca el nombre de un joven</b> para dejarle un comentario al administrador (por ejemplo, si un dato no coincide con lo que sabes). Él lo revisará en Wise.</span></p>` : ''}</section>
     <section class="card"><div class="inf-f gr-f gr-fp" style="margin-top:0">
       ${d.anios.length > 1 ? `<label>Año<select class="inp" id="gpAnio">${d.anios.slice().sort((a, b) => b - a).map(a => `<option value="${a}" ${a === anio ? 'selected' : ''}>${a}</option>`).join('')}</select></label>` : ''}
       ${nS && nI ? `<div class="gr-lab"><span>Programa</span><div class="seg" id="gpProg"><button type="button" data-p="S" class="${S ? 'on' : ''}">Seminarios · ${nS}</button><button type="button" data-p="I" class="${S ? '' : 'on'}">Institutos · ${nI}</button></div></div>` : `<div class="gr-lab"><span>Programa</span><b class="gr-prog1">${S ? 'Seminarios' : 'Institutos'}</b></div>`}
@@ -6645,6 +6719,34 @@ function grpPintar(){
   $('#gpB').onchange = e => { GRP.b = e.target.value; repintar(); };
   $('#gpQ').oninput = e => { GRP.q = e.target.value; repintar(); };
   $$('[data-est]', main).forEach(b => b.onclick = () => { GRP.est = GRP.est === b.dataset.est ? '' : b.dataset.est; repintar(); });
+  $$('[data-com]', main).forEach(b => b.onclick = () => { const f = d.filas.find(x => x.id === b.dataset.com); if(f) grComentarios(f, repintar); });
+}
+/* Comentarios de un joven (líder, supervisor o maestro con permiso «Comentar», migración 0060). */
+function grComentarios(f, alCambiar){
+  const lista = () => (f.comentarios || []).length ? (f.comentarios || []).map(c => `<div class="gr-com${c.atendido ? ' ok' : ''}"><p>${esc(c.texto)}</p>
+      <small>${esc(c.autor || 'Sin nombre')}${c.cargo ? ' · ' + esc(c.cargo) : ''} · ${esc(fechaCorta(c.creado_en))}</small>
+      <div class="gr-com-a">${c.atendido ? `<span class="badge b-ok">${ICON.check} Atendido</span>` : '<span class="badge b-new">Enviado al administrador</span>'}${c.mio && !c.atendido ? `<button class="link-btn" data-borra="${esc(c.id)}">Borrar</button>` : ''}</div></div>`).join('')
+    : '<p class="hint" style="margin:0 0 10px">Todavía no hay comentarios sobre este joven.</p>';
+  sheet(`${sheetHead('Comentar', esc(grNombre(f)) + (f.barrio ? ' · ' + esc(f.barrio) : ''))}
+    <div id="gcL">${lista()}</div>
+    <div class="field" style="margin-top:6px"><label>Tu comentario para el administrador</label><textarea class="inp" id="gcT" rows="3" maxlength="1000" placeholder="Ej. Ya terminó Libro de Mormón en otro barrio; revisar en Wise."></textarea></div>
+    <p class="hint" style="margin:0">Lo ve el administrador de Seminarios e Institutos para revisarlo en Wise, y los líderes que pueden comentar en tu estaca o barrio.</p>
+    <div class="sh-foot"><button class="btn" data-close>Cerrar</button><button class="btn primary" id="gcOk">${ICON.chat} Enviar comentario</button></div>`, {
+    onMount(el, close){
+      const bindL = () => $$('[data-borra]', el).forEach(b => b.onclick = async () => {
+        if(!(await confirmBox('Se borrará tu comentario.', { title:'Borrar comentario', ok:'Borrar', danger:true }))) return;
+        try{ await SB.rpc('borrar_comentario_graduado', { p_id:b.dataset.borra }); f.comentarios = (f.comentarios || []).filter(c => c.id !== b.dataset.borra); $('#gcL', el).innerHTML = lista(); bindL(); alCambiar && alCambiar(); }
+        catch(e){ console.error(e); toast(errMsg(e), 'error'); }
+      });
+      bindL();
+      $('#gcOk', el).onclick = async () => {
+        const t = $('#gcT', el).value.trim(); if(!t){ toast('Escribe tu comentario.', 'error'); $('#gcT', el).focus(); return; }
+        const b = $('#gcOk', el); b.disabled = true;
+        try{ f.comentarios = await SB.rpc('comentar_graduado', { p_graduado:f.id, p_texto:t }) || []; close(); toast('✓ Comentario enviado al administrador', 'ok'); alCambiar && alCambiar(); }
+        catch(e){ console.error(e); toast(/comentar_graduado|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0060).' : errMsg(e), 'error'); b.disabled = false; }
+      };
+    }
+  });
 }
 
 /* ---------- Informe «Modelo Coordinador» ----------
