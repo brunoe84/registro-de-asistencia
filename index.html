@@ -681,6 +681,7 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .gr-coms[open] summary{margin-bottom:10px}
 .gr-coms-l{max-height:420px;overflow:auto}
 .gr-row.gr-flash{animation:grFlash 2.2s ease}
+.pg-t tr.pg-totrow td{border-top:2px solid var(--border-2);background:var(--soft)}
 @keyframes grFlash{0%,40%{background:#FFF1C9}100%{background:transparent}}
 @media(min-width:980px){
   .home-top{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch;margin-inline:calc((100% - min(1120px, 100vw - 48px)) / 2)}
@@ -2483,7 +2484,7 @@ const SB = {
     // Líder y lo que cada acceso puede ver de los informes (sin la migración 0059, nada).
     this.lider = this.admin ? null : await this.rpc('mi_lider').catch(() => null);
     this.alcances = this.admin ? [] : await this.rpc('mis_alcances').catch(() => []);
-    if(this.admin){ await this.loadCounts(); this.watchGlobal(); }
+    if(this.admin){ await this.loadCounts(); this.watchGlobal(); setTimeout(() => { if(!document.hidden) autoPublicarLideres(); }, 20000); }
     cargarCampana().catch(e => console.warn('avisos', e));
   },
   // Si este dispositivo ya entró a clases, vuelve a tener sesión aunque se haya perdido.
@@ -3332,8 +3333,8 @@ const PERM_ACCESOS = [
 const PERM_INFORMES = [
   ['graduados', 'Graduados', 'Candidatos a graduación (con nombres)', ['no', 'ver', 'comentar', 'editar']],
   ['presidentes', 'Informe para presidentes', 'Totales de la estaca, sin nombres', ['no', 'ver']],
-  ['progreso', 'Progreso de maestro', 'Llega en la parte 2', ['no', 'ver']],
-  ['jas', 'Centros JAS', 'Llega en la parte 2', ['no', 'ver']]
+  ['progreso', 'Progreso de maestro', 'Alumnos de cada maestro por semana, sin nombres de alumnos', ['no', 'ver']],
+  ['jas', 'Centros JAS', 'Jóvenes que asistieron por semana, solo totales', ['no', 'ver']]
 ];
 const PERM_NIVELES = [['no', 'No lo ve'], ['ver', 'Solo lectura'], ['comentar', 'Comentar'], ['editar', 'Editar']];
 const PERM_PRONTO = ['editar'];
@@ -3473,7 +3474,9 @@ function guiaPrimeraVez(tipo){ if(!LS.get('ca_guia_' + tipo, 0)) setTimeout(() =
    Una entrada por informe, programa y estaca; si un acceso ve toda la estaca y otro solo un barrio, gana la estaca. */
 const INF_ALC = {
   graduados:{ t:'Graduados', s:'Candidatos a graduación', ico:'grad', cl:'g' },
-  presidentes:{ t:'Informe para presidentes', s:'Totales de Seminarios e Institutos', ico:'users', cl:'t' }
+  presidentes:{ t:'Informe para presidentes', s:'Totales de Seminarios e Institutos', ico:'users', cl:'t' },
+  progreso:{ t:'Progreso de maestro', s:'Alumnos enrolados y asistiendo por maestro', ico:'grid', cl:'t' },
+  jas:{ t:'Centros JAS', s:'Jóvenes que asistieron a Instituto por semana', ico:'cal', cl:'g' }
 };
 function alcItems(){
   const L = Array.isArray(SB.alcances) ? SB.alcances : [], m = new Map();
@@ -3483,7 +3486,8 @@ function alcItems(){
     if(!prev || (prev.barrio && !a.barrio)) m.set(k, { inf, ent:a.entorno, programa:a.programa || '', estaca:a.estaca, barrio:a.barrio || '' });
   }));
   const varios = new Set(L.map(a => a.entorno)).size > 1;
-  return [...m.values()].sort((a, b) => a.inf.localeCompare(b.inf) || a.estaca.localeCompare(b.estaca, 'es')).map(x => Object.assign({}, INF_ALC[x.inf], {
+  const orden = Object.keys(INF_ALC);
+  return [...m.values()].sort((a, b) => orden.indexOf(a.inf) - orden.indexOf(b.inf) || a.estaca.localeCompare(b.estaca, 'es')).map(x => Object.assign({}, INF_ALC[x.inf], {
     ruta:`#/ver/${x.inf}/${x.ent}/${encodeURIComponent(x.estaca)}`,
     s:[INF_ALC[x.inf].s, stakeShort(x.estaca) + (x.barrio ? ' · ' + x.barrio : ''), varios ? x.programa : ''].filter(Boolean).join(' · ')
   }));
@@ -5401,6 +5405,15 @@ async function renderInformeProgreso(){
     };
   };
   paint();
+  // Totales para los líderes del programa que se abre (por estaca y barrio, sin nombres de alumnos), en segundo plano.
+  (async () => {
+    try{
+      const prog = PG.prog, per = currentPeriod(prog); if(!per || per.s > todayISO()) return;
+      const k = prog + per.s; if(!appCache[k]) appCache[k] = await progresoApp(prog, per);
+      const R = progresoPublicable(prog, ws, appCache[k], await conInf());
+      if(R) await publicarLideres('progreso', filasProgreso(prog, R));
+    }catch(e){ console.warn('publicar progreso', e); }
+  })();
 }
 // Alumnos de un maestro: desde cuándo están y cuántas veces asistieron en el periodo.
 function pgAlumnos(m, D, INF){
@@ -7137,11 +7150,13 @@ async function datosJAS(per, hasta, rpc = (n, a) => SB.rpc(n, a), estacas = PROG
   const conteo = () => ({ est:Object.fromEntries(estacas.map(k => [k, new Set()])), total:new Set(), app:new Set(), wise:new Set() });
   // ind: personas distintas en la semana. asi ("En total"): cada asistencia a cada clase (clase + alumno + día);
   // lo marcado en la app y en Wise para la misma clase y día es una sola asistencia.
-  semanas.forEach(w => { w.ind = conteo(); w.asi = conteo(); });
+  // reg: [estaca, persona, asistencia] de la semana, para contar por barrio (informes para líderes).
+  semanas.forEach(w => { w.ind = conteo(); w.asi = conteo(); w.reg = []; });
   const sumar = (f, k, p, a, fuente) => {
     if(!k || !/^\d{4}-\d\d-\d\d$/.test(f) || f < per.s || f > hasta) return;
     const d = parseISO(f); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     const w = porLunes.get(iso(d)); if(!w) return;
+    w.reg.push([k, p, a + '|' + f]);
     [[w.ind, p], [w.asi, a + '|' + f]].forEach(([c, x]) => { (c.est[k] = c.est[k] || new Set()).add(x); c.total.add(x); c[fuente].add(x); });
   };
   // 1) Lo marcado en la app.
@@ -7161,6 +7176,182 @@ async function datosJAS(per, hasta, rpc = (n, a) => SB.rpc(n, a), estacas = PROG
   });
   return { semanas, nClases:clases.length, nWise:wises.length, ultWise, resumen:resumen || [] };
 }
+/* ---------- Informes para líderes: Progreso de maestro y Centros JAS (migración 0061) ----------
+   La app del administrador los calcula (Class Roll de Wise + app) y guarda en línea solo los totales, por estaca
+   y por barrio, para quien tenga permiso en Ajustes → Accesos e informes. Nunca nombres de jóvenes.
+   Se publican al abrir cada informe y, en segundo plano, cada 6 horas al abrir la app. */
+// Como nucleo_barrio() del servidor: "Barrio Los Álamos" = "los alamos" = "LOS ALAMOS WARD".
+const nucleoBarrio = s => norm(s).replace(/\b(barrio|rama|ward|branch|del|de|la|el|los|las)\b/g, ' ').replace(/\s+/g, ' ').trim();
+async function publicarLideres(informe, filas){
+  if(!filas || !filas.length || !(SB.on() && SB.admin && SB.entorno)) return 0;
+  try{ return await SB.rpc('publicar_informe_lideres', { p_informe:informe, filas }); }
+  catch(e){ if(!/publicar_informe_lideres|PGRST202|schema cache/i.test(String(e && e.message))) console.warn('publicar_informe_lideres', e); return 0; }
+}
+// Barrio de cada joven según la base de personas: por su id o, si no está vinculado, por su nombre en la estaca.
+let PERS_BARRIO = null;
+async function personasBarrio(){
+  if(PERS_BARRIO) return PERS_BARRIO;
+  const L = PERSONAS_CACHE || await SB.fetchAll('personas', 'id,nombre,estaca,barrio');
+  const id = new Map(), nom = new Map();
+  (L || []).forEach(p => {
+    const b = String(p.barrio || '').trim(); if(!b) return;
+    id.set(p.id, b);
+    const k = nucleoEstaca(p.estaca) + '|' + wiseTokens(p.nombre || '').slice().sort().join(' ');
+    nom.set(k, nom.has(k) && nom.get(k) !== b ? '' : b);
+  });
+  return PERS_BARRIO = { id, nom };
+}
+// Centros JAS de un periodo → filas por estaca y por barrio (semana: i = jóvenes, t = asistencias en total).
+async function filasJAS(per, hasta, datos){
+  const P = await personasBarrio().catch(e => { console.warn('personas', e); return { id:new Map(), nom:new Map() }; });
+  const barrioDe = (p, k) => String(p).startsWith('n:') ? P.nom.get(nucleoEstaca(k) + '|' + String(p).slice(2)) || '' : P.id.get(p) || '';
+  const sem = w => ({ mes:w.mes, n:w.n, desde:w.desde, hasta:w.hasta });
+  const fila = (k, b, S) => ({ estaca:k, barrio:b, datos:{ periodos:{ [per.key]:{ n:per.n, s:per.s, e:per.e, hasta, sem:S } } } });
+  const out = [];
+  // La misma estaca escrita distinto (con o sin tilde, "District"…) suma junta.
+  const deEstaca = (c, k) => { const n = nucleoEstaca(k), s = new Set(); Object.entries(c.est).forEach(([x, v]) => { if(nucleoEstaca(x) === n) v.forEach(y => s.add(y)); }); return s.size; };
+  PROG_STAKES.forEach(k => {
+    out.push(fila(k, '', datos.semanas.map(w => Object.assign(sem(w), { i:deEstaca(w.ind, k), t:deEstaca(w.asi, k) }))));
+    const B = new Map();
+    datos.semanas.forEach((w, j) => (w.reg || []).forEach(([kk, p, a]) => {
+      if(nucleoEstaca(kk) !== nucleoEstaca(k)) return;
+      const b = barrioDe(p, k), nb = nucleoBarrio(b); if(!nb) return;
+      let x = B.get(nb); if(!x){ x = { b, w:datos.semanas.map(() => ({ i:new Set(), t:new Set() })) }; B.set(nb, x); }
+      x.w[j].i.add(p); x.w[j].t.add(a);
+    }));
+    B.forEach(x => out.push(fila(k, x.b, datos.semanas.map((w, j) => Object.assign(sem(w), { i:x.w[j].i.size, t:x.w[j].t.size })))));
+  });
+  return out;
+}
+// Progreso de maestro de un programa, con la fuente "Ambos", por semana y por mes (sin tocar los filtros de la pantalla).
+function progresoPublicable(prog, ws, app, INF){
+  const antes = Object.assign({}, PG), R = {};
+  try{
+    Object.assign(PG, { prog, k:'', bar:'', fuente: app ? 'ambos' : 'roll' });
+    for(const v of ['sem', 'mes']){
+      PG.vista = v;
+      const D = progresoDatos(ws, app); if(D.err) return null;
+      D.maestros.forEach(m => { m.meta = pgMeta(INF, prog, D.per, m); m.barrio = prog === 'S' ? pgBarrioMae(INF, m) : null; });
+      R[v] = D;
+    }
+  }finally{ Object.assign(PG, antes); }
+  return R;
+}
+// → filas por estaca (todos sus maestros) y por barrio (los maestros de ese barrio; solo Seminario tiene barrio).
+function filasProgreso(prog, R){
+  const per = R.sem.per, G = new Map();
+  const grupo = (k, b) => { const id = nucleoEstaca(k) + '|' + nucleoBarrio(b); let g = G.get(id); if(!g){ g = { k, b, v:{ sem:{ m:[] }, mes:{ m:[] } } }; G.set(id, g); } return g; };
+  PROG_STAKES.forEach(k => grupo(k, ''));
+  ['sem', 'mes'].forEach(v => R[v].maestros.forEach(m => {
+    if(!nucleoEstaca(m.k)) return;
+    const b = m.barrio ? m.barrio.w : '';
+    const f = { n:prettyName(m.n), b, c:m.clases.length, enr:m.enr, asi:m.asi, meta:m.meta ? m.meta.v : null };
+    grupo(m.k, '').v[v].m.push(f);
+    if(nucleoBarrio(b)) grupo(m.k, b).v[v].m.push(f);
+  }));
+  const key = prog + '|' + per.key, anioMeta = pgAnioMeta(prog, per);
+  return [...G.values()].map(g => {
+    ['sem', 'mes'].forEach(v => { g.v[v].cub = R[v].cub.map(c => ({ t:c.t, sub:c.sub })); });
+    return { estaca:g.k, barrio:g.b, datos:{ periodos:{ [key]:{ prog, n:per.n, s:per.s, e:per.e, anioMeta, v:g.v } } } };
+  });
+}
+// En segundo plano (cada 6 horas, al abrir la app el administrador): los dos informes del periodo actual.
+async function autoPublicarLideres(forzar){
+  if(!(SB.on() && SB.admin && SB.entorno) || autoPublicarLideres.corre) return;
+  const key = 'ca_pub_lid_' + SB.entorno.id;
+  if(!forzar && Date.now() - (+LS.get(key, 0) || 0) < 6 * 3600e3) return;
+  autoPublicarLideres.corre = true; LS.set(key, Date.now());
+  try{
+    const hoy = todayISO(), ws = (await SB.rpc('wise_clases_admin')) || [];
+    let INF;
+    try{ const { data, error } = await SB.client.from('informe_estacas').select('estaca,nombres'); if(error) throw error; INF = pgInforme(data || []); }
+    catch(e){ INF = pgInforme([]); }
+    for(const prog of ['S', 'I']){
+      const per = currentPeriod(prog); if(!per || per.s > hoy) continue;
+      const app = await progresoApp(prog, per).catch(() => null);
+      const R = progresoPublicable(prog, ws, app, INF);
+      if(R) await publicarLideres('progreso', filasProgreso(prog, R));
+    }
+    const perI = currentPeriod('I');
+    if(perI && perI.s <= hoy){ const hasta = perI.e < hoy ? perI.e : hoy; await publicarLideres('jas', await filasJAS(perI, hasta, await datosJAS(perI, hasta))); }
+  }catch(e){ console.warn('autoPublicarLideres', e); }
+  finally{ autoPublicarLideres.corre = false; }
+}
+
+/* Vista de quien tiene acceso (líder, supervisor, maestro): Progreso de maestro o Centros JAS de su estaca o barrio. */
+const INF_LID_T = { progreso:'Progreso de maestro', jas:'Asistencia de Centros JAS' };
+async function renderInformeLider(inf, ent, estaca){
+  const YO = CUR = { type:'inf-lid', code:inf };
+  app.innerHTML = topbar({ back:'#/', title:INF_LID_T[inf], sub:'Informe · ' + stakeShort(estaca) }) + `<main class="wrap wide"><div id="ilBody">${loadingHTML('Cargando el informe…')}</div></main>`;
+  bindTop();
+  const body = $('#ilBody');
+  let r;
+  try{ r = await SB.rpc('informe_lider', { p_entorno:ent, p_estaca:estaca, p_informe:inf }); }
+  catch(e){
+    console.error(e); const s = String(e && ((e.code || '') + ' ' + (e.message || '')));
+    body.innerHTML = `<div class="warn-box">${/42501|acceso/i.test(s) ? 'Ya no tienes acceso a este informe. Si crees que es un error, escribe al administrador de Seminarios e Institutos.' : /informe_lider|PGRST202|schema cache/i.test(s) ? 'Este informe todavía no está disponible.' : esc(errMsg(e))}</div>`;
+    return;
+  }
+  if(CUR !== YO) return;
+  const P = (r && r.datos && r.datos.periodos) || {};
+  const claves = Object.keys(P).sort((a, b) => String(P[b].s || '').localeCompare(String(P[a].s || '')) || a.localeCompare(b));
+  const lugar = (/district/i.test(r.estaca) ? 'Distrito ' : 'Estaca ') + stakeShort(r.estaca) + (r.barrio ? ' · solo ' + r.barrio : '');
+  const cab = `<section class="card qr-ev"><small>Seminarios e Institutos${r.programa ? ' · ' + esc(r.programa) : ''}</small><h1>${esc(INF_LID_T[inf])}</h1>
+    <p class="meta">${esc(lugar)}${r.actualizado_en ? ' · actualizado el ' + esc(fechaCorta(r.actualizado_en)) : ''}</p></section>`;
+  if(!claves.length){
+    body.innerHTML = cab + `<div class="empty">Todavía no hay datos de ${r.barrio ? 'tu barrio' : 'tu estaca'} en este informe.${inf === 'progreso' && r.barrio ? ' En Progreso de maestro, el barrio solo se conoce en Seminario.' : ''} Se ponen al día cuando el administrador de Seminarios e Institutos revisa sus informes.</div>`;
+    return;
+  }
+  const hoy = todayISO(), progN = p => p === 'S' ? 'Seminario' : 'Instituto';
+  const F = { k:claves[0], vista:'sem', medida:'enr', modo:'ind' };
+  const sel = (id, val, ops) => `<select class="inp" id="${id}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const mesTxt = m => { const [y, mm] = m.split('-'); return `${MES_L[+mm - 1][0].toUpperCase()}${MES_L[+mm - 1].slice(1)} ${y}`; };
+  const paint = () => {
+    const x = P[F.k];
+    if(inf === 'progreso'){
+      const V = (x.v || {})[F.vista] || { cub:[], m:[] }, cub = V.cub || [], last = cub.length - 1;
+      const val = m => (F.medida === 'asi' ? m.asi : m.enr) || [];
+      const L = (V.m || []).slice().sort((a, b) => (val(b)[last] || 0) - (val(a)[last] || 0) || String(a.n).localeCompare(String(b.n), 'es'));
+      const tot = cub.map((_, i) => L.reduce((s, m) => s + (val(m)[i] || 0), 0));
+      const celda = (v, i) => { if(!i) return `<td><b>${v[0] || 0}</b></td>`; const c = pgCrec(v[i - 1] || 0, v[i] || 0); return `<td><b>${v[i] || 0}</b>${c.d ? `<small class="${c.d > 0 ? 'up' : 'down'}">${pgFmt(c, 'num')}</small>` : ''}</td>`; };
+      const crec = v => { const c = pgCrec(v[0] || 0, v[last] || 0); return `<td class="tot ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : ''}">${pgFmt(c, 'num')}</td>`; };
+      const meta = m => { if(m.meta == null) return '<td class="pg-meta"><span class="muted">—</span></td>'; const f = F.medida === 'enr' ? m.meta - (m.enr[last] || 0) : null;
+        return `<td class="pg-meta"><b>${m.meta}</b>${f != null ? (f <= 0 ? '<small class="up">✓ lograda</small>' : `<small class="pg-falta">faltan ${f}</small>`) : ''}</td>`; };
+      const que = F.medida === 'asi' ? 'asistiendo' : 'enrolados', unidad = F.vista === 'sem' ? 'semana' : 'mes';
+      body.innerHTML = cab + `<section class="card"><div class="pg-f">
+          <label>Periodo${sel('ilK', F.k, claves.map(k => [k, progN(P[k].prog) + ' · ' + P[k].n]))}</label>
+          <label>Ver por${sel('ilV', F.vista, [['sem', 'Semana'], ['mes', 'Mes']])}</label>
+          <label>Medir${sel('ilM', F.medida, [['enr', 'Alumnos enrolados'], ['asi', 'Alumnos asistiendo']])}</label></div>
+          <p class="meta" style="margin:8px 0 0">${esc(progN(x.prog))} · ${esc(x.n)} · ${esc(fmtDMY(x.s))} al ${esc(fmtDMY(x.e))}</p></section>
+        <section class="card"><div class="inf-top"><h2 style="margin:0">Alumnos ${que} por ${unidad}</h2><span class="hint">${L.length} maestro${L.length === 1 ? '' : 's'}</span></div>
+        ${L.length && cub.length ? `<div class="inf-scroll"><table class="pg-t"><thead><tr><th class="l">Maestro</th><th>Meta ${x.anioMeta || ''}<small>alumnos</small></th>${cub.map(c => `<th>${esc(c.t)}<small>${esc(c.sub)}</small></th>`).join('')}<th>Crecimiento</th></tr></thead>
+          <tbody>${L.map(m => `<tr><td class="l"><b>${esc(m.n)}</b><small>${[m.b, `${m.c} clase${m.c === 1 ? '' : 's'}`].filter(Boolean).map(esc).join(' · ')}</small></td>${meta(m)}${cub.map((_, i) => celda(val(m), i)).join('')}${crec(val(m))}</tr>`).join('')}
+          <tr class="pg-totrow"><td class="l"><b>Total</b></td><td></td>${cub.map((_, i) => celda(tot, i)).join('')}${crec(tot)}</tr></tbody></table></div>`
+          : `<div class="empty">No hay maestros con clases en este periodo${r.barrio ? ' en tu barrio' : ''}.</div>`}</section>
+        <p class="hint" style="margin:4px 2px">Alumnos de cada maestro según el Class Roll de Wise y la asistencia de la app (el mismo alumno cuenta una vez). <b>Enrolados</b>: los que están en su clase al cierre de cada ${unidad}. <b>Asistiendo</b>: los que tuvieron al menos un presente en esa ${unidad}. La <b>meta</b> es el promedio con que el maestro cerró el año anterior más el % que fija el administrador.${r.barrio ? ' Se muestran los maestros cuyos alumnos son, en su mayoría, de tu barrio (solo Seminario).' : ''}</p>`;
+      $('#ilK').onchange = e => { F.k = e.target.value; paint(); };
+      $('#ilV').onchange = e => { F.vista = e.target.value; paint(); };
+      $('#ilM').onchange = e => { F.medida = e.target.value; paint(); };
+      return;
+    }
+    // Centros JAS
+    const S = x.sem || [], meses = [...new Set(S.map(w => w.mes))], C = w => F.modo === 'tot' ? w.t : w.i;
+    const enCurso = w => w.desde <= hoy && hoy <= w.hasta && x.hasta >= hoy;
+    body.innerHTML = cab + `<section class="card"><div class="inf-f" style="margin-top:0">
+        <label>Periodo${sel('ilK', F.k, claves.map(k => [k, P[k].n + ' · ' + fmtDMY(P[k].s) + ' al ' + fmtDMY(P[k].e)]))}</label>
+        <label>Contar${sel('ilM', F.modo, [['ind', 'Individuos'], ['tot', 'En total']])}</label></div>
+        <p class="hint" style="margin:10px 0 0">${F.modo === 'tot' ? '<b>En total:</b> se suman las asistencias de cada joven a todas sus clases de la semana.' : '<b>Individuos:</b> cada joven cuenta una sola vez por semana, aunque asista a varias clases.'}</p></section>
+      ${!S.length ? '<div class="empty">El periodo todavía no empieza.</div>' : meses.map(m => `<section class="card inf-mes"><h3>${esc(mesTxt(m))}</h3>
+        <div class="inf-scroll"><table class="inf-t"><thead><tr><th class="l">Semana</th><th>${F.modo === 'tot' ? 'Asistencias' : 'Jóvenes'}</th></tr></thead><tbody>
+        ${S.filter(w => w.mes === m).map(w => `<tr${enCurso(w) ? ' class="cur"' : ''}><td class="l"><b>${ORDINAL_SEM[w.n - 1] || w.n + 'ª'} semana</b><small>${esc(rangoCorto(w.desde, w.hasta))}${enCurso(w) ? ' · en curso' : ''}</small></td><td>${C(w)}</td></tr>`).join('')}
+        </tbody></table></div></section>`).join('')}
+      <p class="hint" style="margin:4px 2px">Jóvenes que asistieron a clases de Instituto (presente, tarde o con permiso), sumando lo marcado en la app y el Class Roll de Wise. Las semanas van de lunes a domingo.${r.barrio ? ' Tu barrio: los jóvenes que en la base de personas son de tu barrio.' : ''}</p>`;
+    $('#ilK').onchange = e => { F.k = e.target.value; paint(); };
+    $('#ilM').onchange = e => { F.modo = e.target.value; paint(); };
+  };
+  paint();
+}
+
 async function renderInformeJAS(){
   CUR = { type:'informe-jas', code:null };
   app.innerHTML = topbar({ back:'#/informes', title:'Asistencia de Centros JAS', sub:'Informes · Institutos' }) + `<main class="wrap wide full"><div id="infBody">${loadingHTML('Contando la asistencia…')}</div></main>`;
@@ -7177,6 +7368,8 @@ async function renderInformeJAS(){
     datos = await datosJAS(per, hasta);
     SB.resumen = datos.resumen;
   }catch(e){ console.error(e); body.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; return; }
+  // Totales para los líderes (por estaca y barrio, sin nombres), en segundo plano.
+  filasJAS(per, hasta, datos).then(f => publicarLideres('jas', f)).catch(e => console.warn('publicar JAS', e));
   const { semanas } = datos;
   const meses = [...new Set(semanas.map(w => w.mes))];
   const mesTxt = m => { const [y, mm] = m.split('-'); return `${MES_L[+mm - 1][0].toUpperCase()}${MES_L[+mm - 1].slice(1)} ${y}`; };
@@ -8669,6 +8862,7 @@ function route(){
   if(parts[0] === 'ver' && parts[2] && parts[3]){
     if(parts[1] === 'graduados') return renderGraduadosAlcance(parts[2], parts.slice(3).join('/'));
     if(parts[1] === 'presidentes') return renderInformePresidentes({ alc:{ ent:parts[2], estaca:parts.slice(3).join('/') } });
+    if(parts[1] === 'progreso' || parts[1] === 'jas') return renderInformeLider(parts[1], parts[2], parts.slice(3).join('/'));
   }
   if(parts[0] === 'accesos'){ if(SB.admin) return renderAccesos(); go('#/'); return; }
   if(parts[0] === 'informecoordinador' && parts[1]) return unirseMCR(parts[1]);
