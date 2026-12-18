@@ -765,6 +765,15 @@ button.item:active{transform:scale(.995)}
 .tabs button.on svg{color:var(--gold)}
 .tcount{background:var(--blue-50);color:var(--blue-2);border-radius:999px;padding:1px 7px;font-size:11.5px}
 .tabs button.on .tcount{background:rgba(255,255,255,.18);color:#fff}
+/* Menú de Administración en pestañas (en el inicio, sin quedar fijas arriba) */
+.tabs.adm-tabs{position:static;margin:0 0 10px}
+.adm-tabs .tcount{background:var(--red,#C0392B);color:#fff;font-weight:800}
+.adm-tabs button.on .tcount{background:var(--red,#C0392B);color:#fff}
+@media (max-width:600px){
+  .adm-tabs button{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:11.5px;position:relative}
+  .adm-tabs button svg{width:19px;height:19px}
+  .adm-tabs .tcount{position:absolute;top:3px;right:6px;padding:0 6px;font-size:10.5px}
+}
 .code-big{font-size:clamp(22px,8.5vw,34px)!important;overflow-wrap:anywhere}
 /* Celulares: pestañas con el ícono arriba y la barra superior sin la hora de sincronización. */
 @media (max-width:440px){
@@ -2549,6 +2558,8 @@ const SB = {
 };
 function paintBadges(){
   $$('[data-badge]').forEach(b => { const n = SB.counts[b.dataset.badge] || 0; b.textContent = n; b.classList.toggle('hide', !n); });
+  // Pestañas del menú de Administración: suma de los avisos de sus opciones.
+  $$('[data-tabbadge]').forEach(b => { const n = b.dataset.tabbadge.split(',').reduce((a, k) => a + (SB.counts[k] || 0), 0); b.textContent = n; b.classList.toggle('hide', !n); });
 }
 const errMsg = e => { const m = String((e && e.message) || ''); return /fetch|network/i.test(m) ? 'Sin conexión. Inténtalo de nuevo.' : (m || 'Ocurrió un error.'); };
 // El mismo templo está en el aviso inicial "Cargando…" del <body>.
@@ -3215,18 +3226,44 @@ function homeOnlineHTML(){
     ${(SB.solicitudes||[]).length ? `<section class="section">${SB.solicitudes.map(s => `<div class="pend-box"><div><b>Solicitud enviada</b><small>${esc(prettyName(s.maestro))} · ${esc(s.horario)}. El administrador la revisará.</small></div></div>`).join('')}</section>` : ''}
     ${SB.admin && anioPorLimpiar() ? `<section class="section"><button class="late-box anio-box" data-go="#/anio"><span class="late-ico">🗓️</span><span class="ii"><b>El año ${anioPorLimpiar()} terminó</b><small>Descarga el Excel del año y limpia los datos para empezar ${anioPorLimpiar() + 1} desde el 1er Periodo.</small></span><span class="btn sm gold">Empezar</span></button></section>` : ''}
     ${SB.admin ? `<section class="section"><div class="section-h"><h2>Administración</h2>${SB.entorno ? (SB.entorno.general ? `<button class="ent-chip" data-go="#/administradores" title="Entorno en el que estás trabajando · toca para cambiar">${esc(SB.entorno.programa)} · general ⇄</button>` : `<span class="ent-chip" title="Entorno en el que estás trabajando">${esc(SB.entorno.programa)}</span>`) : ''}</div>
-      <button class="item" data-go="#/todas"><span class="ico t">${ICON.grid}</span><span class="ii"><b>Todas las clases</b><small>Por programa, estaca y maestro · asistencia en vivo</small></span>${ICON.next}</button>
-      <button class="item" data-go="#/informes"><span class="ico t">${ICON.download}</span><span class="ii"><b>Informes</b><small>Asistencia de Centros JAS por estaca y semana · más informes con el tiempo</small></span>${ICON.next}</button>
-      <button class="item" data-go="#/solicitudes"><span class="ico g">${ICON.lock}</span><span class="ii"><b>Solicitudes de acceso</b><small>Personas que piden entrar a una clase ya adoptada</small></span><span class="num-badge alert-badge hide" data-badge="solicitudes"></span>${ICON.next}</button>
-      ${SB.entorno ? `<button class="item" data-go="#/formatos"><span class="ico g">${ICON.list}</span><span class="ii"><b>Formatos recibidos</b><small>OMSE y solicitudes de reembolso que firmaron los maestros · descarga el PDF</small></span><span class="num-badge alert-badge hide" data-badge="formatos" title="Sin ver"></span>${ICON.next}</button>` : ''}
-      <button class="item" data-go="#/inscripciones"><span class="ico g">${ICON.userPlus}</span><span class="ii"><b>Inscritos para Wise</b><small>Por Seminario e Instituto · enlace y QR de inscripción para compartir</small></span><span class="num-badge alert-badge hide" data-badge="inscripciones" title="Por inscribir"></span>${ICON.next}</button>
-      <button class="item" data-go="#/alertas"><span class="ico g">${ICON.users}</span><span class="ii"><b>Alertas de base</b><small>Alumnos sin coincidencia con la base de personas</small></span><span class="num-badge alert-badge hide" data-badge="alertas"></span>${ICON.next}</button>
-      <button class="item" data-go="#/retrasos"><span class="ico g">${ICON.eye}</span><span class="ii"><b>Audit · Clases con retraso</b><small>Lo que reporta Wise + retrasos de 8 días o más · filtra y escribe al maestro</small></span>${ICON.next}</button>
-      <button class="item" data-go="#/wiseroll"><span class="ico t">${ICON.grid}</span><span class="ii"><b>Class Roll de Wise</b><small>Lee la carpeta DEL DÍA · crea las clases de Wise · compara la asistencia</small></span>${ICON.next}</button>
-      <button class="item" data-go="#/herramientas"><span class="ico t">${ICON.gear}</span><span class="ii"><b>Herramientas</b><small>Botones de favoritos para Wise2 · creador de horarios de institutos y de boletines</small></span>${ICON.next}</button>
-      <button class="item" data-go="#/admin"><span class="ico t">${ICON.db}</span><span class="ii"><b>Base de personas y periodos</b><small>Subir la base actualizada, feriados y periodos</small></span>${ICON.next}</button>
-      ${SB.entorno && SB.entorno.general ? `<button class="item" data-go="#/administradores"><span class="ico g">${ICON.userPlus}</span><span class="ii"><b>Administradores</b><small>Entornos de cada programa · aprobar solicitudes de nuevos administradores</small></span><span class="num-badge alert-badge hide" data-badge="entornos"></span>${ICON.next}</button>` : ''}
+      ${adminMenuHTML()}
     </section>` : ''}`;
+}
+/* Menú de Administración en pestañas: cada opción en el grupo de lo que hace. En la pestaña se suman los avisos
+   pendientes de sus opciones; se recuerda la última pestaña abierta. */
+const ADM_TABS = [
+  { k:'asis', t:'Asistencias', ico:'check' },
+  { k:'alum', t:'Alumnos', ico:'users' },
+  { k:'inf', t:'Informes', ico:'download' },
+  { k:'aj', t:'Ajustes', ico:'gear' }
+];
+function adminMenuHTML(){
+  const it = (go, ico, cl, t, s, badge = '', title = '') => `<button class="item" data-go="${go}"><span class="ico ${cl}">${ICON[ico]}</span><span class="ii"><b>${t}</b><small>${s}</small></span>${badge ? `<span class="num-badge alert-badge hide" data-badge="${badge}"${title ? ` title="${title}"` : ''}></span>` : ''}${ICON.next}</button>`;
+  const grupos = {
+    asis: [
+      it('#/todas', 'grid', 't', 'Todas las clases', 'Por programa, estaca y maestro · asistencia en vivo'),
+      it('#/retrasos', 'eye', 'g', 'Audit · Clases con retraso', 'Lo que reporta Wise + retrasos de 8 días o más · filtra y escribe al maestro'),
+      it('#/wiseroll', 'grid', 't', 'Class Roll de Wise', 'Lee la carpeta DEL DÍA · crea las clases de Wise · compara la asistencia'),
+      it('#/solicitudes', 'lock', 'g', 'Solicitudes de acceso', 'Personas que piden entrar a una clase ya adoptada', 'solicitudes')
+    ],
+    alum: [
+      it('#/inscripciones', 'userPlus', 'g', 'Inscritos para Wise', 'Por Seminario e Instituto · enlace y QR de inscripción para compartir', 'inscripciones', 'Por inscribir'),
+      it('#/alertas', 'users', 'g', 'Alertas de base', 'Alumnos sin coincidencia con la base de personas', 'alertas')
+    ],
+    inf: [
+      it('#/informes', 'download', 't', 'Informes', 'Asistencia de Centros JAS, Progreso de maestro, Graduados y más'),
+      SB.entorno ? it('#/formatos', 'list', 'g', 'Formatos recibidos', 'OMSE y solicitudes de reembolso que firmaron los maestros · descarga el PDF', 'formatos', 'Sin ver') : ''
+    ],
+    aj: [
+      it('#/admin', 'db', 't', 'Base de personas y periodos', 'Subir la base actualizada · periodos · feriados y país'),
+      it('#/herramientas', 'gear', 't', 'Herramientas', 'Botones de favoritos para Wise2 · creador de horarios de institutos y de boletines'),
+      SB.entorno && SB.entorno.general ? it('#/administradores', 'userPlus', 'g', 'Administradores', 'Entornos de cada programa · aprobar solicitudes de nuevos administradores', 'entornos') : ''
+    ]
+  };
+  const on = ADM_TABS.some(x => x.k === LS.get('ca_adm_tab', '')) ? LS.get('ca_adm_tab', '') : 'asis';
+  const avisos = k => (grupos[k].join('').match(/data-badge="([^"]+)"/g) || []).map(m => m.slice(12, -1)).join(',');
+  return `<div class="tabs adm-tabs" role="tablist">${ADM_TABS.map(x => `<button type="button" role="tab" class="${x.k === on ? 'on' : ''}" data-admtab="${x.k}" aria-selected="${x.k === on}">${ICON[x.ico]}<span>${x.t}</span>${avisos(x.k) ? `<span class="tcount hide" data-tabbadge="${avisos(x.k)}"></span>` : ''}</button>`).join('')}</div>
+    ${ADM_TABS.map(x => `<div class="adm-panel${x.k === on ? '' : ' hide'}" data-admpanel="${x.k}" role="tabpanel">${grupos[x.k].join('')}</div>`).join('')}`;
 }
 function elegirOtroRol(){
   sheet(`${sheetHead('¿Quién eres?')}<div class="ident-opts">${Object.entries(ROLES).map(([k, r]) => `<button class="item" data-rol2="${k}"><span class="ico g">${ICON[r.ico]}</span><span class="ii"><b>${r.t}</b><small>${r.s}</small></span>${ICON.next}</button>`).join('')}</div>`, {
@@ -3243,6 +3280,11 @@ function bindHomeOnline(){
   if(b) b.onclick = () => { const ab = clasesAbiertas(); ab.length === 1 ? go('#/clase/'+ab[0].codigo) : go('#/entrar'); };
   const lo = $('#adminLink');
   if(lo) lo.onclick = () => SB.admin ? SB.signOut().then(() => { toast('Sesión cerrada'); renderHome(); }) : askAdmin();
+  $$('[data-admtab]').forEach(b => b.onclick = () => {
+    const k = b.dataset.admtab; LS.set('ca_adm_tab', k);
+    $$('[data-admtab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    $$('[data-admpanel]').forEach(p => p.classList.toggle('hide', p.dataset.admpanel !== k));
+  });
   paintBadges();
   $$('[data-unir]').forEach(b => b.onclick = () => buscarClaseParaLocal(CLASSES[b.dataset.unir], true));
   // Unir es obligatorio: se vuelve a preguntar cada vez que se entra al inicio (sin encimar avisos).
