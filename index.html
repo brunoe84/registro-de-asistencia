@@ -639,6 +639,20 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .join-card .join input{border:1.5px solid var(--border);background:var(--soft);transition:border-color .15s,box-shadow .15s,background .15s}
 .join-card .join input:focus{border-color:var(--blue);box-shadow:var(--ring);background:#fff}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+/* Inicio del administrador: recuadro principal y, a su lado, Check-in de evento y Crear clase.
+   En pantallas anchas la fila usa más ancho que el resto del inicio. */
+.home-top{display:grid;gap:14px}
+.home-top .grid2.home-side{margin-top:0}
+/* Línea que separa el menú de Administración de lo demás del inicio */
+.home-sep{border:0;height:2px;border-radius:2px;background:#D5CFC3;margin:18px 0 -2px}
+@media(min-width:980px){
+  .home-top{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch;margin-inline:calc((100% - min(1120px, 100vw - 48px)) / 2)}
+  .home-top .hero{display:flex;flex-direction:column;justify-content:center}
+  .home-top .home-side{grid-template-columns:1fr;gap:12px}
+  .home-side .action-card{padding:14px 16px;grid-template-rows:auto auto auto}
+  .home-side .action-card .btn-row{margin-top:10px}
+  .home-side .action-card .btn{padding-top:9px;padding-bottom:9px}
+}
 @media(max-width:620px){.grid2{grid-template-columns:1fr}}
 /* Tarjetas de acción: ícono al lado del título y botones abajo */
 .action-card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:18px;box-shadow:var(--shadow);display:grid;grid-template-columns:46px 1fr;grid-template-rows:auto 1fr auto;column-gap:14px;row-gap:3px;align-items:start}
@@ -3212,11 +3226,12 @@ function guiaPrimeraVez(tipo){ if(!LS.get('ca_guia_' + tipo, 0)) setTimeout(() =
 function homeOnlineHTML(){
   const mis = SB.mis || [];
   const unirArriba = !SB.admin && sinUnir().length;
-  return `${unirArriba ? localesHTML() : ''}${necesitaIdentificarse() ? identHTML() : SB.admin ? `<section class="hero enter-hero">
+  // Administrador: Check-in de evento y Crear clase van al lado del recuadro principal (debajo en celulares).
+  return `${unirArriba ? localesHTML() : ''}${necesitaIdentificarse() ? identHTML() : SB.admin ? `<div class="home-top"><section class="hero enter-hero">
       <h1>Toma la asistencia de tu clase</h1>
       <p>La primera vez escribe tu nombre y elige tu clase. Después la encontrarás aquí mismo.</p>
       <button class="btn gold lg enter-btn" id="enterBtn">${ICON.book} Entrar a mi clase</button>
-    </section>` : rolHeroHTML()}
+    </section><div class="grid2 home-side">${accionesHomeHTML()}</div></div>` : rolHeroHTML()}
     ${!SB.admin && mis.length && !clasesAbiertas().length ? nuevoPeriodoHTML() : ''}
     ${mis.filter(retrasoDe).map(c => { const r = retrasoDe(c); return `<section class="section"><button class="late-box" data-go="#/clase/${c.codigo}"><span class="late-ico">🔔</span><span class="ii"><b>Tienes asistencia atrasada</b><small>${esc(prettyName(c.maestro))} · ${esc(c.horario)}: ${r.sesiones} sesión${r.sesiones===1?'':'es'} sin marcar desde el ${esc(fmtDate(r.desde))}.</small></span><span class="btn sm gold">Marcar ahora</span></button></section>`; }).join('')}
     ${mis.length ? `<section class="section"><div class="section-h"><h2>Mis clases</h2><button class="btn sm ghost" data-go="#/entrar">Buscar otra</button></div>
@@ -3243,7 +3258,6 @@ function adminMenuHTML(){
     asis: [
       it('#/todas', 'grid', 't', 'Todas las clases', 'Por programa, estaca y maestro · asistencia en vivo'),
       it('#/retrasos', 'eye', 'g', 'Audit · Clases con retraso', 'Lo que reporta Wise + retrasos de 8 días o más · filtra y escribe al maestro'),
-      it('#/wiseroll', 'grid', 't', 'Class Roll de Wise', 'Lee la carpeta DEL DÍA · crea las clases de Wise · compara la asistencia'),
       it('#/solicitudes', 'lock', 'g', 'Solicitudes de acceso', 'Personas que piden entrar a una clase ya adoptada', 'solicitudes')
     ],
     alum: [
@@ -3256,6 +3270,7 @@ function adminMenuHTML(){
     ],
     aj: [
       it('#/admin', 'db', 't', 'Base de personas y periodos', 'Subir la base actualizada · periodos · feriados y país'),
+      it('#/wiseroll', 'grid', 't', 'Class Roll de Wise', 'Lee la carpeta DEL DÍA · crea las clases de Wise · compara la asistencia'),
       it('#/herramientas', 'gear', 't', 'Herramientas', 'Botones de favoritos para Wise2 · creador de horarios de institutos y de boletines'),
       SB.entorno && SB.entorno.general ? it('#/administradores', 'userPlus', 'g', 'Administradores', 'Entornos de cada programa · aprobar solicitudes de nuevos administradores', 'entornos') : ''
     ]
@@ -8383,6 +8398,27 @@ const tabBtn = (id, label, icon, extra='', cur) => `<button data-tab="${id}" cla
 /* ============================================================
    INICIO
    ============================================================ */
+// Tarjetas del inicio: Mi clase (sin base en línea), Check-in de evento y Crear clase.
+function accionesHomeHTML(){
+  return `${SB.on() ? '' : `<article class="action-card cl">
+        <div class="ac-ico">${ICON.book}</div>
+        <h2>Mi clase</h2>
+        <p>Control de asistencia diario (Seminario) o semanal (Instituto), con planilla por fechas.</p>
+        <div class="btn-row"><button class="btn navy" data-go="#/clases">Mis clases</button><button class="btn" data-go="#/clase/nueva">${ICON.plus} Nueva</button></div>
+      </article>`}
+      <article class="action-card ev">
+        <div class="ac-ico">${ICON.ticket}</div>
+        <h2>Check-in de evento</h2>
+        <p>Devocionales, conferencias, actividades de estaca o barrio. Lista en vivo y exportable a Excel.</p>
+        <div class="btn-row"><button class="btn primary" data-go="#/evento/nuevo">${ICON.plus} Crear evento</button><button class="btn" id="joinEv">Unirme</button></div>
+      </article>
+      ${SB.on() ? `<article class="action-card cl">
+        <div class="ac-ico">${ICON.book}</div>
+        <h2>Crear clase</h2>
+        <p>¿Tu clase no está en la lista? Créala y toma asistencia con la base del Programa Ica o con tu propia lista en Excel.</p>
+        <div class="btn-row"><button class="btn navy" data-go="#/clase/crear">${ICON.plus} Crear clase</button></div>
+      </article>` : ''}`;
+}
 function renderHome(fresco){
   CUR = { type:'home', code:null };
   // Contadores del administrador al día (inscritos por pasar a Wise, alertas, solicitudes).
@@ -8412,27 +8448,9 @@ function renderHome(fresco){
       <p><b>¿Eres maestro?</b> Entra a <b>Mi clase</b> para crear tu clase y tomar asistencia. <b>¿Organizas una actividad?</b> Usa <b>Crear evento</b>. No necesitas ningún código para empezar.</p>
     </section>`}
     ${colab ? '<div id="colabZona">' + joinHTML : ''}
-    <div class="grid2">
-      ${SB.on() ? '' : `<article class="action-card cl">
-        <div class="ac-ico">${ICON.book}</div>
-        <h2>Mi clase</h2>
-        <p>Control de asistencia diario (Seminario) o semanal (Instituto), con planilla por fechas.</p>
-        <div class="btn-row"><button class="btn navy" data-go="#/clases">Mis clases</button><button class="btn" data-go="#/clase/nueva">${ICON.plus} Nueva</button></div>
-      </article>`}
-      <article class="action-card ev">
-        <div class="ac-ico">${ICON.ticket}</div>
-        <h2>Check-in de evento</h2>
-        <p>Devocionales, conferencias, actividades de estaca o barrio. Lista en vivo y exportable a Excel.</p>
-        <div class="btn-row"><button class="btn primary" data-go="#/evento/nuevo">${ICON.plus} Crear evento</button><button class="btn" id="joinEv">Unirme</button></div>
-      </article>
-      ${SB.on() ? `<article class="action-card cl">
-        <div class="ac-ico">${ICON.book}</div>
-        <h2>Crear clase</h2>
-        <p>¿Tu clase no está en la lista? Créala y toma asistencia con la base del Programa Ica o con tu propia lista en Excel.</p>
-        <div class="btn-row"><button class="btn navy" data-go="#/clase/crear">${ICON.plus} Crear clase</button></div>
-      </article>` : ''}
-    </div>
+    ${SB.on() && SB.admin ? '' : `<div class="grid2">${accionesHomeHTML()}</div>`}
     ${colab ? '</div>' : ''}
+    ${SB.on() && SB.admin ? '<hr class="home-sep" aria-hidden="true">' : ''}
     <section class="section">
       <button class="item" data-go="#/maestros"><span class="ico t">${ICON.users}</span><span class="ii"><b>Maestros y Supervisores</b><small>Manual con cronograma / OMSE / Solicitud de reembolso</small></span>${ICON.next}</button>
       ${SB.admin || miRol() === 'otro' ? '' : `<button class="item" data-go="#/herramientas"><span class="ico g">${ICON.grad}</span><span class="ii"><b>Herramientas</b><small>Creador de boletines de clase e individuales</small></span>${ICON.next}</button>`}
