@@ -645,6 +645,20 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .home-top .grid2.home-side{margin-top:0}
 /* Línea que separa el menú de Administración de lo demás del inicio */
 .home-sep{border:0;height:2px;border-radius:2px;background:#D5CFC3;margin:18px 0 -2px}
+/* Accesos e informes: tabla de permisos y líderes */
+.perm-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.perm-t{width:100%;border-collapse:separate;border-spacing:0;min-width:640px}
+.perm-t th,.perm-t td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.perm-t thead th{font-size:13px;vertical-align:bottom}
+.perm-t th b{display:block;font-size:13.5px;color:var(--ink)}
+.perm-t th small{display:block;font-weight:400;font-size:11.5px;color:var(--muted);line-height:1.3;margin-top:2px}
+.perm-t tbody th{min-width:150px}
+.perm-s{width:100%;min-width:118px;padding:7px 8px;font-size:13.5px;font-weight:600;color:var(--ink)}
+.perm-s.no{color:var(--muted);font-weight:400;background:#F4F1EB}
+.lid-row{flex-wrap:wrap;gap:8px 12px}
+.lid-row .pi{flex:1 1 220px;min-width:0}
+.lid-acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+@media (max-width:600px){ .lid-acts{width:100%;justify-content:flex-end} }
 @media(min-width:980px){
   .home-top{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch;margin-inline:calc((100% - min(1120px, 100vw - 48px)) / 2)}
   .home-top .hero{display:flex;flex-direction:column;justify-content:center}
@@ -2443,6 +2457,9 @@ const SB = {
     await cargarWiseUlt();
     this.solicitudes = await this.rpc('mis_solicitudes');
     this.informes = await this.rpc('mis_informes_mcr').catch(() => []);
+    // Líder y lo que cada acceso puede ver de los informes (sin la migración 0059, nada).
+    this.lider = this.admin ? null : await this.rpc('mi_lider').catch(() => null);
+    this.alcances = this.admin ? [] : await this.rpc('mis_alcances').catch(() => []);
     if(this.admin){ await this.loadCounts(); this.watchGlobal(); }
     cargarCampana().catch(e => console.warn('avisos', e));
   },
@@ -2483,6 +2500,8 @@ const SB = {
     if(c) c.entornos = (this.entorno && this.entorno.general && this.entorno.pendientes) || 0;
     // Formatos de Maestros y Supervisores sin ver del entorno en el que trabaja (sin la migración 0056, cero).
     if(c && this.entorno){ try{ c.formatos = await this.rpc('formatos_sin_ver') || 0; }catch(e){ c.formatos = 0; } }
+    // Líderes por aprobar (sin la migración 0059, cero).
+    if(c){ try{ c.lideres = ((await this.rpc('lideres_admin')) || []).filter(l => l.estado === 'pendiente').length; }catch(e){ c.lideres = 0; } }
     this.counts = c; paintBadges();
     if(c){ CAMPANA.n = c.formatos || 0; pintarCampana(); }
   },
@@ -2558,7 +2577,7 @@ const SB = {
     await this.client.auth.signOut({ scope:'local' });
     // La copia local del informe Graduados (nombres de jóvenes) no se queda en el equipo al salir.
     LS.del('ca_gr_cache');
-    this.user = null; this.admin = false; this.entorno = null; ENT.activo = null; loadSettings(); ENT.aplicar(); this.mis = []; this.informes = []; this.solicitudes = []; this.barrios = null; this.counts = {solicitudes:0, alertas:0};
+    this.user = null; this.admin = false; this.entorno = null; ENT.activo = null; loadSettings(); ENT.aplicar(); this.mis = []; this.informes = []; this.solicitudes = []; this.lider = null; this.alcances = []; this.barrios = null; this.counts = {solicitudes:0, alertas:0};
     Object.keys(CLASSES).forEach(c => { if(CLASSES[c].remote) delete CLASSES[c]; }); saveClasses();
     // Vuelve la sesión que tenía este dispositivo antes de entrar como administrador,
     // para no perder las clases y accesos que ya tenía.
@@ -3034,13 +3053,15 @@ function nuevoAviso(){
    supervisor u otro (colaborador de evento o clase). Se guarda en el dispositivo (ca_rol). */
 const ADMIN_WA = '51939628275';
 const miRol = () => LS.get('ca_rol', '');
-const sinNada = () => !(SB.mis||[]).length && !(SB.solicitudes||[]).length && !Object.keys(EVENTS).length && !clasesLocales().length;
+const sinNada = () => !(SB.mis||[]).length && !(SB.solicitudes||[]).length && !SB.lider && !Object.keys(EVENTS).length && !clasesLocales().length;
 const necesitaIdentificarse = () => SB.on() && !SB.admin && !miRol() && sinNada();
 const ROLES = {
   maestro:{ ico:'book', t:'Soy Maestro', s:'Busco mi clase para tomar la asistencia',
     intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>Tu clase</b>: tócala para tomar la asistencia, ver la planilla y agregar alumnos.</li><li><b>Avisos</b> si tu asistencia se atrasa más de una semana, y recordatorios al celular.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tu nombre como maestro para encontrar tu clase y adoptarla.</p>`, ok:'Buscar mi clase' },
   supervisor:{ ico:'eye', t:'Soy Supervisor', s:'Superviso una o varias clases',
     intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>Las clases que supervisas</b>, cuando el administrador apruebe tu solicitud: su asistencia, planilla y alumnos.</li><li>El estado de tus <b>solicitudes de acceso</b>.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tus datos y elige los maestros o clases que supervisas.</p>`, ok:'Continuar' },
+  lider:{ ico:'home', t:'Soy Líder', s:'Presidente de Estaca, Obispo o Presidente de Rama',
+    intro:`<p>En tu <b>panel principal</b> vas a encontrar, cuando el administrador apruebe tu solicitud:</p><ul class="steps"><li><b>Los informes de Seminarios e Institutos</b> de tu estaca (presidente de estaca) o de tu barrio o rama (obispo o presidente de rama): candidatos a graduación, el informe para presidentes y más.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tus datos, tu llamamiento y tu número de celular.</p>`, ok:'Continuar' },
   otro:{ ico:'users', t:'Otro', s:'Colaborador de evento o clase',
     intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>¿Te enviaron un código?</b> Pega ahí el código o el enlace (EV-… de un evento o CL-… de una clase) para ayudar a marcar.</li><li><b>Crear evento</b> si tú organizas la actividad.</li><li>Los eventos y clases en los que colaboras, para volver a entrar.</li></ul>`, ok:'Ir a ingresar el código' }
 };
@@ -3062,7 +3083,14 @@ function nuevoPeriodoHTML(){
 /* Ya se identificó pero todavía no tiene clases: lo que le toca hacer según su rol. */
 function rolHeroHTML(){
   const rol = miRol();
-  const cambiar = !(SB.mis||[]).length ? `<button class="rol-chg" id="rolChg">No soy ${rol === 'supervisor' ? 'supervisor' : rol === 'otro' ? 'colaborador' : 'maestro'} · cambiar</button>` : '';
+  const cambiar = !(SB.mis||[]).length ? `<button class="rol-chg" id="rolChg">No soy ${rol === 'supervisor' ? 'supervisor' : rol === 'otro' ? 'colaborador' : rol === 'lider' ? 'líder' : 'maestro'} · cambiar</button>` : '';
+  if(rol === 'lider' || (SB.lider && !(SB.mis||[]).length)){
+    const L = SB.lider, ok = L && L.estado === 'aprobado';
+    const donde = L ? (L.cargo === 'estaca' ? 'tu estaca' : L.cargo === 'rama' ? 'tu rama' : 'tu barrio') : 'tu estaca o barrio';
+    if(ok) return `<section class="hero enter-hero"><h1>Informes de ${donde}</h1><p>${esc(cargoLider(L.cargo))} · ${esc(L.cargo === 'estaca' ? stakeShort(L.estaca) : L.barrio + ' · ' + stakeShort(L.estaca))}. Abajo están los informes de Seminarios e Institutos que el administrador comparte contigo.</p><button class="btn gold lg enter-btn" data-go="#/lider">${ICON.edit} Mis datos</button></section>`;
+    if(L && L.estado === 'pendiente') return `<section class="hero enter-hero"><h1>Tu solicitud está pendiente</h1><p>El administrador de Seminarios e Institutos revisará tus datos (${esc(cargoLider(L.cargo))} · ${esc(stakeShort(L.estaca))}${L.barrio ? ' · ' + esc(L.barrio) : ''}). Cuando la apruebe, aquí verás los informes de ${donde}.</p><button class="btn gold lg enter-btn" data-go="#/lider">${ICON.edit} Revisar mis datos</button><br>${cambiar}</section>`;
+    return `<section class="hero enter-hero"><h1>${L && L.estado === 'rechazado' ? 'Tu solicitud no fue aprobada' : 'Informes para líderes'}</h1><p>${L && L.estado === 'rechazado' ? 'Revisa tus datos y vuelve a enviarla, o escribe al administrador.' : 'Envía tus datos y tu llamamiento. Cuando el administrador los apruebe, verás aquí los informes de tu estaca o barrio.'}</p><button class="btn gold lg enter-btn" data-go="#/lider">${ICON.home} ${L ? 'Enviar de nuevo' : 'Enviar mis datos'}</button><br>${cambiar}</section>`;
+  }
   if(rol === 'supervisor') return `<section class="hero enter-hero"><h1>Supervisa tus clases</h1><p>Pide acceso a las clases que supervisas. Aparecerán aquí cuando el administrador las apruebe.</p><button class="btn gold lg enter-btn" data-go="#/supervisor">${ICON.eye} Pedir acceso a mis clases</button><br>${cambiar}</section>`;
   if(rol === 'otro') return `<section class="hero enter-hero"><h1>Colabora en un evento o clase</h1><p>Ingresa abajo el código que te enviaron o crea tu propio evento.</p><button class="btn gold lg enter-btn" id="toColab">${ICON.ticket} Ingresar código o crear evento</button><br>${cambiar}</section>`;
   return `<section class="hero enter-hero">
@@ -3079,6 +3107,7 @@ function elegirRol(rol){
         LS.set('ca_rol', rol); close();
         if(rol === 'maestro') go('#/entrar');
         else if(rol === 'supervisor') go('#/supervisor');
+        else if(rol === 'lider') go('#/lider');
         else { renderHome(true); irAColaborar(); }
       };
     }
@@ -3195,6 +3224,197 @@ function renderSupervisor(){
   };
 }
 
+/* ---------- Líder: presidente de estaca, obispo o presidente de rama (migración 0059) ---------- */
+const CARGOS_LIDER = { estaca:'Presidente de Estaca', obispo:'Obispo', rama:'Presidente de Rama' };
+const cargoLider = c => CARGOS_LIDER[c] || 'Líder';
+async function renderLider(){
+  CUR = { type:'lider', code:null };
+  const L = SB.lider || null;
+  const yo = Object.assign({}, LS.get('ca_lider', {}), L || {});
+  const parts = String(myName()).trim().split(/\s+/);
+  let cargo = yo.cargo || 'estaca';
+  const estacas = ENT.todas();
+  const estado = !L ? '' : L.estado === 'aprobado' ? `<div class="pend-box ok"><div><b>✓ Aprobado · ${esc(cargoLider(L.cargo))}</b><small>${esc(stakeShort(L.estaca))}${L.barrio ? ' · ' + esc(L.barrio) : ''}. Si cambias tus datos, el administrador tendrá que aprobarlos otra vez.</small></div></div>`
+    : L.estado === 'pendiente' ? `<div class="pend-box"><div><b>Solicitud pendiente</b><small>El administrador todavía no la revisa. Puedes corregir tus datos y enviarla de nuevo.</small></div></div>`
+    : `<div class="warn-box">El administrador no aprobó tu solicitud. Revisa tus datos y envíala otra vez, o escríbele por WhatsApp.</div>`;
+  app.innerHTML = topbar({ back:'#/', title:'Soy líder', sub:'Presidente de Estaca, Obispo o Presidente de Rama' }) + `<main class="wrap">
+    ${estado ? `<section class="card">${estado}</section>` : ''}
+    <section class="card" id="lidDatos"><h2>${ICON.users} Tus datos</h2>
+      <form id="lidF" autocomplete="off">
+        <div class="field"><label>Tu llamamiento <span class="req">*</span></label><div class="seg" id="lidCargo">${Object.keys(CARGOS_LIDER).map(k => `<button type="button" data-c="${k}" class="${k===cargo?'on':''}">${CARGOS_LIDER[k]}</button>`).join('')}</div></div>
+        <div class="row2"><div class="field"><label>Nombres <span class="req">*</span></label><input name="nombres" value="${esc(yo.nombres || parts[0] || '')}" autocapitalize="words"></div><div class="field"><label>Apellidos <span class="req">*</span></label><input name="apellidos" value="${esc(yo.apellidos || parts.slice(1).join(' '))}" autocapitalize="words"></div></div>
+        <div class="field"><label>Número de celular <span class="req">*</span></label><input name="celular" type="tel" inputmode="tel" placeholder="Ej. 987 654 321" value="${esc(yo.celular || '')}"><small class="hint">El administrador lo usa para confirmar tus datos y enviarte avisos.</small></div>
+        <div class="row2"><div class="field"><label>Estaca o distrito <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${estacas.map(s => `<option value="${esc(s)}" ${nucleoEstaca(s) === nucleoEstaca(yo.estaca || '') ? 'selected' : ''}>${esc(stakeShort(s))}</option>`).join('')}</select></div>
+          <div class="field" id="lidBarrioF"><label><span id="lidBarrioL">Barrio</span> <span class="req">*</span></label><input name="barrio" autocapitalize="words" value="${esc(yo.barrio || '')}"></div></div>
+      </form>
+      <p class="hint" id="lidVe"></p>
+      <button class="btn primary lg block" id="lidGo">${ICON.chat} Enviar y avisar al Administrador</button>
+    </section></main>`;
+  bindTop();
+  const pintarCargo = () => {
+    $$('#lidCargo button').forEach(b => b.classList.toggle('on', b.dataset.c === cargo));
+    $('#lidBarrioF').style.display = cargo === 'estaca' ? 'none' : '';
+    $('#lidBarrioL').textContent = cargo === 'rama' ? 'Rama' : 'Barrio';
+    $('#lidVe').innerHTML = cargo === 'estaca'
+      ? 'Verás los informes de Seminarios e Institutos de <b>toda tu estaca o distrito</b>.'
+      : `Verás los informes de Seminarios e Institutos <b>solo de tu ${cargo === 'rama' ? 'rama' : 'barrio'}</b>.`;
+  };
+  $$('#lidCargo button').forEach(b => b.onclick = () => { cargo = b.dataset.c; pintarCargo(); });
+  pintarCargo();
+  $('#lidGo').onclick = async () => {
+    const f = $('#lidF'); const v = { cargo }; $$('[name]', f).forEach(i => v[i.name] = i.value.trim());
+    if(cargo === 'estaca') v.barrio = '';
+    const req = ['nombres','apellidos','celular','estaca'].concat(cargo === 'estaca' ? [] : ['barrio']);
+    const miss = req.filter(k => !v[k] || (k === 'celular' && v[k].replace(/\D/g,'').length < 9));
+    $$('.field', f).forEach(x => x.classList.remove('err'));
+    if(miss.length){ miss.forEach(k => $(`[name=${k}]`, f).closest('.field').classList.add('err')); toast('Completa tus datos (*). El celular debe tener 9 dígitos.', 'error'); resaltar('#lidDatos'); return; }
+    if(!(await aceptarTerminos('lider'))) return;
+    const b = $('#lidGo'); b.disabled = true;
+    try{
+      await SB.ensureSession();
+      await SB.rpc('solicitar_lider', v);
+      LS.set('ca_lider', v); LS.set('ca_rol', 'lider');
+      setMyName(`${v.nombres} ${v.apellidos}`);
+      SB.lider = await SB.rpc('mi_lider').catch(() => Object.assign({ estado:'pendiente' }, v));
+      SB.alcances = await SB.rpc('mis_alcances').catch(() => []);
+      const donde = cargo === 'estaca' ? stakeShort(v.estaca) : `${v.barrio} · ${stakeShort(v.estaca)}`;
+      const msg = `Hola 👋 Soy *${v.nombres} ${v.apellidos}*, ${cargoLider(cargo)} (${donde}). Cel: ${v.celular}.\nAcabo de pedir acceso como líder en Check-in Asistencia para ver los informes de Seminarios e Institutos de mi ${cargo === 'estaca' ? 'estaca' : cargo === 'rama' ? 'rama' : 'barrio'}.\n\nPor favor, revisa mi solicitud en *Ajustes → Accesos e informes*. ¡Gracias!`;
+      const wa = 'https://api.whatsapp.com/send?phone=' + ADMIN_WA + '&text=' + encodeURIComponent(msg);
+      if(matchMedia('(pointer:coarse)').matches) setTimeout(() => { location.href = wa; }, 900); else window.open(wa, '_blank');
+      toast('✓ Solicitud enviada al administrador', 'ok', { ms:5000 });
+      app.querySelector('main').innerHTML = `<section class="card"><div class="pend-box ok"><div><b>✓ Solicitud enviada al Administrador</b><small>${esc(cargoLider(cargo))} · ${esc(donde)}. Cuando la apruebe, los informes aparecerán en tu panel principal.</small></div></div>
+        <p class="hint">Si no se abrió WhatsApp, toca el botón para enviarle el mensaje al administrador (+51 939 628 275).</p>
+        <div class="btn-row"><a class="btn primary" href="${esc(wa)}" target="_blank" rel="noopener">${ICON.chat} Enviar WhatsApp al Administrador</a><button class="btn" data-go="#/">Ir a mi panel</button></div></section>`;
+      bindTop();
+    }catch(e){
+      console.error(e);
+      toast(/solicitar_lider|schema cache|could not find/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0059).' : errMsg(e), 'error');
+      b.disabled = false;
+    }
+  };
+}
+
+/* ---------- Administrador: Accesos e informes (migración 0059) ----------
+   Aprueba a los líderes y decide qué informe ve cada acceso y de qué forma. Se guarda en los ajustes del entorno
+   (permisos.<acceso>.<informe>); el servidor revisa lo mismo antes de entregar un informe. */
+const PERM_ACCESOS = [
+  ['maestro', 'Maestro', 'Las estacas de sus clases'],
+  ['supervisor', 'Supervisor', 'Las estacas de las clases que supervisa'],
+  ['lider_estaca', 'Presidente de Estaca', 'Toda su estaca o distrito'],
+  ['lider_barrio', 'Obispo o Pres. de Rama', 'Solo su barrio o rama']
+];
+const PERM_INFORMES = [
+  ['graduados', 'Graduados', 'Candidatos a graduación (con nombres)', true],
+  ['presidentes', 'Informe para presidentes', 'Totales de la estaca, sin nombres', true],
+  ['progreso', 'Progreso de maestro', 'Llega en la parte 2', false],
+  ['jas', 'Centros JAS', 'Llega en la parte 2', false]
+];
+const PERM_NIVELES = [['no', 'No lo ve'], ['ver', 'Solo lectura'], ['comentar', 'Comentar'], ['editar', 'Editar']];
+// Igual que permisos_por_defecto() en el servidor.
+const PERMISOS_DEF = {
+  maestro:{ graduados:'ver', presidentes:'no', progreso:'no', jas:'no' },
+  supervisor:{ graduados:'ver', presidentes:'ver', progreso:'ver', jas:'ver' },
+  lider_estaca:{ graduados:'ver', presidentes:'ver', progreso:'ver', jas:'ver' },
+  lider_barrio:{ graduados:'ver', presidentes:'ver', progreso:'ver', jas:'ver' }
+};
+const permisoDe = (acc, inf) => ((SETTINGS.permisos || {})[acc] || {})[inf] || (PERMISOS_DEF[acc] || {})[inf] || 'no';
+async function renderAccesos(){
+  CUR = { type:'accesos', code:null };
+  const prog = SB.entorno ? SB.entorno.programa : '';
+  app.innerHTML = topbar({ back:'#/', title:'Accesos e informes', sub:prog ? prog + ' · líderes y permisos' : 'Líderes y permisos' }) + `<main class="wrap wide">
+    <section class="card" id="accLid"><h2>${ICON.home} Líderes</h2>
+      <p class="hint" style="margin-top:0">Presidentes de estaca, obispos y presidentes de rama que pidieron ver los informes. Revisa sus datos y su celular antes de aprobarlos: el obispo o presidente de rama solo ve su barrio o rama.</p>
+      <div id="accLidL">${loadingHTML('Cargando líderes…')}</div></section>
+    <section class="card" id="accPerm"><h2>${ICON.lock} Qué informe ve cada acceso</h2>
+      <p class="hint" style="margin-top:0">Cada acceso ve solo su parte: el maestro y el supervisor, las estacas de sus clases; el presidente de estaca, su estaca; el obispo o presidente de rama, su barrio. <b>Comentar</b> y <b>Editar</b> llegan más adelante.</p>
+      <div id="accPermT"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn primary" id="accSave">${ICON.save} Guardar permisos</button><button class="btn ghost" id="accDef">Volver a lo recomendado</button></div>
+    </section></main>`;
+  bindTop();
+  // ----- Permisos -----
+  let draft = JSON.parse(JSON.stringify(Object.assign({}, PERMISOS_DEF, SETTINGS.permisos || {})));
+  PERM_ACCESOS.forEach(([a]) => { draft[a] = Object.assign({}, PERMISOS_DEF[a], draft[a] || {}); });
+  const pintarPerm = () => {
+    $('#accPermT').innerHTML = `<div class="perm-wrap"><table class="perm-t"><thead><tr><th>Informe</th>${PERM_ACCESOS.map(([, t, s]) => `<th><b>${esc(t)}</b><small>${esc(s)}</small></th>`).join('')}</tr></thead>
+      <tbody>${PERM_INFORMES.map(([k, t, s]) => `<tr><th><b>${esc(t)}</b><small>${esc(s)}</small></th>${PERM_ACCESOS.map(([a]) => `<td><select class="inp perm-s${draft[a][k] === 'no' ? ' no' : ''}" data-a="${a}" data-i="${k}" aria-label="${esc(t)} · ${esc(a)}">${PERM_NIVELES.map(([v, l]) => `<option value="${v}" ${draft[a][k] === v ? 'selected' : ''} ${v === 'comentar' || v === 'editar' ? 'disabled' : ''}>${l}${v === 'comentar' || v === 'editar' ? ' (pronto)' : ''}</option>`).join('')}</select></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    $$('#accPermT .perm-s').forEach(s => s.onchange = () => { draft[s.dataset.a][s.dataset.i] = s.value; s.classList.toggle('no', s.value === 'no'); });
+  };
+  pintarPerm();
+  $('#accDef').onclick = () => { draft = JSON.parse(JSON.stringify(PERMISOS_DEF)); pintarPerm(); toast('Recomendado puesto. Toca «Guardar permisos» para aplicarlo.', 'ok'); };
+  $('#accSave').onclick = async () => {
+    const b = $('#accSave'); b.disabled = true;
+    const nuevo = Object.assign({}, SETTINGS, { permisos:draft });
+    saveSettingsLocal(nuevo);
+    try{
+      if(!(SB.on() && SB.admin && SB.entorno)) throw new Error('Sin conexión con el entorno.');
+      const a = await SB.rpc('guardar_ajustes_entorno', { ajustes:nuevo });
+      SB.entorno.ajustes = a; const e = ENT.porId(SB.entorno.id); if(e) e.ajustes = a;
+      toast('Permisos guardados ✓ · se aplican la próxima vez que cada persona abra la app', 'ok', { ms:4500 });
+    }catch(e){ console.error(e); toast('Guardados en este dispositivo, pero no en el entorno: ' + errMsg(e), 'warn', { ms:6000 }); }
+    finally{ b.disabled = false; }
+  };
+  // ----- Líderes -----
+  let lista = [], filtro = 'pendiente';
+  const pintarLid = () => {
+    const box = $('#accLidL'); if(!box) return;
+    const n = e => lista.filter(l => l.estado === e).length;
+    if(!lista.length){ box.innerHTML = `<div class="empty-hint"><p>Todavía no hay líderes</p><small>Comparte la app: en «¿Quién eres?» eligen <b>Soy Líder</b> y envían sus datos. Te llegará aquí y por WhatsApp.</small></div>`; return; }
+    if(!n(filtro)) filtro = ['pendiente', 'aprobado', 'rechazado'].find(e => n(e)) || 'pendiente';
+    const L = lista.filter(l => l.estado === filtro);
+    box.innerHTML = `<div class="seg" style="margin-bottom:12px">${[['pendiente', 'Pendientes'], ['aprobado', 'Aprobados'], ['rechazado', 'Rechazados']].map(([k, t]) => `<button type="button" data-lf="${k}" class="${k === filtro ? 'on' : ''}">${t} (${n(k)})</button>`).join('')}</div>
+      ${L.map((l, i) => `<div class="person lid-row" style="cursor:default"><span class="av">${esc(initials(l.nombres + ' ' + l.apellidos))}</span>
+        <span class="pi"><b>${esc(prettyName(l.nombres + ' ' + l.apellidos))}</b><small>${esc(cargoLider(l.cargo))} · ${esc(stakeShort(l.estaca))}${l.barrio ? ' · ' + esc(l.barrio) : ''} · ${esc(l.celular)}${l.creado_en ? ' · ' + esc(fechaCorta(l.creado_en)) : ''}</small></span>
+        <span class="lid-acts"><button class="btn sm ghost" data-lwa="${i}" title="Escribirle por WhatsApp">${ICON.chat}</button>
+        ${l.estado === 'aprobado' ? `<button class="btn sm" data-lno="${i}">Quitar acceso</button>`
+          : `${l.estado === 'pendiente' ? `<button class="btn sm" data-lno="${i}">Rechazar</button>` : ''}<button class="btn sm primary" data-lok="${i}">${ICON.check} Aprobar</button>`}</span></div>`).join('')}`;
+    $$('[data-lf]', box).forEach(b => b.onclick = () => { filtro = b.dataset.lf; pintarLid(); });
+    $$('[data-lwa]', box).forEach(b => b.onclick = () => { const l = L[+b.dataset.lwa]; waOpen(`Hola ${prettyName(l.nombres).split(' ')[0]} 👋, te escribe el administrador de Seminarios e Institutos${prog ? ' (' + prog + ')' : ''}. `, l.celular); });
+    $$('[data-lok]', box).forEach(b => b.onclick = () => aprobar(L[+b.dataset.lok]));
+    $$('[data-lno]', box).forEach(b => b.onclick = async () => {
+      const l = L[+b.dataset.lno], quitar = l.estado === 'aprobado';
+      if(!(await confirmBox(quitar ? `<b>${esc(prettyName(l.nombres + ' ' + l.apellidos))}</b> dejará de ver los informes.` : `No se aprobará a <b>${esc(prettyName(l.nombres + ' ' + l.apellidos))}</b>. Puede volver a enviar sus datos.`, { title:quitar ? 'Quitar acceso' : 'Rechazar solicitud', ok:quitar ? 'Quitar' : 'Rechazar', danger:true }))) return;
+      try{ await SB.rpc('resolver_lider', { usuario:l.usuario, aprobar:false }); toast(quitar ? 'Acceso quitado' : 'Solicitud rechazada', 'ok'); await cargar(); }
+      catch(e){ console.error(e); toast(errMsg(e), 'error'); }
+    });
+  };
+  const aprobar = l => {
+    let cargo = l.cargo;
+    const wards = wardsOf(estacaCanon(l.estaca) || l.estaca);
+    sheet(`${sheetHead('Aprobar líder', esc(prettyName(l.nombres + ' ' + l.apellidos)) + ' · ' + esc(l.celular))}
+      <div class="field"><label>Llamamiento</label><div class="seg" id="apC">${Object.keys(CARGOS_LIDER).map(k => `<button type="button" data-c="${k}" class="${k === cargo ? 'on' : ''}">${CARGOS_LIDER[k]}</button>`).join('')}</div></div>
+      <div class="field"><label>Estaca</label><input class="inp" value="${esc(stakeShort(l.estaca))}" disabled></div>
+      <div class="field" id="apBF"><label id="apBL">Barrio</label><input class="inp" id="apB" list="apBD" value="${esc(l.barrio)}" autocapitalize="words"><datalist id="apBD">${wards.map(w => `<option value="${esc(w)}">`).join('')}</datalist><small class="hint">Escríbelo como aparece en Wise: así coinciden sus alumnos.</small></div>
+      <p class="hint" id="apVe"></p>
+      <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="apOk">${ICON.check} Aprobar</button></div>`, {
+      onMount(el, close){
+        const pc = () => { $$('#apC button', el).forEach(b => b.classList.toggle('on', b.dataset.c === cargo)); $('#apBF', el).style.display = cargo === 'estaca' ? 'none' : ''; $('#apBL', el).textContent = cargo === 'rama' ? 'Rama' : 'Barrio';
+          $('#apVe', el).innerHTML = cargo === 'estaca' ? 'Verá los informes de <b>toda la estaca</b>.' : 'Verá los informes <b>solo de ese ' + (cargo === 'rama' ? 'rama' : 'barrio') + '</b>.'; };
+        $$('#apC button', el).forEach(b => b.onclick = () => { cargo = b.dataset.c; pc(); }); pc();
+        $('#apOk', el).onclick = async () => {
+          const barrio = $('#apB', el).value.trim();
+          if(cargo !== 'estaca' && !barrio){ toast('Escribe el barrio o la rama.', 'error'); return; }
+          const b = $('#apOk', el); b.disabled = true;
+          try{ await SB.rpc('resolver_lider', { usuario:l.usuario, aprobar:true, cargo, barrio:cargo === 'estaca' ? '' : barrio }); close(); toast('✓ Líder aprobado', 'ok');
+            const ok = await confirmBox(`¿Le avisas a <b>${esc(prettyName(l.nombres))}</b> por WhatsApp?`, { title:'Avisar al líder', ok:'Enviar WhatsApp', cancel:'Ahora no' });
+            if(ok) waOpen(`Hola ${prettyName(l.nombres).split(' ')[0]} 👋, ya puedes ver los informes de Seminarios e Institutos de tu ${cargo === 'estaca' ? 'estaca' : cargo === 'rama' ? 'rama' : 'barrio'} en Check-in Asistencia: ${location.origin}${location.pathname}\nÁbrelos desde tu panel principal, en *Informes*.`, l.celular);
+            await cargar(); }
+          catch(e){ console.error(e); toast(errMsg(e), 'error'); b.disabled = false; }
+        };
+      }
+    });
+  };
+  const cargar = async () => {
+    try{ lista = await SB.rpc('lideres_admin') || []; }
+    catch(e){
+      console.error(e); const box = $('#accLidL'); if(!box) return;
+      box.innerHTML = `<div class="warn-box">${/lideres_admin|schema cache|could not find|PGRST202/i.test(String(e && e.message)) ? 'Falta actualizar la base de datos (migración 0059).' : esc(errMsg(e))}</div>`; return;
+    }
+    if(SB.counts){ SB.counts.lideres = lista.filter(l => l.estado === 'pendiente').length; paintBadges(); }
+    pintarLid();
+  };
+  await cargar();
+}
+
 /* ---------- Guía de uso de una clase o un evento (se muestra sola la primera vez) ---------- */
 const GUIAS = {
   clase:{ t:'Cómo usar tu clase', pasos:[
@@ -3222,6 +3442,26 @@ function openGuia(tipo){
 }
 function guiaPrimeraVez(tipo){ if(!LS.get('ca_guia_' + tipo, 0)) setTimeout(() => { if(!layer.children.length) openGuia(tipo); }, 700); }
 
+/* Informes que el administrador deja ver a cada acceso (líder, supervisor, maestro), por estaca o barrio.
+   Una entrada por informe, programa y estaca; si un acceso ve toda la estaca y otro solo un barrio, gana la estaca. */
+const INF_ALC = {
+  graduados:{ t:'Graduados', s:'Candidatos a graduación', ico:'grad', cl:'g' },
+  presidentes:{ t:'Informe para presidentes', s:'Totales de Seminarios e Institutos', ico:'users', cl:'t' }
+};
+function alcItems(){
+  const L = Array.isArray(SB.alcances) ? SB.alcances : [], m = new Map();
+  L.forEach(a => Object.keys(INF_ALC).forEach(inf => {
+    if(!a.informes || !a.informes[inf] || a.informes[inf] === 'no') return;
+    const k = inf + '|' + a.entorno + '|' + nucleoEstaca(a.estaca), prev = m.get(k);
+    if(!prev || (prev.barrio && !a.barrio)) m.set(k, { inf, ent:a.entorno, programa:a.programa || '', estaca:a.estaca, barrio:a.barrio || '' });
+  }));
+  const varios = new Set(L.map(a => a.entorno)).size > 1;
+  return [...m.values()].sort((a, b) => a.inf.localeCompare(b.inf) || a.estaca.localeCompare(b.estaca, 'es')).map(x => Object.assign({}, INF_ALC[x.inf], {
+    ruta:`#/ver/${x.inf}/${x.ent}/${encodeURIComponent(x.estaca)}`,
+    s:[INF_ALC[x.inf].s, stakeShort(x.estaca) + (x.barrio ? ' · ' + x.barrio : ''), varios ? x.programa : ''].filter(Boolean).join(' · ')
+  }));
+}
+
 /* ---------- Inicio con clases en línea ---------- */
 function homeOnlineHTML(){
   const mis = SB.mis || [];
@@ -3236,7 +3476,7 @@ function homeOnlineHTML(){
     ${mis.filter(retrasoDe).map(c => { const r = retrasoDe(c); return `<section class="section"><button class="late-box" data-go="#/clase/${c.codigo}"><span class="late-ico">🔔</span><span class="ii"><b>Tienes asistencia atrasada</b><small>${esc(prettyName(c.maestro))} · ${esc(c.horario)}: ${r.sesiones} sesión${r.sesiones===1?'':'es'} sin marcar desde el ${esc(fmtDate(r.desde))}.</small></span><span class="btn sm gold">Marcar ahora</span></button></section>`; }).join('')}
     ${mis.length ? `<section class="section"><div class="section-h"><h2>Mis clases</h2><button class="btn sm ghost" data-go="#/entrar">Buscar otra</button></div>
       ${mis.map(c => ({ c, pc:periodoCerradoDeClase(c.programa, c.inicio, c.fin) })).sort((a, b) => !!a.pc - !!b.pc).map(({ c, pc }) => `<button class="item${pc ? ' cerrada' : ''}" data-go="#/clase/${c.codigo}"><span class="ico g">${ICON.book}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b>${pc ? cerradaTag(pc) : ''}<small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}${c.tipo === 'colaborador' ? ' · Colaborador' + (c.vence_en ? ' hasta el '+fmtShort(fechaLocal(c.vence_en)) : '') : ''}</small></span><span class="num-badge">${c.alumnos} alum.</span></button>`).join('')}</section>` : ''}
-    ${(SB.informes || []).length ? `<section class="section"><div class="section-h"><h2>Informes</h2></div>${SB.informes.map(x => `<button class="item" data-go="#/coordinador/${esc(x.entorno)}"><span class="ico t">${ICON.check}</span><span class="ii"><b>Modelo Coordinador</b><small>${esc(x.programa || '')} · capacitaciones y conversaciones · compartido contigo</small></span>${ICON.next}</button>`).join('')}</section>` : ''}
+    ${(SB.informes || []).length || alcItems().length ? `<section class="section"><div class="section-h"><h2>Informes</h2></div>${alcItems().map(x => `<button class="item" data-go="${esc(x.ruta)}"><span class="ico ${x.cl}">${ICON[x.ico]}</span><span class="ii"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${ICON.next}</button>`).join('')}${(SB.informes || []).map(x => `<button class="item" data-go="#/coordinador/${esc(x.entorno)}"><span class="ico t">${ICON.check}</span><span class="ii"><b>Modelo Coordinador</b><small>${esc(x.programa || '')} · capacitaciones y conversaciones · compartido contigo</small></span>${ICON.next}</button>`).join('')}</section>` : ''}
     ${unirArriba ? '' : localesHTML()}
     ${(SB.solicitudes||[]).length ? `<section class="section">${SB.solicitudes.map(s => `<div class="pend-box"><div><b>Solicitud enviada</b><small>${esc(prettyName(s.maestro))} · ${esc(s.horario)}. El administrador la revisará.</small></div></div>`).join('')}</section>` : ''}
     ${SB.admin && anioPorLimpiar() ? `<section class="section"><button class="late-box anio-box" data-go="#/anio"><span class="late-ico">🗓️</span><span class="ii"><b>El año ${anioPorLimpiar()} terminó</b><small>Descarga el Excel del año y limpia los datos para empezar ${anioPorLimpiar() + 1} desde el 1er Periodo.</small></span><span class="btn sm gold">Empezar</span></button></section>` : ''}
@@ -3271,6 +3511,7 @@ function adminMenuHTML(){
     aj: [
       it('#/admin', 'db', 't', 'Base de personas y periodos', 'Subir la base actualizada · periodos · feriados y país'),
       it('#/wiseroll', 'grid', 't', 'Class Roll de Wise', 'Lee la carpeta DEL DÍA · crea las clases de Wise · compara la asistencia'),
+      it('#/accesos', 'lock', 'g', 'Accesos e informes', 'Aprobar líderes · qué informe ve cada acceso (maestro, supervisor, líderes)', 'lideres', 'Líderes por aprobar'),
       it('#/herramientas', 'gear', 't', 'Herramientas', 'Botones de favoritos para Wise2 · creador de horarios de institutos y de boletines'),
       SB.entorno && SB.entorno.general ? it('#/administradores', 'userPlus', 'g', 'Administradores', 'Entornos de cada programa · aprobar solicitudes de nuevos administradores', 'entornos') : ''
     ]
@@ -6338,21 +6579,32 @@ function grResumen(D, anio, ESTS){
 }
 
 /* Página de la estaca (enlace de solo lectura ?gr=CLAVE). */
-const GRP = { clave:'', d:null, anio:null, prog:'S', b:'', q:'', est:'' };
+const GRP = { clave:'', alc:null, d:null, anio:null, prog:'S', b:'', q:'', est:'' };
 async function renderGraduadosPublico(clave){
   CUR = { type:'qr', code:null };
-  Object.assign(GRP, { clave, d:null, anio:null, prog:'S', b:'', q:'', est:'' });
+  Object.assign(GRP, { clave, alc:null, d:null, anio:null, prog:'S', b:'', q:'', est:'' });
   app.innerHTML = qrShell(loadingHTML('Abriendo la lista…'));
+  await grpCargar();
+}
+/* La misma página, desde el panel de un líder, supervisor o maestro: su estaca (o su barrio, migración 0059). */
+async function renderGraduadosAlcance(ent, estaca){
+  CUR = { type:'gr-alc', code:null };
+  Object.assign(GRP, { clave:'', alc:{ ent, estaca }, d:null, anio:null, prog:'S', b:'', q:'', est:'' });
+  app.innerHTML = topbar({ back:'#/', title:'Graduados', sub:'Candidatos a graduación · ' + stakeShort(estaca) }) + `<main id="qrMain" class="wrap wide full">${loadingHTML('Abriendo la lista…')}</main>`;
+  bindTop();
   await grpCargar();
 }
 async function grpCargar(){
   let d;
-  try{ d = await SB.rpc('graduados_publico', { clave_enlace:GRP.clave, su_anio:GRP.anio }); }
+  try{ d = GRP.alc ? await SB.rpc('graduados_alcance', { p_entorno:GRP.alc.ent, p_estaca:GRP.alc.estaca, su_anio:GRP.anio })
+                   : await SB.rpc('graduados_publico', { clave_enlace:GRP.clave, su_anio:GRP.anio }); }
   catch(e){
     console.error(e);
     const main = $('#qrMain'); if(!main) return;
-    main.innerHTML = `<div class="empty">No se pudo abrir la lista. Revisa tu internet.<br><br><button class="btn primary" id="qrRe">Intentar otra vez</button></div>`;
-    $('#qrRe').onclick = () => grpCargar(); return;
+    const sinPermiso = GRP.alc && /acceso|42501|permission/i.test(String(e && (e.message || e.code)));
+    main.innerHTML = sinPermiso ? `<div class="empty">Ya no tienes acceso a este informe. Si crees que es un error, escribe al administrador de Seminarios e Institutos.</div>`
+      : `<div class="empty">No se pudo abrir la lista. Revisa tu internet.<br><br><button class="btn primary" id="qrRe">Intentar otra vez</button></div>`;
+    if($('#qrRe')) $('#qrRe').onclick = () => grpCargar(); return;
   }
   const main = $('#qrMain'); if(!main) return;
   if(!d){ main.innerHTML = `<div class="empty">Este enlace ya no está activo. Pide el enlace actualizado al administrador de Seminarios e Institutos.</div>`; return; }
@@ -6372,7 +6624,7 @@ function grpPintar(){
   const base = delProg.filter(f => (!GRP.b || grBarrioK(f) === GRP.b) && (!qn || norm(grNombre(f) + ' ' + f.barrio).includes(qn)));
   const vis = base.filter(f => grPasa(f, S ? grInfo(f, anio) : null, GRP.est));
   const G = grGrupos(vis, d.estaca === '*' ? [] : ests).filter(g => g.filas.length);
-  const lugar = d.estaca === '*' ? 'Todas las estacas' : (/district/i.test(d.estaca) ? 'Distrito ' : 'Estaca ') + stakeShort(d.estaca);
+  const lugar = (d.estaca === '*' ? 'Todas las estacas' : (/district/i.test(d.estaca) ? 'Distrito ' : 'Estaca ') + stakeShort(d.estaca)) + (d.barrio ? ' · solo ' + d.barrio : '');
   main.innerHTML = `<section class="card qr-ev"><small>Seminarios e Institutos${d.programa ? ' · ' + esc(d.programa) : ''}</small><h1>Candidatos a graduación ${anio}</h1>
       <p class="meta">${esc(lugar)}${d.actualizado ? ' · actualizado el ' + esc(fechaCorta(d.actualizado)) : ''}</p></section>
     <section class="card"><div class="inf-f gr-f gr-fp" style="margin-top:0">
@@ -7262,16 +7514,19 @@ let PRES_PUB_TIMER = null, PRES_PUB_REVISAR = null, PRES_PUB_VIS = false;
 const presClaveDe = s => (String(s || '').match(/([0-9a-f]{16})$/i) || [])[1] || '';
 async function renderInformePresidentes(opts = {}){
   const clave = opts.enlace ? presClaveDe(opts.enlace) : '';
-  const pub = !!opts.enlace;
+  // opts.alc: desde el panel de un líder o supervisor, su estaca (o su barrio), solo totales (migración 0059).
+  const alc = opts.alc || null;
+  const pub = !!opts.enlace || !!alc;
   clearInterval(PRES_PUB_TIMER); PRES_PUB_TIMER = null;
-  CUR = { type: pub ? 'informe-pub' : 'informe-pres', code: pub ? clave : null };
-  app.innerHTML = (pub ? topbar() : topbar({ back:'#/informes', title:'Presidentes de estaca', sub:'Informes · Seminarios e Institutos' })) + `<main class="wrap wide full"><div id="prBody">${loadingHTML('Cargando el informe…')}</div></main>`;
+  CUR = { type: alc ? 'informe-alc' : pub ? 'informe-pub' : 'informe-pres', code: pub && !alc ? clave : null };
+  app.innerHTML = (alc ? topbar({ back:'#/', title:'Presidentes de estaca', sub:'Informe · ' + stakeShort(alc.estaca) }) : pub ? topbar() : topbar({ back:'#/informes', title:'Presidentes de estaca', sub:'Informes · Seminarios e Institutos' })) + `<main class="wrap wide full"><div id="prBody">${loadingHTML('Cargando el informe…')}</div></main>`;
   bindTop();
   const body = $('#prBody');
   let rows, enlace = null;
   try{
     if(pub){
-      enlace = clave ? await SB.rpc('informe_publico', { clave_enlace:clave }) : null;
+      enlace = alc ? await SB.rpc('informe_alcance', { p_entorno:alc.ent, p_estaca:alc.estaca })
+        : clave ? await SB.rpc('informe_publico', { clave_enlace:clave }) : null;
       if(!enlace){ body.innerHTML = `<div class="empty">Este enlace del informe ya no es válido. Pide el enlace nuevo a quien te lo envió.</div>`; return; }
       rows = enlace.filas || [];
       // Estacas y periodos del programa del enlace (para la nota y la tabla de "Todas").
@@ -7285,14 +7540,15 @@ async function renderInformePresidentes(opts = {}){
     }
   }catch(e){
     console.error(e);
-    body.innerHTML = `<div class="warn-box">${pub ? (/informe_publico|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Este enlace todavía no está disponible.' : esc(errMsg(e))) : /informe_estacas|schema cache|does not exist|42P01/i.test(String(e && (e.message || e.code))) ? 'Falta actualizar la base de datos (migración 0034).' : esc(errMsg(e))}</div>`;
+    body.innerHTML = `<div class="warn-box">${alc ? (/acceso|42501/i.test(String(e && (e.message || e.code))) ? 'Ya no tienes acceso a este informe. Si crees que es un error, escribe al administrador de Seminarios e Institutos.' : esc(errMsg(e)))
+      : pub ? (/informe_publico|schema cache|PGRST202/i.test(String(e && e.message)) ? 'Este enlace todavía no está disponible.' : esc(errMsg(e))) : /informe_estacas|schema cache|does not exist|42P01/i.test(String(e && (e.message || e.code))) ? 'Falta actualizar la base de datos (migración 0034).' : esc(errMsg(e))}</div>`;
     return;
   }
   // En el enlace de una estaca solo se ve esa estaca; en el del programa, todas (y se puede elegir una).
   const fija = pub && enlace.estaca !== '*' ? enlace.estaca : '';
   const F = { k: pub ? (fija || opts.k || '') : (ST.presEst || '') };
   const ultimaAct = () => rows.reduce((m, r) => String(r.actualizado_en || '') > m ? String(r.actualizado_en) : m, '');
-  if(pub){
+  if(pub && !alc){
     // Se pone al día solo: cada 2 minutos (y al volver a la pestaña) revisa si hay una cuenta nueva.
     // Sello: la última cuenta y si el enlace muestra nombres (el administrador puede cambiarlo).
     const sello = ultimaAct() + '|' + !!enlace.con_nombres;
@@ -7682,9 +7938,9 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')m.hidden=t
   const paint = () => {
     if(pub){
       body.innerHTML = `<section class="card">
-          <div class="inf-top"><div><h2 style="margin:0">Informe para presidentes de estaca · ${esc(fija ? stakeShort(fija) : enlace.programa)}</h2>
+          <div class="inf-top"><div><h2 style="margin:0">Informe para presidentes de estaca · ${esc(fija ? stakeShort(fija) : enlace.programa)}${enlace.barrio ? ' · ' + esc(enlace.barrio) : ''}</h2>
             <p class="meta" style="margin:2px 0 0">${D ? metaTxt() : 'Todavía no hay datos en este informe.'}</p>
-            <p class="meta" style="margin:2px 0 0"><span class="live-dot"></span> Se actualiza solo cuando hay datos nuevos.${pubDet ? ' <b>Toca un número o una barra</b> para ver los nombres.' : enlace.con_nombres && D ? ' Los nombres de esta cuenta todavía no están listos.' : ''}</p></div></div>
+            ${alc ? `<p class="meta" style="margin:2px 0 0">${enlace.barrio ? 'Solo los números de tu barrio o rama. ' : ''}Solo lectura · totales, sin nombres.</p>` : `<p class="meta" style="margin:2px 0 0"><span class="live-dot"></span> Se actualiza solo cuando hay datos nuevos.${pubDet ? ' <b>Toca un número o una barra</b> para ver los nombres.' : enlace.con_nombres && D ? ' Los nombres de esta cuenta todavía no están listos.' : ''}</p>`}</div></div>
           <div class="inf-f pr-f">
             ${fija ? '' : `<label>Estaca<select class="inp" id="prEst"><option value="">Todas</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${F.k === k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></label>`}
             <div class="btn-row" style="margin:0"><button class="btn" id="prXls" ${D ? '' : 'disabled'}>${ICON.download} Excel</button><button class="btn" id="prHtml" ${D ? '' : 'disabled'}>${ICON.download} HTML</button></div>
@@ -8307,6 +8563,12 @@ function route(){
   if(parts[0] === 'maestros') return renderMaestros(parts[1]);
   if(parts[0] === 'entrar') return renderEntrar();
   if(parts[0] === 'supervisor') return renderSupervisor();
+  if(parts[0] === 'lider') return renderLider();
+  if(parts[0] === 'ver' && parts[2] && parts[3]){
+    if(parts[1] === 'graduados') return renderGraduadosAlcance(parts[2], parts.slice(3).join('/'));
+    if(parts[1] === 'presidentes') return renderInformePresidentes({ alc:{ ent:parts[2], estaca:parts.slice(3).join('/') } });
+  }
+  if(parts[0] === 'accesos'){ if(SB.admin) return renderAccesos(); go('#/'); return; }
   if(parts[0] === 'informecoordinador' && parts[1]) return unirseMCR(parts[1]);
   if(parts[0] === 'coordinador' && parts[1]) return renderModeloCR({ ent:parts[1] });
   if(parts[0] === 'administradores'){ if(SB.admin && SB.entorno && SB.entorno.general) return renderAdministradores(); go('#/'); return; }
@@ -8890,7 +9152,7 @@ async function formatoPdf(f, btn){
   }catch(e){ console.error(e); toast(fmtFaltaBase(e) ? 'Falta actualizar la base de datos (migración 0056).' : errMsg(e), 'error'); return false; }
   finally{ fr.remove(); if(btn){ btn.disabled = false; btn.innerHTML = antes; } }
 }
-const TERMS_CTX = { evento:'crear un evento', crear_clase:'crear una clase', adoptar:'adoptar una clase', colaborar_clase:'colaborar en una clase', colaborar_evento:'colaborar en un evento', solicitar_acceso:'pedir acceso a una clase', supervisor:'supervisar clases', colaborar_informe:'colaborar en un informe' };
+const TERMS_CTX = { evento:'crear un evento', crear_clase:'crear una clase', adoptar:'adoptar una clase', colaborar_clase:'colaborar en una clase', colaborar_evento:'colaborar en un evento', solicitar_acceso:'pedir acceso a una clase', supervisor:'supervisar clases', colaborar_informe:'colaborar en un informe', lider:'ver los informes como líder' };
 /** Pide aceptar los términos (una vez por versión en este celular) y lo registra en línea. */
 async function aceptarTerminos(ctx, { servidor = false } = {}){
   if(LS.get('ca_terminos', '') !== TERMS_VERSION){
