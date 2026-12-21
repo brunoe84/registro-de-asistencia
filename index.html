@@ -720,6 +720,19 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .rmb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .rmb-kpis .kpi b{font-size:18px}
 @media(max-width:720px){.rmb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* En PC el informe usa todo el ancho de la pantalla: los meses se reparten el espacio que sobra. */
+@media(min-width:1000px){
+  .wrap.full.rmb-w{max-width:none}
+  body:has(.wrap.full.rmb-w) .top-in{max-width:none}
+  .rmb-t td .rmb-in{width:100%;min-width:64px}
+}
+/* Barra para deslizar la tabla a los lados también arriba: queda fija debajo de la barra superior al bajar. */
+.rmb-barra{position:sticky;top:calc(var(--top) + env(safe-area-inset-top));z-index:6;overflow-x:auto;overflow-y:hidden;height:16px;margin:0 0 6px;background:var(--card,#fff);border-radius:8px;box-shadow:0 0 0 4px var(--card,#fff)}
+.rmb-barra>div{height:1px}
+.rmb-barra::-webkit-scrollbar,.rmb-scroll::-webkit-scrollbar{height:12px}
+.rmb-barra::-webkit-scrollbar-track,.rmb-scroll::-webkit-scrollbar-track{background:var(--soft);border-radius:8px}
+.rmb-barra::-webkit-scrollbar-thumb,.rmb-scroll::-webkit-scrollbar-thumb{background:#9DB4C2;border-radius:8px}
+.rmb-barra::-webkit-scrollbar-thumb:hover,.rmb-scroll::-webkit-scrollbar-thumb:hover{background:#6F8FA3}
 .rmb-hoy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;background:#FFF8E6;border:1px solid #F2DFA6;font-size:13.5px}
 .rmb-hoy>svg{width:18px;height:18px;color:var(--gold-ink,#8a5a00);flex-shrink:0}
 .rmb-hoy span{flex:1;min-width:180px}
@@ -6257,10 +6270,24 @@ function rmbResumenPl(D, pl){
 const rmbEstadoPl = (D, pl) => String(pl.fecha).slice(0, 10) === D.hoy && !pl.depositado ? '<span class="badge b-new">De hoy</span>'
   : pl.depositado ? `<span class="badge b-ok">Depositada el ${esc(fmtDMY(pl.depositado))}</span>` : '<span class="badge b-cerr">Por depositar</span>';
 
+/* La tabla del registro se desliza a los lados también con una barra arriba (la de abajo solo se alcanza al final
+   de la lista). Las dos se mueven juntas; la de arriba se oculta si la tabla cabe entera. */
+function rmbBarraArriba(sc){
+  if(rmbBarraArriba.ro){ rmbBarraArriba.ro.disconnect(); rmbBarraArriba.ro = null; }
+  if(!sc) return;
+  const b = document.createElement('div'), d = document.createElement('div');
+  b.className = 'rmb-barra'; b.setAttribute('aria-hidden', 'true'); b.appendChild(d);
+  sc.parentNode.insertBefore(b, sc);
+  const medir = () => { d.style.width = sc.scrollWidth + 'px'; b.classList.toggle('hide', sc.scrollWidth <= sc.clientWidth + 1); if(b.scrollLeft !== sc.scrollLeft) b.scrollLeft = sc.scrollLeft; };
+  b.addEventListener('scroll', () => { if(sc.scrollLeft !== b.scrollLeft) sc.scrollLeft = b.scrollLeft; }, { passive:true });
+  sc.addEventListener('scroll', () => { if(b.scrollLeft !== sc.scrollLeft) b.scrollLeft = sc.scrollLeft; }, { passive:true });
+  medir();
+  if(window.ResizeObserver){ const ro = rmbBarraArriba.ro = new ResizeObserver(medir); ro.observe(sc); const t = sc.querySelector('table'); if(t) ro.observe(t); }
+}
 async function renderInformeReembolsos(tab, sub){
   const YO = CUR = { type:'informe-rmb', code:null };
   if(tab === 'planillas'){ RMB.tab = 'pl'; RMB.pl = sub || ''; } else if(tab === 'registro') RMB.tab = 'reg';
-  app.innerHTML = topbar({ back:'#/informes', title:'Reembolsos', sub:'Informes · maestros y supervisores' }) + `<main class="wrap wide">
+  app.innerHTML = topbar({ back:'#/informes', title:'Reembolsos', sub:'Informes · maestros y supervisores' }) + `<main class="wrap full rmb-w">
     <div class="tabs adm-tabs dir-tabs" role="tablist">${[['reg', 'grid', 'Registro'], ['pl', 'list', 'Planillas']].map(([k, ico, t]) => `<button type="button" role="tab" data-rt="${k}" class="${RMB.tab === k ? 'on' : ''}" aria-selected="${RMB.tab === k}">${ICON[ico]}<span>${t}</span></button>`).join('')}</div>
     <div id="rmbBody">${loadingHTML('Cargando los reembolsos…')}</div></main>`;
   bindTop();
@@ -6344,6 +6371,7 @@ function rmbPintarRegistro(body, S, ctx){
           <td data-c="pr"></td><td class="rmb-pag" data-c="pa"></td>${RMB_MES3.map((_, i) => tdMes(p, i + 1)).join('')}</tr>`).join('')}`).join('')}
         <tr class="rmb-tot" data-g="t"><td class="l"><b>Total ${Y}</b></td><td></td>${sumas}</tr></tbody></table></div>`
       : `<div class="empty">${RMB.q || RMB.k || RMB.prog || RMB.solo ? 'Nadie con esos filtros.' : `Todavía no hay nadie en el registro de ${Y}. Entran solos los maestros del directorio con periodos en ${Y}; agrega a un supervisor o a otro maestro en «Agregar maestro o supervisor», o trae el registro con «Importar Excel».`}</div>`;
+    rmbBarraArriba($('#rmT .rmb-scroll'));
     $$('#rmT tr[data-p]').forEach(tr => pintarFila(tr));
     pintarSumas();
   };
