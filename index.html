@@ -703,6 +703,13 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .dir-rol{border:1px solid var(--line);border-radius:14px;padding:8px 12px 12px;margin:0;min-width:0;background:#fff}
 .dir-rol legend{font:800 12.5px 'Manrope';color:var(--muted);padding:0 4px}
 .dir-rol-g{display:grid;gap:6px}
+/* Mis datos para el directorio (migración 0064) */
+.md-clases{border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-top:10px;font-size:13px;display:grid;gap:3px}
+.md-clases small{font:800 12px 'Manrope';color:var(--muted)}
+.lid-cons{display:block;color:var(--blue-2) !important;font-weight:600}
+.acc-cons{margin-top:4px}
+.acc-cons div{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.acc-cons div span{font-weight:800;min-width:104px}
 .dir-rol.ro{padding:10px 12px}
 .dir-rol.ro small{display:block;font:800 12px 'Manrope';color:var(--muted);margin-bottom:2px}
 .dir-rol.ro b{display:block}
@@ -2612,6 +2619,8 @@ const SB = {
     // Líder y lo que cada acceso puede ver de los informes (sin la migración 0059, nada).
     this.lider = this.admin ? null : await this.rpc('mi_lider').catch(() => null);
     this.alcances = this.admin ? [] : await this.rpc('mis_alcances').catch(() => []);
+    // Sus datos para el directorio (migración 0064; sin ella, null y no se le piden).
+    this.misDatos = this.admin ? null : await this.rpc('directorio_mis_datos').catch(() => null);
     if(this.admin){ await this.loadCounts(); this.watchGlobal(); setTimeout(() => { if(!document.hidden) autoPublicarLideres(); }, 20000); }
     cargarCampana().catch(e => console.warn('avisos', e));
   },
@@ -3211,11 +3220,11 @@ const sinNada = () => !(SB.mis||[]).length && !(SB.solicitudes||[]).length && !S
 const necesitaIdentificarse = () => SB.on() && !SB.admin && !miRol() && sinNada();
 const ROLES = {
   maestro:{ ico:'book', t:'Soy Maestro', s:'Busco mi clase para tomar la asistencia',
-    intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>Tu clase</b>: tócala para tomar la asistencia, ver la planilla y agregar alumnos.</li><li><b>Avisos</b> si tu asistencia se atrasa más de una semana, y recordatorios al celular.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tu nombre como maestro para encontrar tu clase y adoptarla.</p>`, ok:'Buscar mi clase' },
+    intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>Tu clase</b>: tócala para tomar la asistencia, ver la planilla y agregar alumnos.</li><li><b>Avisos</b> si tu asistencia se atrasa más de una semana, y recordatorios al celular.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tus datos: tu nombre como maestro, tu celular, tu estaca y tu barrio (van al directorio del administrador). Mientras escribes tu nombre, buscamos tu clase para que la adoptes.</p>`, ok:'Buscar mi clase' },
   supervisor:{ ico:'eye', t:'Soy Supervisor', s:'Superviso una o varias clases',
-    intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>Las clases que supervisas</b>, cuando el administrador apruebe tu solicitud: su asistencia, planilla y alumnos.</li><li>El estado de tus <b>solicitudes de acceso</b>.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tus datos y elige los maestros o clases que supervisas.</p>`, ok:'Continuar' },
+    intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>Las clases que supervisas</b>, cuando el administrador apruebe tu solicitud: su asistencia, planilla y alumnos.</li><li>El estado de tus <b>solicitudes de acceso</b>.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tus datos (van al directorio del administrador) y elige los maestros o clases que supervisas.</p>`, ok:'Continuar' },
   lider:{ ico:'home', t:'Soy Líder', s:'Presidente de Estaca, Obispo o Presidente de Rama',
-    intro:`<p>En tu <b>panel principal</b> vas a encontrar, cuando el administrador apruebe tu solicitud:</p><ul class="steps"><li><b>Los informes de Seminarios e Institutos</b> de tu estaca (presidente de estaca) o de tu barrio o rama (obispo o presidente de rama): candidatos a graduación, el informe para presidentes y más.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tus datos, tu llamamiento y tu número de celular.</p>`, ok:'Continuar' },
+    intro:`<p>En tu <b>panel principal</b> vas a encontrar, cuando el administrador apruebe tu solicitud:</p><ul class="steps"><li><b>Los informes de Seminarios e Institutos</b> de tu estaca (presidente de estaca) o de tu barrio o rama (obispo o presidente de rama): candidatos a graduación, el informe para presidentes y más.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tus datos, tu llamamiento y tu número de celular, y si puedes, los de tus consejeros y tu secretario para el directorio.</p>`, ok:'Continuar' },
   otro:{ ico:'users', t:'Otro', s:'Colaborador de evento o clase',
     intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>¿Te enviaron un código?</b> Pega ahí el código o el enlace (EV-… de un evento o CL-… de una clase) para ayudar a marcar.</li><li><b>Crear evento</b> si tú organizas la actividad.</li><li>Los eventos y clases en los que colaboras, para volver a entrar.</li></ul>`, ok:'Ir a ingresar el código' }
 };
@@ -3267,6 +3276,170 @@ function elegirRol(rol){
     }
   });
 }
+/* ---------- Mis datos para el directorio (migración 0064) ----------
+   El maestro, el supervisor y el líder dejan su celular, estaca y barrio (el líder, además los de sus consejeros y
+   su secretario) para el directorio del administrador. Se piden al entrar (Soy Maestro, Soy Supervisor, Soy Líder)
+   y, a quien ya usaba la app, desde su inicio hasta que los envíe (la hoja se abre sola una vez por sesión). */
+const mdFaltaMig = e => /directorio_enviar|directorio_mis_datos|PGRST202|schema cache|could not find/i.test(String(e && ((e.code || '') + ' ' + (e.message || ''))));
+const mdLocal = () => LS.get('ca_mis_datos', {}) || {};
+const MD_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Rol con el que se le piden ('' = no se le piden: administrador, colaborador o quien no se identificó).
+function mdRol(){
+  if(SB.admin || !SB.user) return '';
+  if(SB.lider) return 'lider';
+  const r = miRol();
+  if(r === 'supervisor') return 'supervisor';
+  if(r === 'maestro' || (SB.mis || []).some(c => c.tipo === 'titular')) return 'maestro';
+  return '';
+}
+// ¿Le falta enviarlos? Sin la migración (SB.misDatos null) no se le piden.
+const mdFalta = () => { const r = mdRol(); return !!r && !!SB.misDatos && !SB.misDatos[r]; };
+// Periodo actual de un programa ("2026-2"), o el último que empezó.
+function mdPeriodo(prog){
+  if(prog !== 'S' && prog !== 'I') return '';
+  const p = currentPeriod(prog) || periodsOf(prog).filter(x => x.s <= todayISO()).pop();
+  return p ? p.s.slice(0, 4) + '-' + pgTermino(prog, p) : '';
+}
+async function mdEnviar(rol, datos){
+  await SB.ensureSession();
+  await SB.rpc('directorio_enviar', { p_rol:rol, p_datos:datos });
+  SB.misDatos = Object.assign({}, SB.misDatos || {}, { [rol]:Object.assign({}, datos, { actualizado_en:new Date().toISOString() }) });
+  if(rol !== 'lider') LS.set('ca_mis_datos', Object.assign({}, mdLocal(), { nombres:datos.nombres, apellidos:datos.apellidos, celular:datos.celular, estaca:datos.estaca, barrio:datos.barrio, programa:datos.programa || mdLocal().programa || '' }));
+  const c = $('#mdCard'); if(c && !mdFalta()) c.remove();
+}
+// Con qué se llena el formulario: lo que ya envió, lo guardado en este celular, su nombre y su clase.
+function mdPrevios(rol){
+  const md = (SB.misDatos || {})[rol] || {}, lo = mdLocal(), sup = rol === 'supervisor' ? (LS.get('ca_supervisor', {}) || {}) : {};
+  const parts = String(myName()).trim().split(/\s+/).filter(Boolean);
+  const c = (SB.mis || []).find(x => x.tipo === 'titular') || (SB.mis || [])[0];
+  const v = k => md[k] || sup[k] || lo[k] || '';
+  return { nombres:v('nombres') || parts[0] || '', apellidos:v('apellidos') || parts.slice(1).join(' '), celular:v('celular'),
+    estaca:v('estaca') || (c ? c.estaca : ''), barrio:v('barrio'), programa:v('programa') || (c ? c.programa : '') };
+}
+const mdEstacas = () => { const L = ENT.todas(); return L.length ? L : PROG_STAKES; };
+// Nombres, apellidos, celular, estaca y barrio (con los barrios de la estaca para elegir).
+function mdCamposHTML(v, pre = 'md'){
+  return `<div class="row2"><div class="field"><label>Nombres <span class="req">*</span></label><input name="nombres" value="${esc(v.nombres || '')}" autocapitalize="words" autocomplete="off"></div><div class="field"><label>Apellidos <span class="req">*</span></label><input name="apellidos" value="${esc(v.apellidos || '')}" autocapitalize="words" autocomplete="off"></div></div>
+    <div class="field"><label>Número de celular <span class="req">*</span></label><input name="celular" type="tel" inputmode="tel" placeholder="Ej. 987 654 321" value="${esc(v.celular || '')}"></div>
+    <div class="row2"><div class="field"><label>Estaca o distrito <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${mdEstacas().map(s => `<option value="${esc(s)}" ${v.estaca && nucleoEstaca(s) === nucleoEstaca(v.estaca) ? 'selected' : ''}>${esc(stakeShort(s))}</option>`).join('')}</select></div>
+      <div class="field"><label>Barrio o rama <span class="req">*</span></label><input name="barrio" list="${pre}BD" value="${esc(v.barrio || '')}" autocapitalize="words" autocomplete="off"><datalist id="${pre}BD"></datalist></div></div>`;
+}
+function mdBindCampos(f, pre = 'md'){
+  const est = $('[name=estaca]', f), dl = document.getElementById(pre + 'BD');
+  const w = () => { const k = est.value; if(dl) dl.innerHTML = k ? wardsOf(estacaCanon(k, mdEstacas()) || k).map(x => `<option value="${esc(dirBarrioTxt(x))}">`).join('') : ''; };
+  est.addEventListener('change', w); w();
+}
+// Lee y revisa los campos: marca los que faltan y devuelve null si falta algo.
+function mdLeer(f){
+  const v = {}; ['nombres', 'apellidos', 'celular', 'estaca', 'barrio'].forEach(k => { const i = $(`[name=${k}]`, f); v[k] = i ? i.value.replace(/\s+/g, ' ').trim() : ''; });
+  const miss = Object.keys(v).filter(k => !v[k] || (k === 'celular' && v[k].replace(/\D/g, '').length < 9));
+  $$('.field', f).forEach(x => x.classList.remove('err'));
+  if(miss.length){ miss.forEach(k => { const i = $(`[name=${k}]`, f); if(i) i.closest('.field').classList.add('err'); }); return null; }
+  return v;
+}
+const MD_TXT_ERR = 'Completa tus datos (*). El celular debe tener 9 dígitos.';
+const mdErr = e => mdFaltaMig(e) ? 'Todavía no se pueden guardar: avísale al administrador (falta actualizar la base de datos).' : errMsg(e);
+// Hoja para quien ya usaba la app: maestro o supervisor (el líder, la de sus consejeros).
+function abrirMisDatos(rol = mdRol()){
+  if(!rol) return;
+  if(rol === 'lider') return abrirMisConsejeros();
+  const v = mdPrevios(rol), sup = rol === 'supervisor';
+  const tit = (SB.mis || []).filter(c => c.tipo === 'titular');
+  let prog = v.programa === 'S' || v.programa === 'I' ? v.programa : '';
+  const progs = [...new Set([...(SB.mis || []).map(c => c.programa), ...(SB.solicitudes || []).map(s => s.programa)])].filter(p => p === 'S' || p === 'I');
+  sheet(`${sheetHead('Tus datos para el directorio', sup ? 'Supervisor de Seminarios e Institutos' : 'Maestro de Seminarios e Institutos')}
+    <p class="hint" style="margin-top:0">El administrador de Seminarios e Institutos los usa para tenerte en su directorio y escribirte${sup ? '' : '. También los ven los líderes de tu estaca'}.</p>
+    <form id="mdF" autocomplete="off">${mdCamposHTML(v)}
+      ${!sup && !tit.length ? `<div class="field"><label>Programa <span class="req">*</span></label><div class="seg" id="mdP">${['S', 'I'].map(p => `<button type="button" data-p="${p}" class="${p === prog ? 'on' : ''}">${progLabel(p)}</button>`).join('')}</div></div>` : ''}
+    </form>
+    ${!sup && tit.length ? `<div class="md-clases"><small>${tit.length === 1 ? 'Tu clase' : 'Tus clases'}</small>${tit.map(c => `<span>${esc(prettyName(c.maestro))} · ${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario].filter(Boolean).join(' · '))}</span>`).join('')}</div>` : ''}
+    <div class="sh-foot"><button class="btn" data-close>Ahora no</button><button class="btn primary" id="mdOk">${ICON.save} Guardar mis datos</button></div>`, {
+    onMount(el, close){
+      const f = $('#mdF', el); mdBindCampos(f);
+      $$('#mdP button', el).forEach(b => b.onclick = () => { prog = b.dataset.p; $$('#mdP button', el).forEach(x => x.classList.toggle('on', x === b)); });
+      $('#mdOk', el).onclick = async () => {
+        const d = mdLeer(f);
+        if(!d){ toast(MD_TXT_ERR, 'error'); return; }
+        if(!sup && !tit.length && !prog){ toast('Elige tu programa: Seminario o Instituto.', 'error'); return; }
+        const b = $('#mdOk', el); b.disabled = true;
+        try{
+          if(sup) Object.assign(d, { programas:progs, periodo:mdPeriodo(progs[0]) });
+          else Object.assign(d, { programa:(tit[0] && tit[0].programa) || prog || '', clases:tit.map(c => c.id), periodo:'' });
+          await mdEnviar(rol, d);
+          setMyName(`${d.nombres} ${d.apellidos}`);
+          close(); toast('✓ Datos guardados. ¡Gracias!', 'ok');
+        }catch(e){ console.error(e); b.disabled = false; toast(mdErr(e), 'error', { ms:6000 }); }
+      };
+    }
+  });
+}
+// Consejeros y secretario (si quiere): nombre, celular y correo.
+const MD_CONS = [['c1', '1er consejero'], ['c2', '2do consejero'], ['sec', 'Secretario']];
+function mdConsHTML(cons = {}){
+  return MD_CONS.map(([r, l]) => { const p = cons[r] || {};
+    return `<fieldset class="dir-rol"><legend>${l}</legend><div class="dir-rol-g">
+      <input class="inp" data-cr="${r}" data-f="n" placeholder="Nombre completo" value="${esc(p.n || '')}" autocapitalize="words" aria-label="Nombre · ${l}">
+      <input class="inp" data-cr="${r}" data-f="c" type="tel" inputmode="tel" placeholder="Celular" value="${esc(p.c || '')}" aria-label="Celular · ${l}">
+      <input class="inp" data-cr="${r}" data-f="e" type="email" inputmode="email" placeholder="Correo (si quiere)" value="${esc(p.e || '')}" aria-label="Correo · ${l}"></div></fieldset>`; }).join('');
+}
+function mdLeerCons(el){
+  const cons = {}; let mal = '';
+  MD_CONS.forEach(([r, l]) => {
+    const p = {}; ['n', 'c', 'e'].forEach(f => { const i = $(`[data-cr="${r}"][data-f="${f}"]`, el); p[f] = i ? i.value.replace(/\s+/g, ' ').trim() : ''; });
+    if(p.c && p.c.replace(/\D/g, '').length < 9) mal = mal || `Revisa el celular del ${l.toLowerCase()}: debe tener 9 dígitos.`;
+    if(p.e && !MD_CORREO.test(p.e)) mal = mal || `Revisa el correo del ${l.toLowerCase()}.`;
+    if(p.n || p.c) cons[r] = p;
+  });
+  return { cons, mal };
+}
+// Líder aprobado que todavía no envió nada: lo que ya está en su unidad del directorio.
+async function mdPrellenarCons(el, correoIn){
+  try{
+    const r = await SB.rpc('directorio_mio'), L = SB.lider;
+    const u = (r.lideres || []).find(x => L.cargo === 'estaca' ? !x.barrio : nucleoBarrio(x.barrio) === nucleoBarrio(L.barrio));
+    if(!u || !u.datos) return;
+    MD_CONS.forEach(([k]) => ['n', 'c', 'e'].forEach(f => { const i = $(`[data-cr="${k}"][data-f="${f}"]`, el); if(i && !i.value && u.datos[k] && u.datos[k][f]) i.value = u.datos[k][f]; }));
+    if(correoIn && !correoIn.value && u.datos.lider && u.datos.lider.e) correoIn.value = u.datos.lider.e;
+  }catch(e){ console.warn('directorio_mio', e); }
+}
+function abrirMisConsejeros(){
+  const L = SB.lider; if(!L){ go('#/lider'); return; }
+  const md = (SB.misDatos || {}).lider || {};
+  const donde = [cargoLider(L.cargo), L.barrio, stakeShort(L.estaca)].filter(Boolean).join(' · ');
+  sheet(`${sheetHead('Tu presidencia en el directorio', esc(donde))}
+    <p class="hint" style="margin-top:0">Escribe los datos de tus consejeros y tu secretario para el directorio de Seminarios e Institutos. Si no los tienes a la mano, déjalos en blanco: puedes completarlos después${L.estado === 'aprobado' ? ' en tu panel, en <b>Directorio</b>' : ''}.</p>
+    <div class="field"><label>Tu correo (si quieres)</label><input class="inp" id="mcCorreo" type="email" inputmode="email" value="${esc(md.correo || '')}"></div>
+    <div class="dir-roles" id="mcCons">${mdConsHTML(md.consejeros || {})}</div>
+    ${L.estado === 'aprobado' ? '' : '<p class="hint">Pasarán al directorio cuando el administrador apruebe tus datos de líder.</p>'}
+    <div class="sh-foot"><button class="btn" data-close>Ahora no</button><button class="btn primary" id="mcOk">${ICON.save} Guardar</button></div>`, {
+    wide:true,
+    onMount(el, close){
+      if(!md.consejeros && L.estado === 'aprobado') mdPrellenarCons(el, $('#mcCorreo', el));
+      $('#mcOk', el).onclick = async () => {
+        const correo = $('#mcCorreo', el).value.trim(), { cons, mal } = mdLeerCons(el);
+        if(correo && !MD_CORREO.test(correo)){ toast('Revisa tu correo.', 'error'); return; }
+        if(mal){ toast(mal, 'error'); return; }
+        const b = $('#mcOk', el); b.disabled = true;
+        try{ await mdEnviar('lider', { correo, consejeros:cons }); close(); toast(L.estado === 'aprobado' ? '✓ Guardado en el directorio' : '✓ Guardado: pasará al directorio cuando el administrador te apruebe', 'ok', { ms:4500 }); }
+        catch(e){ console.error(e); b.disabled = false; toast(mdErr(e), 'error', { ms:6000 }); }
+      };
+    }
+  });
+}
+// Aviso en el inicio mientras falten sus datos.
+function mdCardHTML(){
+  const lid = mdRol() === 'lider';
+  return `<section class="section" id="mdCard"><button class="late-box anio-box" id="mdBtn"><span class="late-ico">📇</span><span class="ii"><b>${lid ? 'Completa los datos de tu presidencia' : 'Completa tus datos para el directorio'}</b><small>${lid ? 'Nombre y celular de tus consejeros y tu secretario, para el directorio de Seminarios e Institutos.' : 'Tu celular, estaca y barrio, para que el administrador de Seminarios e Institutos te tenga en su directorio.'}</small></span><span class="btn sm gold">Completar</span></button></section>`;
+}
+function mdBindHome(){
+  const b = $('#mdBtn'); if(b) b.onclick = () => abrirMisDatos();
+  // Una vez por sesión se abre sola (si no hay otra hoja abierta).
+  if(mdFalta() && !sessionStorage.getItem('ca_md_visto')){
+    sessionStorage.setItem('ca_md_visto', '1');
+    setTimeout(() => { if(!layer.children.length && mdFalta() && $('#mdCard')) abrirMisDatos(); }, 1500);
+  }
+}
+
 /* Desliza la vista hasta un elemento y lo hace parpadear 2 veces: "aquí es donde trabajas". */
 function resaltar(el){
   if(typeof el === 'string') el = $(el);
@@ -3303,16 +3476,13 @@ function resaltarNuevosEnInicio(){
 /* ---------- Supervisor: pide acceso a varias clases ---------- */
 function renderSupervisor(){
   CUR = { type:'supervisor', code:null };
-  const yo = LS.get('ca_supervisor', {});
-  const parts = String(myName()).trim().split(/\s+/);
+  // Lo que ya envió para el directorio, lo de su última solicitud o lo guardado en este celular.
+  const yo = mdPrevios('supervisor');
   const sel = new Map();
   app.innerHTML = topbar({ back:'#/', title:'Soy supervisor', sub:'Pide acceso a las clases que supervisas' }) + `<main class="wrap">
     <section class="card" id="supDatos"><h2>${ICON.users} 1. Tus datos</h2>
-      <form id="supF" autocomplete="off">
-        <div class="row2"><div class="field"><label>Nombres <span class="req">*</span></label><input name="nombres" value="${esc(yo.nombres || parts[0] || '')}" autocapitalize="words"></div><div class="field"><label>Apellidos <span class="req">*</span></label><input name="apellidos" value="${esc(yo.apellidos || parts.slice(1).join(' '))}" autocapitalize="words"></div></div>
-        <div class="field"><label>Número de celular <span class="req">*</span></label><input name="celular" type="tel" inputmode="tel" placeholder="Ej. 987 654 321" value="${esc(yo.celular || '')}"></div>
-        <div class="row2"><div class="field"><label>Estaca <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${PROG_STAKES.map(s => `<option value="${esc(s)}" ${s===yo.estaca?'selected':''}>${esc(stakeShort(s))}</option>`).join('')}</select></div><div class="field"><label>Barrio <span class="req">*</span></label><input name="barrio" autocapitalize="words" value="${esc(yo.barrio || '')}"></div></div>
-      </form></section>
+      <p class="hint" style="margin-top:0">Van al directorio del administrador de Seminarios e Institutos.</p>
+      <form id="supF" autocomplete="off">${mdCamposHTML(yo, 'sup')}</form></section>
     <section class="card"><h2>${ICON.search} 2. Maestros o clases que supervisas</h2>
       <p class="hint" style="margin-top:0">Escribe el nombre del maestro, el curso o el horario y toca <b>Agregar</b>. Puedes elegir varias clases.</p>
       <div class="search-box"><span class="si">${ICON.search}</span><input id="supQ" type="search" placeholder="Nombre del maestro o curso…" autocomplete="off" spellcheck="false"></div>
@@ -3324,6 +3494,7 @@ function renderSupervisor(){
       <button class="btn primary lg block" id="supGo">${ICON.chat} Notificar al Administrador</button>
     </section></main>`;
   bindTop();
+  mdBindCampos($('#supF'), 'sup');
   const paintSel = () => {
     $('#supSel').innerHTML = [...sel.values()].map(c => `<span class="sup-chip">${esc(prettyName(c.maestro))}${c.horario ? ' · '+esc(c.horario) : ''}<button data-quita="${c.id}" aria-label="Quitar">${ICON.x}</button></span>`).join('');
     $$('[data-quita]').forEach(b => b.onclick = () => { sel.delete(b.dataset.quita); paintSel(); buscar(); });
@@ -3351,10 +3522,8 @@ function renderSupervisor(){
   q.oninput = buscar;
   paintSel();
   $('#supGo').onclick = async () => {
-    const f = $('#supF'); const v = {}; $$('[name]', f).forEach(i => v[i.name] = i.value.trim());
-    const miss = ['nombres','apellidos','celular','estaca','barrio'].filter(k => !v[k] || (k === 'celular' && v[k].replace(/\D/g,'').length < 9));
-    $$('.field', f).forEach(x => x.classList.remove('err'));
-    if(miss.length){ miss.forEach(k => $(`[name=${k}]`, f).closest('.field').classList.add('err')); toast('Completa tus datos (*). El celular debe tener 9 dígitos.', 'error'); resaltar('#supDatos'); return; }
+    const v = mdLeer($('#supF'));
+    if(!v){ toast(MD_TXT_ERR, 'error'); resaltar('#supDatos'); return; }
     if(!sel.size){ toast('Agrega al menos un maestro o clase que supervisas.', 'error'); resaltar(q.closest('.card')); q.focus(); return; }
     if(!(await aceptarTerminos('supervisor'))) return;
     const b = $('#supGo'); b.disabled = true;
@@ -3364,6 +3533,9 @@ function renderSupervisor(){
       const r = await SB.rpc('solicitar_supervision', Object.assign({ clases:clases.map(c => c.id) }, v));
       LS.set('ca_supervisor', v); LS.set('ca_rol', 'supervisor');
       setMyName(`${v.nombres} ${v.apellidos}`);
+      // Al directorio del administrador, con los programas de las clases que supervisa.
+      const progs = [...new Set(clases.map(c => c.programa))].filter(p => p === 'S' || p === 'I');
+      await mdEnviar('supervisor', Object.assign({}, v, { programas:progs, periodo:mdPeriodo(progs[0]) })).catch(e => console.warn('directorio_enviar', e));
       SB.solicitudes = await SB.rpc('mis_solicitudes').catch(() => SB.solicitudes);
       const msg = `Hola 👋 Soy *${v.nombres} ${v.apellidos}*, supervisor de Seminarios e Institutos (${stakeShort(v.estaca)} · ${v.barrio}). Cel: ${v.celular}.\nAcabo de pedir acceso en Check-in Asistencia a ${clases.length === 1 ? 'esta clase' : `estas ${clases.length} clases`}:\n${clases.map(c => `• ${prettyName(c.maestro)} · ${[progLabel(c.programa), stakeShort(c.estaca), c.horario].filter(Boolean).join(' · ')}`).join('\n')}\n\nPor favor, revisa mi solicitud en *Solicitudes de acceso*. ¡Gracias!`;
       const wa = 'https://api.whatsapp.com/send?phone=' + ADMIN_WA + '&text=' + encodeURIComponent(msg);
@@ -3385,6 +3557,7 @@ async function renderLider(){
   CUR = { type:'lider', code:null };
   const L = SB.lider || null;
   const yo = Object.assign({}, LS.get('ca_lider', {}), L || {});
+  const md = (SB.misDatos || {}).lider || {};
   const parts = String(myName()).trim().split(/\s+/);
   let cargo = yo.cargo || 'estaca';
   const estacas = ENT.todas();
@@ -3400,11 +3573,24 @@ async function renderLider(){
         <div class="field"><label>Número de celular <span class="req">*</span></label><input name="celular" type="tel" inputmode="tel" placeholder="Ej. 987 654 321" value="${esc(yo.celular || '')}"><small class="hint">El administrador lo usa para confirmar tus datos y enviarte avisos.</small></div>
         <div class="row2"><div class="field"><label>Estaca o distrito <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${estacas.map(s => `<option value="${esc(s)}" ${nucleoEstaca(s) === nucleoEstaca(yo.estaca || '') ? 'selected' : ''}>${esc(stakeShort(s))}</option>`).join('')}</select></div>
           <div class="field" id="lidBarrioF"><label><span id="lidBarrioL">Barrio</span> <span class="req">*</span></label><input name="barrio" autocapitalize="words" value="${esc(yo.barrio || '')}"></div></div>
+        <div class="field"><label>Tu correo (si quieres)</label><input id="lidCorreo" type="email" inputmode="email" autocomplete="off" value="${esc(md.correo || '')}"></div>
       </form>
       <p class="hint" id="lidVe"></p>
-      <button class="btn primary lg block" id="lidGo">${ICON.chat} Enviar y avisar al Administrador</button>
+    </section>
+    <section class="card" id="lidConsC"><h2>${ICON.users} Tus consejeros y tu secretario <small style="font-weight:600;color:var(--muted)">(si quieres)</small></h2>
+      <p class="hint" style="margin-top:0">Para el directorio de Seminarios e Institutos. Si no los tienes a la mano, déjalos en blanco: puedes completarlos después.</p>
+      <div class="dir-roles" id="lidCons">${mdConsHTML(md.consejeros || {})}</div>
+      <button class="btn primary lg block" id="lidGo" style="margin-top:14px">${ICON.chat} Enviar y avisar al Administrador</button>
     </section></main>`;
   bindTop();
+  if(L && L.estado === 'aprobado' && !md.consejeros) mdPrellenarCons($('#lidCons'), $('#lidCorreo'));
+  // Aprobado y sin cambios en sus datos de líder: solo guarda (sin volver a pedir la aprobación).
+  const sinCambios = v => !!L && L.estado === 'aprobado' && ['cargo', 'nombres', 'apellidos', 'celular', 'estaca', 'barrio'].every(k => norm(v[k] || '') === norm(L[k] || ''));
+  const pintarGo = () => {
+    const f = $('#lidF'), v = { cargo }; $$('[name]', f).forEach(i => v[i.name] = i.value.trim()); if(cargo === 'estaca') v.barrio = '';
+    const b = $('#lidGo'); b.textContent = ''; b.insertAdjacentHTML('beforeend', sinCambios(v) ? `${ICON.save} Guardar` : `${ICON.chat} Enviar y avisar al Administrador`);
+  };
+  $$('#lidF [name]').forEach(i => i.addEventListener('input', pintarGo));
   const pintarCargo = () => {
     $$('#lidCargo button').forEach(b => b.classList.toggle('on', b.dataset.c === cargo));
     $('#lidBarrioF').style.display = cargo === 'estaca' ? 'none' : '';
@@ -3413,8 +3599,8 @@ async function renderLider(){
       ? 'Verás los informes de Seminarios e Institutos de <b>toda tu estaca o distrito</b>.'
       : `Verás los informes de Seminarios e Institutos <b>solo de tu ${cargo === 'rama' ? 'rama' : 'barrio'}</b>.`;
   };
-  $$('#lidCargo button').forEach(b => b.onclick = () => { cargo = b.dataset.c; pintarCargo(); });
-  pintarCargo();
+  $$('#lidCargo button').forEach(b => b.onclick = () => { cargo = b.dataset.c; pintarCargo(); pintarGo(); });
+  pintarCargo(); pintarGo();
   $('#lidGo').onclick = async () => {
     const f = $('#lidF'); const v = { cargo }; $$('[name]', f).forEach(i => v[i.name] = i.value.trim());
     if(cargo === 'estaca') v.barrio = '';
@@ -3422,13 +3608,27 @@ async function renderLider(){
     const miss = req.filter(k => !v[k] || (k === 'celular' && v[k].replace(/\D/g,'').length < 9));
     $$('.field', f).forEach(x => x.classList.remove('err'));
     if(miss.length){ miss.forEach(k => $(`[name=${k}]`, f).closest('.field').classList.add('err')); toast('Completa tus datos (*). El celular debe tener 9 dígitos.', 'error'); resaltar('#lidDatos'); return; }
+    // Correo y consejeros (no van en solicitar_lider: se guardan aparte para el directorio, migración 0064).
+    const correo = $('#lidCorreo').value.trim(), { cons, mal } = mdLeerCons($('#lidCons'));
+    if(correo && !MD_CORREO.test(correo)){ $('#lidCorreo').closest('.field').classList.add('err'); toast('Revisa tu correo.', 'error'); resaltar('#lidDatos'); return; }
+    if(mal){ toast(mal, 'error'); resaltar('#lidConsC'); return; }
+    const conCons = correo || Object.keys(cons).length || md.consejeros || md.correo;
+    const guardarCons = () => conCons || SB.misDatos ? mdEnviar('lider', { correo, consejeros:cons }) : Promise.resolve();
+    const b = $('#lidGo');
+    if(sinCambios(v)){
+      b.disabled = true;
+      try{ await SB.ensureSession(); await guardarCons(); toast('✓ Guardado en el directorio', 'ok'); go('#/'); }
+      catch(e){ console.error(e); toast(mdErr(e), 'error', { ms:6000 }); b.disabled = false; }
+      return;
+    }
     if(!(await aceptarTerminos('lider'))) return;
-    const b = $('#lidGo'); b.disabled = true;
+    b.disabled = true;
     try{
       await SB.ensureSession();
       await SB.rpc('solicitar_lider', v);
       LS.set('ca_lider', v); LS.set('ca_rol', 'lider');
       setMyName(`${v.nombres} ${v.apellidos}`);
+      await guardarCons().catch(e => console.warn('directorio_enviar', e));
       SB.lider = await SB.rpc('mi_lider').catch(() => Object.assign({ estado:'pendiente' }, v));
       SB.alcances = await SB.rpc('mis_alcances').catch(() => []);
       const donde = cargo === 'estaca' ? stakeShort(v.estaca) : `${v.barrio} · ${stakeShort(v.estaca)}`;
@@ -3474,6 +3674,18 @@ const PERMISOS_DEF = {
   lider_barrio:{ graduados:'ver', presidentes:'ver', progreso:'ver', jas:'ver' }
 };
 const permisoDe = (acc, inf) => ((SETTINGS.permisos || {})[acc] || {})[inf] || (PERMISOS_DEF[acc] || {})[inf] || 'no';
+// Correo y consejeros que el líder dejó para el directorio (lideres_admin, migración 0064): pasan al aprobarlo.
+const accConsTxt = l => {
+  const c = l.consejeros || {}, n = MD_CONS.filter(([k]) => c[k] && c[k].n).length;
+  return [l.correo ? 'Correo' : '', n ? `${n === 1 ? '1 dato' : n + ' datos'} de su presidencia` : ''].filter(Boolean).join(' · ') + (l.correo || n ? ' para el directorio' : '');
+};
+function accConsHTML(l){
+  const c = l.consejeros || {}, filas = MD_CONS.filter(([k]) => c[k] && (c[k].n || c[k].c)).map(([k, t]) => [t, c[k]]);
+  if(!filas.length && !l.correo) return '';
+  return `<div class="info-box acc-cons"><b>📇 Para el directorio</b> <small>(pasan al aprobarlo)</small>
+    ${l.correo ? `<div><span>Su correo</span>${esc(l.correo)}</div>` : ''}
+    ${filas.map(([t, p]) => `<div><span>${esc(t)}</span>${esc([mdNombreBonito(p.n), dirCelTxt(p.c), p.e].filter(Boolean).join(' · '))}</div>`).join('')}</div>`;
+}
 async function renderAccesos(){
   CUR = { type:'accesos', code:null };
   const prog = SB.entorno ? SB.entorno.programa : '';
@@ -3519,7 +3731,7 @@ async function renderAccesos(){
     const L = lista.filter(l => l.estado === filtro);
     box.innerHTML = `<div class="seg" style="margin-bottom:12px">${[['pendiente', 'Pendientes'], ['aprobado', 'Aprobados'], ['rechazado', 'Rechazados']].map(([k, t]) => `<button type="button" data-lf="${k}" class="${k === filtro ? 'on' : ''}">${t} (${n(k)})</button>`).join('')}</div>
       ${L.map((l, i) => `<div class="person lid-row" style="cursor:default"><span class="av">${esc(initials(l.nombres + ' ' + l.apellidos))}</span>
-        <span class="pi"><b>${esc(prettyName(l.nombres + ' ' + l.apellidos))}</b><small>${esc(cargoLider(l.cargo))} · ${esc(stakeShort(l.estaca))}${l.barrio ? ' · ' + esc(l.barrio) : ''} · ${esc(l.celular)}${l.creado_en ? ' · ' + esc(fechaCorta(l.creado_en)) : ''}</small></span>
+        <span class="pi"><b>${esc(prettyName(l.nombres + ' ' + l.apellidos))}</b><small>${esc(cargoLider(l.cargo))} · ${esc(stakeShort(l.estaca))}${l.barrio ? ' · ' + esc(l.barrio) : ''} · ${esc(l.celular)}${l.creado_en ? ' · ' + esc(fechaCorta(l.creado_en)) : ''}</small>${l.estado === 'pendiente' && accConsTxt(l) ? `<small class="lid-cons">📇 ${esc(accConsTxt(l))}</small>` : ''}</span>
         <span class="lid-acts"><button class="btn sm ghost" data-lwa="${i}" title="Escribirle por WhatsApp">${ICON.chat}</button>
         ${l.estado === 'aprobado' ? `<button class="btn sm" data-lno="${i}">Quitar acceso</button>`
           : `${l.estado === 'pendiente' ? `<button class="btn sm" data-lno="${i}">Rechazar</button>` : ''}<button class="btn sm primary" data-lok="${i}">${ICON.check} Aprobar</button>`}</span></div>`).join('')}`;
@@ -3541,6 +3753,7 @@ async function renderAccesos(){
       <div class="field"><label>Estaca</label><input class="inp" value="${esc(stakeShort(l.estaca))}" disabled></div>
       <div class="field" id="apBF"><label id="apBL">Barrio</label><input class="inp" id="apB" list="apBD" value="${esc(l.barrio)}" autocapitalize="words"><datalist id="apBD">${wards.map(w => `<option value="${esc(w)}">`).join('')}</datalist><small class="hint">Escríbelo como aparece en Wise: así coinciden sus alumnos.</small></div>
       <p class="hint" id="apVe"></p>
+      ${accConsHTML(l)}
       <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="apOk">${ICON.check} Aprobar</button></div>`, {
       onMount(el, close){
         const pc = () => { $$('#apC button', el).forEach(b => b.classList.toggle('on', b.dataset.c === cargo)); $('#apBF', el).style.display = cargo === 'estaca' ? 'none' : ''; $('#apBL', el).textContent = cargo === 'rama' ? 'Rama' : 'Barrio';
@@ -3633,6 +3846,7 @@ function homeOnlineHTML(){
       <p>La primera vez escribe tu nombre y elige tu clase. Después la encontrarás aquí mismo.</p>
       <button class="btn gold lg enter-btn" id="enterBtn">${ICON.book} Entrar a mi clase</button>
     </section><div class="grid2 home-side">${accionesHomeHTML()}</div></div>` : rolHeroHTML()}
+    ${!SB.admin && mdFalta() ? mdCardHTML() : ''}
     ${!SB.admin && mis.length && !clasesAbiertas().length ? nuevoPeriodoHTML() : ''}
     ${mis.filter(retrasoDe).map(c => { const r = retrasoDe(c); return `<section class="section"><button class="late-box" data-go="#/clase/${c.codigo}"><span class="late-ico">🔔</span><span class="ii"><b>Tienes asistencia atrasada</b><small>${esc(prettyName(c.maestro))} · ${esc(c.horario)}: ${r.sesiones} sesión${r.sesiones===1?'':'es'} sin marcar desde el ${esc(fmtDate(r.desde))}.</small></span><span class="btn sm gold">Marcar ahora</span></button></section>`; }).join('')}
     ${mis.length ? `<section class="section"><div class="section-h"><h2>Mis clases</h2><button class="btn sm ghost" data-go="#/entrar">Buscar otra</button></div>
@@ -3692,6 +3906,7 @@ function bindHomeOnline(){
   $$('[data-rol]').forEach(b => b.onclick = () => elegirRol(b.dataset.rol));
   const rc = $('#rolChg'); if(rc) rc.onclick = elegirOtroRol;
   const tc = $('#toColab'); if(tc) tc.onclick = () => resaltar('#colabZona');
+  if(!SB.admin) mdBindHome();
   const b = $('#enterBtn');
   // Con una sola clase abierta entra directo; si todas quedaron en periodos cerrados, a buscar la nueva.
   if(b) b.onclick = () => { const ab = clasesAbiertas(); ab.length === 1 ? go('#/clase/'+ab[0].codigo) : go('#/entrar'); };
@@ -4054,47 +4269,125 @@ function editarEntorno(x, despues){
 }
 
 /* ---------- Entrar a mi clase ---------- */
+/* El maestro escribe sus datos (nombre, celular, estaca y barrio: van al directorio, migración 0064) y, mientras
+   escribe su nombre, abajo aparece su clase para adoptarla. El administrador solo busca la clase. */
 function renderEntrar(){
   CUR = { type:'entrar', code:null };
+  const pide = !SB.admin, v = pide ? mdPrevios('maestro') : null;
   app.innerHTML = topbar({ back:'#/', title:'Entrar a mi clase', sub:'Seminarios e Institutos' }) + `<main class="wrap">
-    <section class="card"><h2>${ICON.search} ¿Cómo te llamas?</h2>
+    ${pide ? `<section class="card" id="enDatos"><h2>${ICON.users} 1. Tus datos</h2>
+      <p class="hint" style="margin-top:0">Escribe tu nombre y apellido como maestro de la clase: mientras escribes, abajo aparece tu clase. Tu celular, estaca y barrio van al directorio del administrador de Seminarios e Institutos.</p>
+      <form id="enF" autocomplete="off">${mdCamposHTML(v, 'en')}</form></section>
+    <section class="card" id="enClase"><h2>${ICON.search} 2. Tu clase</h2>
+      <p class="hint" style="margin-top:0">Toca <b>Es mi clase</b> en la tuya para adoptarla: quedará en tu inicio.</p>
+      <div id="tres" class="results"></div></section>`
+    : `<section class="card"><h2>${ICON.search} ¿Cómo te llamas?</h2>
       <p class="hint" style="margin-top:0">Escribe tu nombre y apellido como maestro de la clase.</p>
       <div class="search-box"><span class="si">${ICON.search}</span><input id="tq" type="search" placeholder="Nombre y apellido…" autocomplete="off" spellcheck="false" value="${esc(myName())}"></div>
-      <div id="tres" class="results" style="margin-top:12px"></div>
-    </section></main>`;
+      <div id="tres" class="results" style="margin-top:12px"></div></section>`}
+    </main>`;
   bindTop();
-  const q = $('#tq');
-  const run = debounce(() => buscarMiClase(q.value), 300);
-  q.oninput = run;
-  setTimeout(() => q.focus(), 100);
-  if(q.value) buscarMiClase(q.value);
+  if(!pide){
+    const q = $('#tq');
+    q.oninput = debounce(() => buscarMiClase(q.value), 300);
+    setTimeout(() => q.focus(), 100);
+    if(q.value) buscarMiClase(q.value);
+    return;
+  }
+  const f = $('#enF'); mdBindCampos(f, 'en');
+  const run = debounce(() => buscarMiClase(entNombre()), 300);
+  $('[name=nombres]', f).oninput = run; $('[name=apellidos]', f).oninput = run;
+  // Las clases de su estaca van primero.
+  $('[name=estaca]', f).addEventListener('change', () => buscarMiClase(entNombre()));
+  setTimeout(() => { const i = $(v.nombres ? '[name=apellidos]' : '[name=nombres]', f); if(i && !v.apellidos) i.focus(); }, 100);
+  buscarMiClase(entNombre());
+}
+// Nombre escrito en «Entrar a mi clase» (nombres y apellidos).
+const entNombre = () => { const f = $('#enF'); return f ? `${$('[name=nombres]', f).value} ${$('[name=apellidos]', f).value}`.replace(/\s+/g, ' ').trim() : ($('#tq') ? $('#tq').value : ''); };
+// Datos del maestro para el directorio, revisados (si faltan, los marca, avisa y devuelve null).
+function entDatos(){
+  const f = $('#enF'); if(!f) return {};
+  const d = mdLeer(f);
+  if(!d){ toast(MD_TXT_ERR, 'error'); resaltar('#enDatos'); }
+  return d;
+}
+async function entEnviarDatos(d, extra){
+  if(!d || !d.nombres) return;
+  const tit = (SB.mis || []).filter(x => x.tipo === 'titular').map(x => x.id);
+  try{ await mdEnviar('maestro', Object.assign({}, d, { clases:[...new Set([...(extra.clases || []), ...tit])], programa:extra.programa || '', periodo:'' })); }
+  catch(e){ console.warn('directorio_enviar', e); }
 }
 async function buscarMiClase(txt){
   const el = $('#tres'); if(!el) return;
-  if(norm(txt).length < 3){ el.innerHTML = '<p class="hint" style="margin:0 2px">Sigue escribiendo para ver las clases.</p>'; return; }
+  buscarMiClase.ult = txt;
+  const conDatos = !!$('#enF');
+  if(norm(txt).length < 3){ el.innerHTML = `<p class="hint" style="margin:0 2px">${conDatos ? 'Escribe tu nombre y apellido arriba para ver tu clase.' : 'Sigue escribiendo para ver las clases.'}</p>`; return; }
   try{
     await SB.ensureSession();
-    const list = await SB.rpc('buscar_clases', { texto:txt });
-    if($('#tq') && $('#tq').value !== txt) return;
-    if(!list.length){ el.innerHTML = `<div class="empty-hint"><p>No encontramos esa clase</p><small>Revisa cómo escribiste tu nombre o avísale al administrador.</small></div>`; return; }
+    let list = await SB.rpc('buscar_clases', { texto:txt });
+    if(buscarMiClase.ult !== txt) return;
+    const sinClase = conDatos ? `<button type="button" class="linkish" id="enSin" style="margin-top:10px">¿No está tu clase? Envía solo tus datos al administrador</button>` : '';
+    if(!list.length){ el.innerHTML = `<div class="empty-hint"><p>No encontramos esa clase</p><small>Revisa cómo escribiste tu nombre o avísale al administrador.</small></div>${sinClase}`; entBindSin(); return; }
+    const k = conDatos ? $('[name=estaca]', $('#enF')).value : '';
+    if(k) list = list.map((c, i) => ({ c, i, m:nucleoEstaca(c.estaca) === nucleoEstaca(k) ? 0 : 1 })).sort((a, b) => a.m - b.m || a.i - b.i).map(x => x.c);
     el.innerHTML = list.map((c, i) => `<div class="person" style="cursor:default"><span class="av">${esc(initials(c.maestro))}</span><span class="pi"><b>${esc(prettyName(c.maestro))}</b><small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}</small></span>${
       c.tengo_acceso ? `<button class="mk done" data-open="${c.codigo}">${ICON.check} Abrir</button>`
       : c.solicitud_pendiente ? `<span class="badge b-new">Solicitud enviada</span>`
       : c.adoptada ? `<button class="mk add" data-req="${i}">${ICON.lock} Pedir acceso</button>`
-      : `<button class="mk" data-adopt="${i}">Es mi clase</button>`}</div>`).join('');
-    $$('[data-open]', el).forEach(b => b.onclick = () => go('#/clase/'+b.dataset.open));
+      : `<button class="mk" data-adopt="${i}">Es mi clase</button>`}</div>`).join('') + sinClase;
+    $$('[data-open]', el).forEach(b => b.onclick = async () => {
+      // Ya es suya: igual guarda sus datos si los completó.
+      const d = conDatos ? mdLeer($('#enF')) : null, c = list.find(x => x.codigo === b.dataset.open);
+      if(d) await entEnviarDatos(d, { clases:c ? [c.id] : [], programa:c ? c.programa : '' });
+      go('#/clase/' + b.dataset.open);
+    });
     $$('[data-adopt]', el).forEach(b => b.onclick = () => adoptarClase(list[+b.dataset.adopt], txt));
-    $$('[data-req]', el).forEach(b => b.onclick = () => openSolicitud(list[+b.dataset.req]));
+    $$('[data-req]', el).forEach(b => b.onclick = () => {
+      const d = conDatos ? entDatos() : {}; if(!d) return;
+      openSolicitud(list[+b.dataset.req], d);
+    });
+    entBindSin();
   }catch(e){ console.error(e); el.innerHTML = `<div class="warn-box">${esc(errMsg(e))}</div>`; }
 }
+// «No está mi clase»: envía solo sus datos (con su programa) para que el administrador lo tenga en el directorio.
+function entBindSin(){
+  const b = $('#enSin'); if(!b) return;
+  b.onclick = () => {
+    const d = entDatos(); if(!d) return;
+    let prog = d.programa || mdLocal().programa || '';
+    sheet(`${sheetHead('Enviar mis datos', 'Sin clase por ahora')}
+      <p style="margin-top:0">Tus datos llegarán al directorio del administrador. Avísale que no encuentras tu clase: él la crea o la revisa.</p>
+      <div class="field"><label>Programa en el que enseñas <span class="req">*</span></label><div class="seg" id="esP">${['S', 'I'].map(p => `<button type="button" data-p="${p}" class="${p === prog ? 'on' : ''}">${progLabel(p)}</button>`).join('')}</div></div>
+      <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="esOk">${ICON.save} Enviar mis datos</button></div>`, {
+      onMount(el, close){
+        $$('#esP button', el).forEach(x => x.onclick = () => { prog = x.dataset.p; $$('#esP button', el).forEach(y => y.classList.toggle('on', y === x)); });
+        $('#esOk', el).onclick = async () => {
+          if(!prog){ toast('Elige tu programa.', 'error'); return; }
+          const ok = $('#esOk', el); ok.disabled = true;
+          try{
+            await mdEnviar('maestro', Object.assign({}, d, { programa:prog, clases:(SB.mis || []).filter(x => x.tipo === 'titular').map(x => x.id), periodo:mdPeriodo(prog) }));
+            setMyName(`${d.nombres} ${d.apellidos}`);
+            close(); toast('✓ Datos enviados al administrador', 'ok');
+            const msg = `Hola 👋 Soy *${d.nombres} ${d.apellidos}*, maestro de ${progLabel(prog)} (${stakeShort(d.estaca)} · ${d.barrio}). Cel: ${d.celular}.\nNo encuentro mi clase en Check-in Asistencia. ¿Me ayudas a revisarla? ¡Gracias!`;
+            if(await confirmBox('¿Le escribes al administrador por WhatsApp para que revise tu clase?', { title:'Avisar al administrador', ok:'Enviar WhatsApp', cancel:'Ahora no' })) waOpen(msg, ADMIN_WA);
+          }catch(e){ console.error(e); ok.disabled = false; toast(mdErr(e), 'error', { ms:6000 }); }
+        };
+      }
+    });
+  };
+}
 async function adoptarClase(c, nombre){
+  const d = entDatos(); if(!d) return;
+  if(d.nombres) nombre = `${d.nombres} ${d.apellidos}`;
   if(!(await confirmBox(`<b>${esc(prettyName(c.maestro))}</b><br>${esc([stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}<br><br>La clase quedará guardada en tu inicio y otra persona necesitará permiso del administrador para verla.`, { title:'¿Esta es tu clase?', ok:'Sí, es mi clase' }))) return;
   if(!(await aceptarTerminos('adoptar'))) return;
   try{
     setMyName(nombre);
     await SB.rpc('guardar_mi_nombre', { nombre_nuevo:nombre });
     const r = await SB.rpc('adoptar_clase', { clase:c.id });
-    if(r === 'ocupada'){ toast('Otra persona acaba de tomar esta clase. Puedes pedir acceso.', 'warn'); buscarMiClase(nombre); return; }
+    if(r === 'ocupada'){ toast('Otra persona acaba de tomar esta clase. Puedes pedir acceso.', 'warn'); buscarMiClase(entNombre() || nombre); return; }
+    LS.set('ca_rol', LS.get('ca_rol', '') || 'maestro');
+    await entEnviarDatos(d, { clases:[c.id], programa:c.programa });
     await abrirMiClase(c.id);
     toast('✓ Clase agregada a tu inicio', 'ok');
   }catch(e){ console.error(e); toast(errMsg(e), 'error'); }
@@ -4106,13 +4399,17 @@ async function abrirMiClase(id){
   // Entra directo a la clase; al volver al inicio por primera vez, la vista se desliza hasta ella y parpadea.
   if(mia){ marcarNuevoEnInicio('clase', mia.codigo); go('#/clase/'+mia.codigo); } else go('#/');
 }
-function openSolicitud(c){
+/* pre: los datos que el maestro ya escribió en «Entrar a mi clase» (nombres, apellidos, celular, estaca, barrio). */
+function openSolicitud(c, pre){
+  pre = pre || {};
   const parts = String(myName()).trim().split(/\s+/);
+  const nom = pre.nombres || parts[0] || '', ape = pre.nombres ? pre.apellidos : parts.slice(1).join(' ');
+  const est = PROG_STAKES.find(s => pre.estaca && nucleoEstaca(s) === nucleoEstaca(pre.estaca)) || c.estaca;
   sheet(`${sheetHead('Solicitar acceso', `Clase de ${esc(prettyName(c.maestro))} · ${esc(c.horario)}`)}
     <div class="info-box">Esta clase ya fue adoptada. <b>Si eres su maestro</b> y entras desde otro celular o la PC, escribe tu nombre y apellido: si tu apellido coincide con el de la clase, entrarás al instante y la clase quedará guardada en este dispositivo. Si no, el administrador revisará tu solicitud.</div>
     <form id="sf" autocomplete="off">
-      <div class="row2"><div class="field"><label>Nombres <span class="req">*</span></label><input name="nombres" value="${esc(parts[0] || '')}" autocapitalize="words"></div><div class="field"><label>Apellidos <span class="req">*</span></label><input name="apellidos" value="${esc(parts.slice(1).join(' '))}" autocapitalize="words"></div></div>
-      <div class="row2"><div class="field"><label>Estaca <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${PROG_STAKES.map(s => `<option value="${esc(s)}" ${s===c.estaca?'selected':''}>${esc(stakeShort(s))}</option>`).join('')}</select></div><div class="field"><label>Barrio <span class="req">*</span></label><input name="barrio" autocapitalize="words"></div></div>
+      <div class="row2"><div class="field"><label>Nombres <span class="req">*</span></label><input name="nombres" value="${esc(nom)}" autocapitalize="words"></div><div class="field"><label>Apellidos <span class="req">*</span></label><input name="apellidos" value="${esc(ape)}" autocapitalize="words"></div></div>
+      <div class="row2"><div class="field"><label>Estaca <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${PROG_STAKES.map(s => `<option value="${esc(s)}" ${s===est?'selected':''}>${esc(stakeShort(s))}</option>`).join('')}</select></div><div class="field"><label>Barrio <span class="req">*</span></label><input name="barrio" value="${esc(pre.barrio || '')}" autocapitalize="words"></div></div>
       <div class="field"><label>Programa <span class="req">*</span></label><select name="programa"><option value="S" ${c.programa==='S'?'selected':''}>Seminario</option><option value="I" ${c.programa==='I'?'selected':''}>Instituto</option></select></div>
     </form>
     <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Enviar solicitud</button></div>`, {
@@ -4130,12 +4427,18 @@ function openSolicitud(c){
           setMyName(`${v.nombres} ${v.apellidos}`);
           await SB.rpc('guardar_mi_nombre', { nombre_nuevo:`${v.nombres} ${v.apellidos}` });
           close();
-          if(r === 'acceso' || r === 'ya_tuya' || r === 'acceso_colaborador'){ guardarAcceso(c.id, v); toast(r === 'acceso_colaborador' ? '✓ El administrador ya te había dado acceso: entraste como colaborador' : '✓ Eres el maestro de esta clase: ya puedes usarla en este dispositivo', 'ok', { ms:5000 }); await abrirMiClase(c.id);
+          // Datos para el directorio: con la clase si entró como su maestro; si queda pendiente, se guardan en el
+          // celular y se le vuelven a pedir (ya llenos) cuando el administrador le dé acceso.
+          const dd = pre.nombres ? Object.assign({}, pre, { nombres:v.nombres, apellidos:v.apellidos, estaca:v.estaca, barrio:v.barrio }) : null;
+          if(r === 'acceso' || r === 'ya_tuya' || r === 'acceso_colaborador'){ guardarAcceso(c.id, v); toast(r === 'acceso_colaborador' ? '✓ El administrador ya te había dado acceso: entraste como colaborador' : '✓ Eres el maestro de esta clase: ya puedes usarla en este dispositivo', 'ok', { ms:5000 });
+            if(dd && r !== 'acceso_colaborador'){ LS.set('ca_rol', LS.get('ca_rol', '') || 'maestro'); await entEnviarDatos(dd, { clases:[c.id], programa:c.programa }); }
+            await abrirMiClase(c.id);
             const local = clasesLocales().find(x => x.esperando === c.id); if(local) await unirClaseLocal(local, c.id);
             return; }
+          if(dd) LS.set('ca_mis_datos', Object.assign({}, mdLocal(), { nombres:dd.nombres, apellidos:dd.apellidos, celular:dd.celular, estaca:dd.estaca, barrio:dd.barrio, programa:v.programa }));
           SB.solicitudes = await SB.rpc('mis_solicitudes');
           toast('✓ Solicitud enviada al administrador', 'ok');
-          if($('#tq')) buscarMiClase($('#tq').value);
+          if($('#tres')) buscarMiClase(entNombre());
         }catch(e){ console.error(e); toast(errMsg(e), 'error'); }
       };
     }
@@ -5691,6 +5994,150 @@ async function dirSincronizar(rows){
   for(let i = 0; i < cambios.length; i += 400){ const r = await SB.rpc('directorio_maestros_guardar', { filas:cambios.slice(i, i + 400), modo:'sync' }); n += (r && r.n) || 0; }
   return { n, nuevos:cambios.filter(c => c.nuevo).length };
 }
+/* ---------- Datos que dejaron maestros y supervisores (migración 0064) ----------
+   Al abrir el directorio, la app del administrador pasa a sus filas lo que todavía no pasó: lo que enviaron desde
+   la app (Entrar a mi clase, Soy supervisor, su inicio) y lo que ya habían dejado antes (solicitudes de supervisión,
+   pedidos de acceso del maestro a su propia clase y los formatos OMSE y de reembolso).
+   - Se une con la fila del mismo maestro (por su clase y su nombre, aunque esté escrito distinto).
+   - Celular y barrio: se completan si faltan; si ya hay otros, solo los cambia un dato más nuevo que la fila.
+     Quedan fijos (manual): el llenado automático ya no los cambia.
+   - Supervisores (no salen de las clases): si no están, se agregan con el periodo en que dejaron sus datos.
+   - Cada dato pasa una sola vez (directorio_fuentes_aplicadas); el que no se pudo ubicar se vuelve a intentar. */
+const mdNombreBonito = t => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s && (s === s.toUpperCase() || s === s.toLowerCase()) ? titleCase(s) : s; };
+const dirCelOk = c => { const s = String(c || '').replace(/\s+/g, ' ').trim(); return s.replace(/\D/g, '').length >= 9 ? s : ''; };
+// Estaca y barrio de un texto libre ("Barrio Los Álamos, Estaca Ica"): la estaca por su nombre; el barrio, por los de
+// esa estaca (o, si no dice la estaca, por el único barrio con ese nombre).
+function dirUbicacion(txt){
+  let t = ' ' + norm(txt).replace(/\bnasca\b/g, 'nazca') + ' ';
+  if(!t.trim()) return { estaca:'', barrio:'' };
+  let k = '', len = 0;
+  PROG_STAKES.forEach(s => { const c = nucleoEstaca(s); if(c && t.includes(' ' + c + ' ') && c.length > len){ k = s; len = c.length; } });
+  if(k){ const c = nucleoEstaca(k), re = new RegExp(`\\b(estaca|distrito|stake|district)\\s+${c}\\b`); t = ' ' + (re.test(t) ? t.replace(re, ' ') : t.replace(new RegExp(`\\b${c}\\b(?!.*\\b${c}\\b)`), ' ')) + ' '; }
+  const tb = ' ' + nucleoBarrio(t) + ' ';
+  let b = '', bl = 0, bk = '', dudoso = false;
+  (k ? [k] : PROG_STAKES).forEach(s => wardsOf(s).forEach(w => {
+    const n = nucleoBarrio(w); if(!n || !tb.includes(' ' + n + ' ')) return;
+    if(n.length > bl){ b = dirBarrioTxt(w); bl = n.length; bk = s; dudoso = false; } else if(n.length === bl && s !== bk) dudoso = true;
+  }));
+  if(dudoso && !k) return { estaca:'', barrio:'' };
+  return { estaca:k || bk, barrio:b };
+}
+// Barrio como está en la base de personas (si es uno de esa estaca) o como lo escribió.
+const dirBarrioDe = (k, b) => { const nb = nucleoBarrio(b); if(!nb) return ''; const w = k ? wardsOf(k).find(x => nucleoBarrio(x) === nb) : ''; return w ? dirBarrioTxt(w) : mdNombreBonito(dirBarrioTxt(b)); };
+// Periodo ("AAAA-N") de la fecha en que dejó sus datos; si es de un año anterior, el periodo actual.
+function dirPerDeFecha(prog, f){
+  const hoy = todayISO(); if(!f || f.slice(0, 4) < hoy.slice(0, 4)) f = hoy;
+  const ps = periodsOf(prog).slice().sort((a, b) => a.s.localeCompare(b.s));
+  const p = ps.find(x => f >= x.s && f <= x.e) || ps.filter(x => x.s <= f).pop() || currentPeriod(prog);
+  return p ? dirPerKey(prog, p) : '';
+}
+// A quién del directorio se refiere cada dato: [{ prog, estaca, nombre, alt, celular, barrio, cargo, crear, per }].
+function dirCandidatos(it){
+  const d = it.datos || {}, fecha = String(it.version || '').slice(0, 10), out = [];
+  const sup = it.rol === 'supervisor', escrito = mdNombreBonito(d.nombre || `${d.nombres || ''} ${d.apellidos || ''}`);
+  const per = prog => /^\d{4}-[1-6]$/.test(d.periodo || '') && it.origen === 'app' ? d.periodo : dirPerDeFecha(prog, fecha);
+  const poner = (prog, kTxt, extra) => {
+    const k = estacaCanon(kTxt || '') || (kTxt ? dirUbicacion(kTxt).estaca : '');
+    if(kTxt && !k && !extra.sinEstaca) return;
+    out.push(Object.assign({ prog, estaca:k, nombre:escrito, alt:'', celular:dirCelOk(d.celular), barrio:dirBarrioDe(k, d.barrio), cargo:sup ? 'supervisor' : 'maestro', crear:false }, extra));
+  };
+  if(it.origen === 'app' && it.rol === 'maestro'){
+    const cl = (d.clases || []).filter(c => c && (c.programa === 'S' || c.programa === 'I') && c.maestro);
+    // Por su clase (el nombre del maestro como está en la clase) y, si no, por el que escribió.
+    cl.forEach(c => poner(c.programa, c.estaca, { nombre:mdNombreBonito(rollANombre(c.maestro)), alt:escrito, crear:true, per:per(c.programa),
+      barrio:dirBarrioDe(estacaCanon(c.estaca), d.barrio || c.barrio) }));
+    if(!cl.length && (d.programa === 'S' || d.programa === 'I')) poner(d.programa, d.estaca, { crear:true, per:per(d.programa) });
+  }else if(it.origen === 'app' || it.origen === 'supervision'){
+    const ps = it.origen === 'app' ? (d.programas || []).filter(p => p === 'S' || p === 'I') : [d.programa].filter(p => p === 'S' || p === 'I');
+    (ps.length ? ps : ['S']).forEach(p => poner(p, d.estaca, { crear:true, per:per(p) }));
+  }else if(it.origen === 'acceso'){
+    // Solo si quien pidió acceso es el maestro de la clase (su nombre coincide con el de la clase).
+    const cm = presMaeClave(d.maestro), yo = presMaeClave(escrito);
+    if(cm && yo && (cm === yo || dirMismo([{ clave:cm }], yo))) poner(d.programa, d.estaca, { nombre:mdNombreBonito(rollANombre(d.maestro)), alt:escrito, celular:'' });
+  }else if(it.origen === 'omse'){
+    if(d.otro && !d.programa && !sup) return out;
+    const u = dirUbicacion(d.ubicacion);
+    const prog = d.programa === 'S' || d.programa === 'I' ? d.programa : '';
+    // Sin programa se busca en los dos; el supervisor que no está se agrega en Seminario (como en la app).
+    const pn = prog || (sup ? 'S' : '');
+    out.push({ prog, progNuevo:pn, estaca:u.estaca, nombre:escrito, alt:'', celular:dirCelOk(d.celular), barrio:u.barrio, cargo:sup ? 'supervisor' : 'maestro', crear:!!(pn && u.estaca), per:pn ? dirPerDeFecha(pn, fecha) : '' });
+  }else if(it.origen === 'reembolso'){
+    // Sin programa: se busca por su nombre en su estaca, en los dos programas. No se agrega si no está.
+    poner('', d.estaca, { sinEstaca:true });
+  }
+  return out.filter(c => presMaeClave(c.nombre));
+}
+// Filas del directorio de esa persona: por su nombre exacto (en su programa y estaca; sin programa, en los dos) o,
+// si no, por el mismo nombre escrito distinto. Sin estaca, solo si el nombre está en una sola estaca.
+function dirBuscarFilas(rows, c){
+  const progs = c.prog ? [c.prog] : ['S', 'I'], claves = [...new Set([c.nombre, c.alt].filter(Boolean).map(presMaeClave).filter(Boolean))];
+  const out = [];
+  progs.forEach(p => {
+    const L = rows.filter(r => r.programa === p && (!c.estaca || nucleoEstaca(r.estaca) === nucleoEstaca(c.estaca)));
+    let hit = null;
+    for(const k of claves){ const ex = L.filter(r => r.clave === k); if(ex.length === 1){ hit = ex[0]; break; } if(ex.length > 1) return; }
+    if(!hit) for(const k of claves){ hit = dirMismo(L, k); if(hit) break; }
+    if(hit) out.push(hit);
+  });
+  return out;
+}
+async function dirAplicarFuentes(rows){
+  let items;
+  try{ items = await SB.rpc('directorio_fuentes_admin'); }
+  catch(e){ if(dirFaltaMig(e)) return { n:0, nuevos:0, sinMig:true }; throw e; }
+  if(!Array.isArray(items) || !items.length) return { n:0, nuevos:0 };
+  const W = new Map(), base = new Map((rows || []).map(r => [r.id, r]));   // filas que cambian (copia) por id
+  const nuevas = new Map();                                                // filas nuevas por programa|estaca|clave
+  const kDe = (p, k, cl) => p + '|' + nucleoEstaca(k) + '|' + cl;
+  const listo = [];                                                         // [{ it, claves }]
+  // Las filas cambian solo en celular, barrio y periodos (no en programa, estaca ni clave): se buscan en las de antes.
+  const vista = () => (rows || []).concat([...nuevas.values()]);
+  items.forEach(it => {
+    const cands = dirCandidatos(it), claves = [];
+    let ok = true;
+    cands.forEach(c => {
+      const fs = dirBuscarFilas(vista(), c);
+      if(!fs.length){
+        const k = estacaCanon(c.estaca), p = c.prog || c.progNuevo || '';
+        if(!c.crear || !k || !(p === 'S' || p === 'I') || !c.per){ ok = false; return; }
+        const cl = presMaeClave(c.nombre), key = kDe(p, k, cl);
+        nuevas.set(key, { id:null, programa:p, estaca:k, clave:cl, nombre:c.nombre, celular:c.celular, barrio:c.barrio,
+          periodos:{ [c.per]:[] }, manual:{ nombre:true, celular:!!c.celular, barrio:!!c.barrio }, oculto:false, cargo:c.cargo, _nueva:true });
+        claves.push(key); return;
+      }
+      fs.forEach(r0 => {
+        if(r0._nueva){   // la agregó un dato anterior de esta misma vuelta: se completa
+          if(c.celular) r0.celular = c.celular, r0.manual.celular = true;
+          if(c.barrio) r0.barrio = c.barrio, r0.manual.barrio = true;
+          if(c.cargo === 'supervisor' && r0.cargo === 'supervisor' && c.per && !r0.periodos[c.per]) r0.periodos[c.per] = [];
+          claves.push(kDe(r0.programa, r0.estaca, r0.clave)); return;
+        }
+        if(r0.oculto) return;   // quitado del directorio: no se toca
+        const orig = base.get(r0.id) || r0, w = W.get(r0.id) || JSON.parse(JSON.stringify(orig));
+        const masNuevo = String(it.version || '') > String(orig.actualizado_en || '');
+        let cambio = false;
+        if(c.celular && !dirCelIgual(c.celular, w.celular) && (!w.celular || masNuevo)){ w.celular = c.celular; w.manual = Object.assign({}, w.manual, { celular:true }); cambio = true; }
+        if(c.barrio && nucleoBarrio(c.barrio) !== nucleoBarrio(w.barrio) && (!w.barrio || masNuevo)){ w.barrio = c.barrio; w.manual = Object.assign({}, w.manual, { barrio:true }); cambio = true; }
+        if(c.cargo === 'supervisor' && (w.cargo || 'maestro') === 'supervisor' && c.per && !(w.periodos || {})[c.per]){ w.periodos = Object.assign({}, w.periodos, { [c.per]:[] }); cambio = true; }
+        if(cambio){ W.set(r0.id, w); claves.push(kDe(w.programa, w.estaca, w.clave)); }
+      });
+    });
+    if(ok) listo.push({ it, claves });
+  });
+  // Guarda las filas que cambiaron y las nuevas.
+  const filas = [...W.values()].map(w => ({ id:w.id, programa:w.programa, estaca:w.estaca, clave:w.clave, nombre:w.nombre, celular:w.celular || '', barrio:w.barrio || '',
+      periodos:w.periodos || {}, manual:w.manual || {}, oculto:!!w.oculto, cargo:w.cargo || 'maestro' }))
+    .concat([...nuevas.values()].map(({ _nueva, ...f }) => f));
+  const guardadas = new Set();
+  for(let i = 0; i < filas.length; i += 300){
+    const res = await SB.rpc('directorio_maestros_guardar', { filas:filas.slice(i, i + 300), modo:'editar' });
+    ((res && res.filas) || []).forEach(g => guardadas.add(kDe(g.programa, g.estaca, g.clave)));
+  }
+  // Pasan los datos que quedaron guardados (o que no cambiaban nada).
+  const hechos = listo.filter(x => x.claves.every(k => guardadas.has(k))).map(x => ({ ref:x.it.ref, version:x.it.version }));
+  for(let i = 0; i < hechos.length; i += 2000) await SB.rpc('directorio_fuentes_aplicadas', { items:hechos.slice(i, i + 2000) });
+  return { n:guardadas.size, nuevos:[...nuevas.keys()].filter(k => guardadas.has(k)).length };
+}
 async function renderInformeDirectorio(tab){
   const YO = CUR = { type:'informe-dir', code:null };
   if(tab === 'lideres') DIR.tab = 'lid'; else if(tab === 'maestros') DIR.tab = 'mae';
@@ -5719,8 +6166,13 @@ async function renderInformeDirectorio(tab){
     try{
       const r = await dirSincronizar(S.mae);
       if(r.n) await cargarMae();
+      // Y lo que dejaron los maestros y supervisores (migración 0064; sin ella no hace nada).
+      const f = await dirAplicarFuentes(S.mae).catch(e => { console.warn('directorio_fuentes', e); return { n:0, nuevos:0 }; });
+      if(f.n) await cargarMae();
       S.sync = 'ok';
-      if(avisar || r.nuevos) toast(r.n ? `✓ Directorio al día${r.nuevos ? ` · ${r.nuevos} maestro${r.nuevos === 1 ? '' : 's'} nuevo${r.nuevos === 1 ? '' : 's'}` : ''}` : 'El directorio ya estaba al día', 'ok');
+      const nv = r.nuevos + f.nuevos, act = f.n - f.nuevos;
+      const txt = [nv ? `${nv} nuevo${nv === 1 ? '' : 's'}` : '', act > 0 ? `${act} completado${act === 1 ? '' : 's'} con los datos que dejaron` : ''].filter(Boolean).join(' · ');
+      if(avisar || nv || f.n) toast(r.n || f.n ? `✓ Directorio al día${txt ? ' · ' + txt : ''}` : 'El directorio ya estaba al día', 'ok', { ms:4500 });
     }catch(e){ console.error(e); S.sync = 'error'; S.syncErr = dirFaltaMig(e) ? DIR_MIG : errMsg(e); }
     paint();
   };
@@ -5744,7 +6196,7 @@ function dirPintarMaestros(body, S, ctx){
   const deEst = r => !DIR.k || nucleoEstaca(r.estaca) === nucleoEstaca(DIR.k);
   const cuenta = t => base.filter(r => deEst(r) && (!t || (r.periodos || {})[A + '-' + t])).length;
   const sel = (id, val, ops) => `<select class="inp" id="${id}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  const estado = S.sync === 'leyendo' ? `<span class="dir-sync">${ICON.refresh} Buscando maestros nuevos en las clases de la app, el Class Roll y Programados…</span>`
+  const estado = S.sync === 'leyendo' ? `<span class="dir-sync">${ICON.refresh} Buscando maestros nuevos en las clases de la app, el Class Roll, Programados y los datos que dejaron…</span>`
     : S.sync === 'error' ? `<span class="dir-sync err">No se pudo completar solo: ${esc(S.syncErr || '')}</span>` : '';
   body.innerHTML = `<section class="card"><div class="inf-top"><div><h2 style="margin:0">Directorio de maestros</h2>
         <p class="meta" style="margin:2px 0 0">${esc(progLabel(prog))} · ${A} · ${prog === 'S' ? '2 periodos' : '3 periodos'} en el año</p></div>
