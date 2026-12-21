@@ -714,6 +714,66 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .dir-mae li,.dir-mae-l li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--soft)}
 .dir-mae li .ii,.dir-mae-l li .ii{flex:1;min-width:0}
 .dir-mae li small,.dir-mae-l li small{display:block;color:var(--muted);font-size:12.5px}
+.dir-sup{display:inline-block;margin-left:6px;border-radius:99px;padding:1px 8px;font:800 11px 'Manrope';background:#E8EEFB;color:var(--blue-2);vertical-align:middle}
+.dir-per.sup{grid-template-columns:1fr}
+/* Resumen de reembolsos a maestros y supervisores */
+.rmb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.rmb-kpis .kpi b{font-size:18px}
+@media(max-width:720px){.rmb-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rmb-hoy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:12px;background:#FFF8E6;border:1px solid #F2DFA6;font-size:13.5px}
+.rmb-hoy>svg{width:18px;height:18px;color:var(--gold-ink,#8a5a00);flex-shrink:0}
+.rmb-hoy span{flex:1;min-width:180px}
+.rmb-t{font-size:13px}
+.rmb-t th{white-space:normal;line-height:1.2;font-size:12px;padding:7px 6px;min-width:74px}
+.rmb-t th.l{min-width:250px}
+.rmb-t td{padding:3px 4px}
+.rmb-t td.l{white-space:normal;min-width:250px;max-width:320px;padding:5px 8px;box-shadow:inset 0 -1px 0 var(--border-2),inset -1px 0 0 var(--border-2)}
+.rmb-t td.l small{font-size:11.5px}
+.rmb-t tbody tr{cursor:default}
+.rmb-t tbody tr:hover td{background:inherit}
+.rmb-t tbody tr[data-p]:hover td{background:var(--soft)}
+.rmb-t td.rmb-pr{font-size:12.5px;color:var(--muted);font-weight:600;text-align:left;padding-left:10px}
+.rmb-t td.rmb-pr.sup{color:var(--blue-2)}
+.rmb-t td.rmb-pag{font-weight:800}
+.rmb-t tr.rmb-est td{background:#FBE7D8;font-weight:700;font-size:12.5px;border-top:2px solid #F1C9AB}
+.rmb-t tr.rmb-est td.l{background:#FBE7D8}
+.rmb-t tr.rmb-est td.l small{display:inline;font-weight:600}
+.rmb-t tr.rmb-tot td{background:var(--soft);font-weight:800;border-top:2px solid var(--border-2)}
+.rmb-t tr.rmb-tot td.l{background:var(--soft)}
+.rmb-nom{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);text-align:left;cursor:pointer}
+.rmb-nom:hover{color:var(--blue-2);text-decoration:underline}
+.rmb-in{width:74px;border:1px solid transparent;border-radius:8px;padding:6px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;background:transparent;color:inherit}
+.rmb-in:hover{border-color:var(--line);background:#fff}
+.rmb-in:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(36,83,200,.15)}
+.rmb-in.hoy{background:#FFF3C4;border-color:#EBCF6E}
+.rmb-in.om{font-weight:700}
+.rmb-in.guardando{opacity:.55}
+.rmb-info{position:sticky;bottom:0;z-index:2;margin-top:8px;padding:9px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 -6px 16px -10px rgba(19,35,63,.35);font-size:13px}
+.rmb-dirbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--soft);margin:4px 0 12px}
+.rmb-dirbox .ii{flex:1;min-width:180px}.rmb-dirbox small{display:block;font:800 11.5px 'Manrope';color:var(--muted)}
+.rmb-h4{margin:6px 0 8px;font-size:14px}
+.rmb-meses{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.rmb-meses li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:7px 10px;border-radius:10px;background:var(--soft);font-size:13.5px}
+.rmb-meses li small{color:var(--muted)}
+.rmb-meses li.tot{background:#EEF3FC}
+.rmb-corr{display:grid;gap:8px}
+.rmb-cl{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;font-weight:600;font-size:13.5px}
+.rmb-nm{display:grid;grid-template-columns:1fr 90px 110px;gap:8px}
+.rmb-dep{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:11px 13px;border-radius:12px;background:#FFF8E6;border:1px solid #F2DFA6;font-size:13.5px}
+.rmb-dep>span:first-child{flex:1;min-width:220px}
+.rmb-dep.ok{background:var(--green-50);border-color:#BFE3CB}
+.rmb-dep svg{width:16px;height:16px;vertical-align:-3px}
+.rmb-dep-f{display:flex;gap:8px;flex-wrap:wrap}
+.rmb-dep-f .inp{width:auto}
+.rmb-pt td.rmb-ml{white-space:nowrap;line-height:1.6}
+.rmb-pt td.rmb-avc{white-space:nowrap}
+.rmb-pt tbody tr[data-p]{cursor:pointer}
+.rmb-wa{background:var(--green);color:#fff;border-color:var(--green)}
+.rmb-wa:hover{filter:brightness(1.08)}
+.rmb-wa .wa-ico{width:15px;height:15px}
+.rmb-av{color:var(--green);font-weight:700;font-size:12.5px;margin-right:8px}
+.rmb-re{font-size:12.5px}
+.rmb-pl small{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 /* Comentarios de líderes en Graduados */
 .gr-cm{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-weight:700;font-size:11px;color:#1F7A4D;background:#E6F3EC;border-radius:99px;padding:1px 7px 1px 5px;vertical-align:1px}
 .gr-cm svg{width:12px;height:12px}
@@ -3593,7 +3653,7 @@ function adminMenuHTML(){
       it('#/alertas', 'users', 'g', 'Alertas de base', 'Alumnos sin coincidencia con la base de personas', 'alertas')
     ],
     inf: [
-      it('#/informes', 'download', 't', 'Informes', 'Centros JAS, Progreso de maestro, Graduados, Directorio y más', 'comentarios', 'Comentarios de líderes sin atender'),
+      it('#/informes', 'download', 't', 'Informes', 'Centros JAS, Progreso de maestro, Graduados, Directorio, Reembolsos y más', 'comentarios', 'Comentarios de líderes sin atender'),
       SB.entorno ? it('#/formatos', 'list', 'g', 'Formatos recibidos', 'OMSE y solicitudes de reembolso que firmaron los maestros · descarga el PDF', 'formatos', 'Sin ver') : ''
     ],
     aj: [
@@ -4962,6 +5022,7 @@ const INFORMES = [
   { id:'cursos', t:'Elección de cursos', s:'Institutos · enlace para que cada maestro elija curso, día y hora del próximo periodo sin cruzarse en su estaca, y quiénes faltan', ico:'book' },
   { id:'graduados', t:'Graduados', s:'Seminarios e Institutos · candidatos a graduación por año y estaca, su avance curso por curso con la asistencia del curso del año, y un enlace para cada estaca', ico:'grad' },
   { id:'directorio', t:'Directorio', s:'Maestros por año y periodo (celular, barrio, estaca y curso) y líderes de cada estaca, barrio y rama con sus consejeros y secretario', ico:'list' },
+  { id:'reembolsos', t:'Resumen de reembolsos a maestros y supervisores', s:'Registro mes a mes por estaca (monto OMSE, proyectado y pagado) con el Excel del formato oficial, y planillas por fecha para avisar por WhatsApp cuando se deposite', ico:'ticket' },
   { id:'regional', t:'Resumen regional', s:'Todos los programas lado a lado · inscripción, Audit (% de retraso) y Centros JAS, con detalle por estaca', ico:'eye', general:true }
 ];
 function renderInformes(){
@@ -5519,6 +5580,9 @@ const dirUnidadTxt = u => u.barrio ? `${u.cargo === 'rama' ? 'Rama' : 'Barrio'} 
 const dirWaBtn = c => { const p = normPhone(c); return p ? `<a class="dir-wa" href="https://api.whatsapp.com/send?phone=${p}" target="_blank" rel="noopener" title="Escribir por WhatsApp" data-stop>${ICON.wa}</a>` : ''; };
 const dirTel = c => { const p = normPhone(c); return p ? `<a class="dir-tel" href="tel:+${p}" data-stop>${esc(dirCelTxt(c))}</a>` : esc(String(c || '')); };
 const dirMail = e => e ? `<a class="dir-mail" href="mailto:${esc(e)}" data-stop>${esc(e)}</a>` : '';
+// Programa de una persona del directorio: "Seminario" o, si es supervisor (migración 0063), "Supervisor de Seminario".
+const dirEsSup = m => !!m && m.cargo === 'supervisor';
+const dirProgTxt = m => (dirEsSup(m) ? 'Supervisor de ' : '') + progLabel(m.programa);
 // Cursos de un maestro en el año que se ve (de todos sus periodos, sin repetir).
 const dirCursosAnio = (m, y) => [...new Set(Object.entries(m.periodos || {}).filter(([k]) => k.startsWith(y + '-')).flatMap(([, l]) => l || []))];
 // Consejeros y secretario con algún dato (de 3).
@@ -5671,7 +5735,7 @@ function dirPintarMaestros(body, S, ctx){
     : S.sync === 'error' ? `<span class="dir-sync err">No se pudo completar solo: ${esc(S.syncErr || '')}</span>` : '';
   body.innerHTML = `<section class="card"><div class="inf-top"><div><h2 style="margin:0">Directorio de maestros</h2>
         <p class="meta" style="margin:2px 0 0">${esc(progLabel(prog))} · ${A} · ${prog === 'S' ? '2 periodos' : '3 periodos'} en el año</p></div>
-        <div class="btn-row dir-acts"><button class="btn sm" id="dmNuevo">${ICON.userPlus} Agregar maestro</button><button class="btn sm" id="dmXls">${ICON.download} Excel</button><button class="btn sm ghost" id="dmSync" title="Volver a buscar maestros nuevos">${ICON.refresh} Actualizar</button></div></div>
+        <div class="btn-row dir-acts"><button class="btn sm" id="dmNuevo">${ICON.userPlus} Agregar maestro o supervisor</button><button class="btn sm" id="dmXls">${ICON.download} Excel</button><button class="btn sm ghost" id="dmSync" title="Volver a buscar maestros nuevos">${ICON.refresh} Actualizar</button></div></div>
       <div class="pg-f">
         <label>Programa${sel('dmProg', prog, [['S', 'Seminario'], ['I', 'Instituto']])}</label>
         <label>Año${sel('dmAnio', A, anios.map(y => [y, y]))}</label>
@@ -5688,11 +5752,11 @@ function dirPintarMaestros(body, S, ctx){
   const pintarTabla = () => {
     const q = norm(DIR.q), qd = String(DIR.q || '').replace(/\D/g, ''), per = DIR.quitados ? '' : DIR.per;
     let L = base.filter(r => deEst(r) && (!per || cursos(r, per)));
-    if(q) L = L.filter(r => norm([r.nombre, r.barrio, stakeShort(r.estaca), r.celular, ...Object.values(r.periodos || {}).flat()].join(' ')).includes(q) || (qd.length >= 3 && String(r.celular || '').replace(/\D/g, '').includes(qd)));
+    if(q) L = L.filter(r => norm([r.nombre, r.barrio, stakeShort(r.estaca), r.celular, dirEsSup(r) ? 'supervisor' : '', ...Object.values(r.periodos || {}).flat()].join(' ')).includes(q) || (qd.length >= 3 && String(r.celular || '').replace(/\D/g, '').includes(qd)));
     L.sort((a, b) => stakeShort(a.estaca).localeCompare(stakeShort(b.estaca), 'es') || prettyName(a.nombre).localeCompare(prettyName(b.nombre), 'es'));
     ultima = L;
     const celda = (r, t) => { const l = cursos(r, t); return l ? `<td class="dir-pc"><b>✓</b>${l.length ? `<small>${esc(l.join(' · '))}</small>` : ''}</td>` : '<td class="dir-pc"><span class="muted">—</span></td>'; };
-    const man = r => r.manual && Object.keys(r.manual).length ? '<small>✎ con datos escritos a mano</small>' : '';
+    const man = r => (dirEsSup(r) ? '<span class="dir-sup">Supervisor</span>' : '') + (r.manual && Object.keys(r.manual).length ? '<small>✎ con datos escritos a mano</small>' : '');
     $('#dmN').textContent = `${L.length} maestro${L.length === 1 ? '' : 's'}`;
     $('#dmT').innerHTML = L.length ? `<div class="inf-scroll"><table class="pg-t dir-t"><thead><tr><th class="l">Maestro</th><th>Celular</th><th class="tl">Barrio</th><th class="tl">Estaca</th>${per ? '<th class="tl">Curso</th>' : DIR.quitados ? '<th class="tl">Periodos</th>' : ts.map(t => `<th>${esc(dirPerNom(prog, t))}</th>`).join('')}</tr></thead>
       <tbody>${L.map(r => `<tr data-id="${esc(r.id)}"><td class="l"><b>${esc(prettyName(r.nombre))}</b>${man(r)}</td>
@@ -5701,7 +5765,7 @@ function dirPintarMaestros(body, S, ctx){
         ${per ? `<td class="tl dir-cu">${(cursos(r, per) || []).length ? esc(cursos(r, per).join(' · ')) : '<span class="muted">—</span>'}</td>`
           : DIR.quitados ? `<td class="tl dir-cu">${esc(Object.keys(r.periodos || {}).sort().reverse().map(k => k.slice(0, 4) + ' ' + dirPerNom(prog, +k.slice(5))).join(' · ') || '—')}</td>`
           : ts.map(t => celda(r, t)).join('')}</tr>`).join('')}</tbody></table></div>`
-      : `<div class="empty">${DIR.q || DIR.k ? 'Ningún maestro con esos filtros.' : `Todavía no hay maestros de ${esc(progLabel(prog))} en ${A}. Se agregan solos con las clases de la app, el Class Roll de Wise y Programados de ese año, o tócalos en «Agregar maestro».`}</div>`;
+      : `<div class="empty">${DIR.q || DIR.k ? 'Ningún maestro con esos filtros.' : `Todavía no hay maestros de ${esc(progLabel(prog))} en ${A}. Se agregan solos con las clases de la app, el Class Roll de Wise y Programados de ese año, o agrégalos en «Agregar maestro o supervisor».`}</div>`;
     $$('#dmT tr[data-id]').forEach(tr => tr.onclick = e => { if(e.target.closest('[data-stop]')) return; const r = (S.mae || []).find(x => x.id === tr.dataset.id); if(r) dirEditarMaestro(r, S, ctx); });
   };
   pintarTabla();
@@ -5718,33 +5782,37 @@ function dirPintarMaestros(body, S, ctx){
     try{
       await loadScript(SHEETJS_URL);
       const per = DIR.quitados ? '' : DIR.per;
-      const h = ['Estaca', 'Maestro', 'Celular', 'Barrio', ...(per ? ['Curso · ' + dirPerNom(prog, +per)] : ts.map(t => dirPerNom(prog, t)))];
-      const filas = ultima.map(r => [stakeShort(r.estaca), prettyName(r.nombre), dirCelTxt(r.celular), dirBarrioTxt(r.barrio),
+      const h = ['Estaca', 'Maestro', 'Cargo', 'Celular', 'Barrio', ...(per ? ['Curso · ' + dirPerNom(prog, +per)] : ts.map(t => dirPerNom(prog, t)))];
+      const filas = ultima.map(r => [stakeShort(r.estaca), prettyName(r.nombre), dirEsSup(r) ? 'Supervisor' : 'Maestro', dirCelTxt(r.celular), dirBarrioTxt(r.barrio),
         ...(per ? [(cursos(r, per) || []).join(', ')] : ts.map(t => { const l = cursos(r, t); return l ? (l.join(', ') || 'Sí') : ''; }))]);
-      const ws = XLSX.utils.aoa_to_sheet([h, ...filas]); ws['!cols'] = [10, 32, 13, 18, ...Array(h.length - 4).fill(28)].map(w => ({ wch:w }));
+      const ws = XLSX.utils.aoa_to_sheet([h, ...filas]); ws['!cols'] = [10, 32, 11, 13, 18, ...Array(h.length - 5).fill(28)].map(w => ({ wch:w }));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Maestros');
       XLSX.writeFile(wb, `Directorio de maestros - ${progLabel(prog)} ${A}${per ? ' - ' + dirPerNom(prog, +per) : ''}.xlsx`);
     }catch(e){ console.error(e); toast('No se pudo armar el Excel: ' + errMsg(e), 'error'); }
     finally{ b.disabled = false; }
   };
 }
-// Agregar o corregir a un maestro. Lo que se cambia queda marcado como escrito a mano.
-function dirEditarMaestro(r, S, ctx){
-  const nuevo = !r, A = String(DIR.anio || dirAnioDe(DIR.prog));
+// Agregar o corregir a un maestro o supervisor. Lo que se cambia queda marcado como escrito a mano.
+// opts.anio: el año de los periodos que se ven (si no, el del directorio); opts.cargo: el de uno nuevo.
+function dirEditarMaestro(r, S, ctx, opts = {}){
+  const nuevo = !r, A = String(opts.anio || DIR.anio || dirAnioDe(DIR.prog));
   let prog = r ? r.programa : DIR.prog;
+  let cargo = r ? (r.cargo || 'maestro') : (opts.cargo || 'maestro');
   const m0 = Object.assign({}, (r && r.manual) || {}), P0 = JSON.parse(JSON.stringify((r && r.periodos) || {}));
   const nP = () => PERIOD_DEFS[prog].length;
   const otros = Object.keys(P0).filter(k => !k.startsWith(A + '-')).sort().reverse();
   const k0 = r ? (estacaCanon(r.estaca) || r.estaca) : DIR.k;
-  sheet(`${sheetHead(nuevo ? 'Agregar maestro' : esc(prettyName(r.nombre)), nuevo ? 'Directorio de maestros' : esc(progLabel(prog) + ' · ' + stakeShort(r.estaca)))}
+  const sup = () => cargo === 'supervisor';
+  sheet(`${sheetHead(nuevo ? 'Agregar maestro o supervisor' : esc(prettyName(r.nombre)), nuevo ? 'Directorio de maestros' : esc(dirProgTxt(r) + ' · ' + stakeShort(r.estaca)))}
     <form id="dmF" autocomplete="off">
-      ${nuevo ? `<div class="field"><label>Programa</label><div class="seg" id="dmP">${['S', 'I'].map(p => `<button type="button" data-p="${p}" class="${p === prog ? 'on' : ''}">${progLabel(p)}</button>`).join('')}</div></div>` : ''}
-      <div class="field"><label>Nombre del maestro <span class="req">*</span></label><input name="nombre" value="${esc(r ? prettyName(r.nombre) : '')}" autocapitalize="words" placeholder="Nombres y apellidos"></div>
+      <div class="field"><label>Cargo</label><div class="seg" id="dmC">${[['maestro', 'Maestro'], ['supervisor', 'Supervisor de estaca']].map(([c, t]) => `<button type="button" data-c="${c}" class="${c === cargo ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="field" id="dmPF"><label>Programa</label><div class="seg" id="dmP">${['S', 'I'].map(p => `<button type="button" data-p="${p}" class="${p === prog ? 'on' : ''}">${progLabel(p)}</button>`).join('')}</div></div>
+      <div class="field"><label id="dmNL">Nombre <span class="req">*</span></label><input name="nombre" value="${esc(r ? prettyName(r.nombre) : '')}" autocapitalize="words" placeholder="Nombres y apellidos"></div>
       <div class="row2"><div class="field"><label>Estaca <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${k === k0 ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></div>
         <div class="field"><label>Barrio</label><input name="barrio" list="dmBD" value="${esc(r ? dirBarrioTxt(r.barrio) : '')}" autocapitalize="words"><datalist id="dmBD"></datalist></div></div>
       <div class="field"><label>Celular</label><input name="celular" type="tel" inputmode="tel" placeholder="Ej. 987 654 321" value="${esc(r ? r.celular : '')}"></div>
-      <div class="field"><label>Periodos de ${A} y curso que dictó</label><div id="dmPerE"></div><small class="hint">Marca los periodos en que dictó. Si dictó más de un curso, sepáralos con coma.</small></div>
-      ${otros.length ? `<details class="dir-otros"><summary>Otros años (${otros.length} periodo${otros.length === 1 ? '' : 's'})</summary><ul>${otros.map(k => `<li><b>${k.slice(0, 4)} · ${esc(dirPerNom(prog, +k.slice(5)))}:</b> ${esc((P0[k] || []).join(' · ') || 'curso sin registrar')}</li>`).join('')}</ul></details>` : ''}
+      <div class="field"><label id="dmPerL"></label><div id="dmPerE"></div><small class="hint" id="dmPerH"></small></div>
+      ${otros.length ? `<details class="dir-otros"><summary>Otros años (${otros.length} periodo${otros.length === 1 ? '' : 's'})</summary><ul>${otros.map(k => `<li><b>${k.slice(0, 4)} · ${esc(dirPerNom(prog, +k.slice(5)))}:</b> ${esc((P0[k] || []).join(' · ') || (sup() ? 'supervisó' : 'curso sin registrar'))}</li>`).join('')}</ul></details>` : ''}
     </form>
     <p class="hint" style="margin:8px 0 0">${nuevo ? 'Quedará en el directorio aunque no tenga clase en la app ni en Wise.' : 'Lo que cambies aquí queda fijo: el llenado automático ya no lo cambia.'}</p>
     <div class="sh-foot">${!nuevo ? `<button class="btn ${r.oculto ? '' : 'danger'}" id="dmQ" style="margin-right:auto">${r.oculto ? 'Volver a ponerlo' : ICON.trash + ' Quitar'}</button>` : ''}<button class="btn" data-close>Cancelar</button><button class="btn primary" id="dmOk">${ICON.save} Guardar</button></div>`, {
@@ -5753,42 +5821,52 @@ function dirEditarMaestro(r, S, ctx){
       const wards = () => { const k = $('[name=estaca]', f).value; $('#dmBD', el).innerHTML = wardsOf(estacaCanon(k) || k).map(w => `<option value="${esc(dirBarrioTxt(w))}">`).join(''); };
       $('[name=estaca]', f).onchange = wards; wards();
       const pintarPer = () => {
-        // Maestro nuevo: marcado el periodo que se está viendo o, si no, el actual del programa.
+        // El programa se elige al agregar; de un supervisor, también después.
+        $('#dmPF', el).hidden = !(nuevo || sup());
+        $('#dmNL', el).innerHTML = `Nombre del ${sup() ? 'supervisor' : 'maestro'} <span class="req">*</span>`;
+        $('#dmPerL', el).textContent = sup() ? `Periodos de ${A} en que supervisó` : `Periodos de ${A} y curso que dictó`;
+        $('#dmPerH', el).textContent = sup() ? 'Marca los periodos en que fue supervisor de estaca.' : 'Marca los periodos en que dictó. Si dictó más de un curso, sepáralos con coma.';
+        // Nuevo: marcado el periodo que se está viendo o, si no, el actual del programa.
         const cp = currentPeriod(prog), defT = +DIR.per || (cp && cp.s.startsWith(A) ? pgTermino(prog, cp) : 1);
-        $('#dmPerE', el).innerHTML = [...Array(nP())].map((_, i) => { const t = i + 1, l = P0[A + '-' + t], on = !!l || (nuevo && t === defT);
-          return `<div class="dir-per"><label class="dir-chk"><input type="checkbox" data-t="${t}" ${on ? 'checked' : ''}> ${esc(dirPerNom(prog, t))}</label><input class="inp" data-cu="${t}" placeholder="Curso" value="${esc((l || []).join(', '))}"></div>`; }).join('');
+        const marca = {}; $$('[data-t]', el).forEach(i => { marca[i.dataset.t] = i.checked; });
+        const cur = {}; $$('[data-cu]', el).forEach(i => { cur[i.dataset.cu] = i.value; });
+        $('#dmPerE', el).innerHTML = [...Array(nP())].map((_, i) => { const t = i + 1, l = P0[A + '-' + t], on = t in marca ? marca[t] : (!!l || (nuevo && t === defT));
+          return `<div class="dir-per${sup() ? ' sup' : ''}"><label class="dir-chk"><input type="checkbox" data-t="${t}" ${on ? 'checked' : ''}> ${esc(dirPerNom(prog, t))}</label>${sup() ? '' : `<input class="inp" data-cu="${t}" placeholder="Curso" value="${esc(t in cur ? cur[t] : (l || []).join(', '))}">`}</div>`; }).join('');
         $$('[data-cu]', el).forEach(i => i.oninput = () => { if(i.value.trim()) $(`[data-t="${i.dataset.cu}"]`, el).checked = true; });
       };
       pintarPer();
-      const ps = $('#dmP', el); if(ps) $$('button', ps).forEach(b => b.onclick = () => { prog = b.dataset.p; $$('button', ps).forEach(x => x.classList.toggle('on', x === b)); pintarPer(); });
+      $$('#dmC button', el).forEach(b => b.onclick = () => { cargo = b.dataset.c; $$('#dmC button', el).forEach(x => x.classList.toggle('on', x === b)); pintarPer(); });
+      $$('#dmP button', el).forEach(b => b.onclick = () => { prog = b.dataset.p; $$('#dmP button', el).forEach(x => x.classList.toggle('on', x === b)); $('#dmPerE', el).innerHTML = ''; pintarPer(); });
       const guardar = async (extra = {}) => {
         const v = {}; $$('[name]', f).forEach(i => v[i.name] = i.value.replace(/\s+/g, ' ').trim());
         $$('.field', f).forEach(x => x.classList.remove('err'));
         const clave = presMaeClave(v.nombre);
         if(!v.nombre || !clave || !v.estaca){ ['nombre', 'estaca'].filter(k => !v[k] || (k === 'nombre' && !clave)).forEach(k => $(`[name=${k}]`, f).closest('.field').classList.add('err')); toast('Escribe el nombre y elige la estaca.', 'error'); return; }
         if(v.celular && v.celular.replace(/\D/g, '').length < 9){ $('[name=celular]', f).closest('.field').classList.add('err'); toast('El celular debe tener 9 dígitos.', 'error'); return; }
+        // Si cambió el programa, los periodos de este año se vuelven a marcar con los del nuevo programa.
         const P = JSON.parse(JSON.stringify(P0)), man = Object.assign({}, m0);
+        if(r && prog !== r.programa) Object.keys(P).filter(k => k.startsWith(A + '-')).forEach(k => delete P[k]);
         [...Array(nP())].forEach((_, i) => {
-          const t = i + 1, k = A + '-' + t, on = $(`[data-t="${t}"]`, el).checked;
-          const l = [...new Set($(`[data-cu="${t}"]`, el).value.split(/\s*[,;]\s*/).map(s => s.trim()).filter(Boolean))];
+          const t = i + 1, k = A + '-' + t, on = $(`[data-t="${t}"]`, el).checked, ci = $(`[data-cu="${t}"]`, el);
+          const l = ci ? [...new Set(ci.value.split(/\s*[,;]\s*/).map(s => s.trim()).filter(Boolean))] : ((P0[k] || []).slice());
           const antes = P0[k], cambio = on ? !(antes && antes.join('|') === l.join('|')) : !!antes;
           if(on) P[k] = l; else delete P[k];
           if(cambio) man['p:' + k] = true;
         });
-        if(!Object.keys(P).length && !extra.oculto){ toast('Marca al menos un periodo en que dictó.', 'error'); return; }
+        if(!Object.keys(P).length && !extra.oculto){ toast(`Marca al menos un periodo en que ${sup() ? 'supervisó' : 'dictó'}.`, 'error'); return; }
         const cambioNombre = !r || norm(v.nombre) !== norm(prettyName(r.nombre));
         if(r){ if(cambioNombre) man.nombre = true; if(!dirCelIgual(v.celular, r.celular) || (!v.celular) !== (!r.celular)) man.celular = true; if(nucleoBarrio(v.barrio) !== nucleoBarrio(r.barrio)) man.barrio = true; }
         else { man.nombre = true; if(v.celular) man.celular = true; if(v.barrio) man.barrio = true; }
         const fila = Object.assign({ id:r ? r.id : null, programa:prog, estaca:v.estaca, clave:cambioNombre ? clave : r.clave, nombre:cambioNombre ? v.nombre : r.nombre,
-          celular:v.celular, barrio:r && !man.barrio ? r.barrio : v.barrio, periodos:P, manual:man, oculto:!!(r && r.oculto) }, extra);
+          celular:v.celular, barrio:r && !man.barrio ? r.barrio : v.barrio, periodos:P, manual:man, oculto:!!(r && r.oculto), cargo }, extra);
         const b = $('#dmOk', el); b.disabled = true;
         try{
           const res = await SB.rpc('directorio_maestros_guardar', { filas:[fila], modo:'editar' });
           const g = res && res.filas && res.filas[0];
           if(!g) throw new Error('No se guardó: revisa que la estaca sea de tu programa.');
           S.mae = (S.mae || []).filter(x => x.id !== g.id && !(r && x.id === r.id)).concat(g);
-          close(); toast(extra.oculto ? 'Quitado del directorio' : extra.oculto === false ? 'Volvió al directorio' : '✓ Guardado', 'ok'); ctx.paint();
-        }catch(e){ console.error(e); b.disabled = false; toast(/duplicate|unique|23505/i.test(String(e && ((e.code || '') + e.message))) ? 'Ya hay un maestro con ese nombre en esa estaca y programa.' : dirFaltaMig(e) ? DIR_MIG : errMsg(e), 'error', { ms:6000 }); }
+          close(); toast(extra.oculto ? 'Quitado del directorio' : extra.oculto === false ? 'Volvió al directorio' : '✓ Guardado', 'ok'); ctx.paint(g);
+        }catch(e){ console.error(e); b.disabled = false; toast(/duplicate|unique|23505/i.test(String(e && ((e.code || '') + e.message))) ? `Ya hay un ${sup() ? 'supervisor' : 'maestro'} con ese nombre en esa estaca y programa.` : dirFaltaMig(e) ? DIR_MIG : errMsg(e), 'error', { ms:6000 }); }
       };
       $('#dmOk', el).onclick = () => guardar();
       const q = $('#dmQ', el);
@@ -5979,7 +6057,7 @@ function dirUnidad(u, { puede = false, admin = false, maestros = [], yo = null, 
     return `<div class="dir-rol ro"><small>${esc(dirRol(cargo, r))}</small>${p.n || p.c || p.e ? `<b>${esc(p.n || '—')}</b><span class="dir-ro-l">${p.c ? `<span class="dir-cel">${dirTel(p.c)}${dirWaBtn(p.c)}</span>` : ''}${dirMail(p.e)}</span>` : '<span class="dir-sin">Sin datos</span>'}</div>`;
   };
   const donde = u.barrio ? (cargo === 'rama' ? 'esta rama' : 'este barrio') : (cargo === 'distrito' ? 'el distrito' : 'la estaca');
-  const maeHTML = maestros.length ? `<div class="dir-mae"><h4>${ICON.book} Maestros de ${donde} · ${dirAnioDe(maestros[0].programa)}</h4><ul>${maestros.map(m => `<li><span class="ii"><b>${esc(prettyName(m.nombre))}</b><small>${esc([progLabel(m.programa), ...dirCursosAnio(m, dirAnioDe(m.programa)), !u.barrio && m.barrio ? dirBarrioTxt(m.barrio) : ''].filter(Boolean).join(' · '))}</small></span>${m.celular ? `<span class="dir-cel">${dirTel(m.celular)}${dirWaBtn(m.celular)}</span>` : ''}</li>`).join('')}</ul></div>`
+  const maeHTML = maestros.length ? `<div class="dir-mae"><h4>${ICON.book} Maestros de ${donde} · ${dirAnioDe(maestros[0].programa)}</h4><ul>${maestros.map(m => `<li><span class="ii"><b>${esc(prettyName(m.nombre))}</b><small>${esc([dirProgTxt(m), ...dirCursosAnio(m, dirAnioDe(m.programa)), !u.barrio && m.barrio ? dirBarrioTxt(m.barrio) : ''].filter(Boolean).join(' · '))}</small></span>${m.celular ? `<span class="dir-cel">${dirTel(m.celular)}${dirWaBtn(m.celular)}</span>` : ''}</li>`).join('')}</ul></div>`
     : u.barrio ? `<p class="hint" style="margin:12px 0 0">Ningún maestro del directorio tiene ${donde} como su barrio este año.</p>` : '';
   const act = u.actualizado_en ? `actualizado el ${fechaCorta(u.actualizado_en)}${u.actualizado_por ? ' por ' + u.actualizado_por : ''}` : 'todavía sin datos';
   const sub = (u.barrio ? `${/\b(district|distrito)\b/i.test(u.estaca) ? 'Distrito' : 'Estaca'} ${stakeShort(u.estaca)} · ` : '') + act;
@@ -6061,7 +6139,7 @@ async function renderDirectorioLider(){
         ${otros.map(item).join('') || '<div class="empty">Sin unidades todavía.</div>'}</section>
       <section class="card"><h2>${ICON.book} Maestros de Seminarios e Institutos</h2>
         <p class="hint" style="margin-top:0">${est ? 'Los maestros de tu estaca' : `Los maestros que tienen ${r.cargo === 'rama' ? 'tu rama' : 'tu barrio'} como su barrio`} en el directorio del administrador (${anioI !== anioS ? `Seminario ${anioS} e Instituto ${anioI}` : `año ${anioS}`}).</p>
-        ${maeLista.length ? `<ul class="dir-mae-l">${maeLista.map(m => `<li><span class="ii"><b>${esc(prettyName(m.nombre))}</b><small>${esc([progLabel(m.programa), ...dirCursosAnio(m, dirAnioDe(m.programa)), est && m.barrio ? dirBarrioTxt(m.barrio) : ''].filter(Boolean).join(' · '))}</small></span>${m.celular ? `<span class="dir-cel">${dirTel(m.celular)}${dirWaBtn(m.celular)}</span>` : ''}</li>`).join('')}</ul>`
+        ${maeLista.length ? `<ul class="dir-mae-l">${maeLista.map(m => `<li><span class="ii"><b>${esc(prettyName(m.nombre))}</b><small>${esc([dirProgTxt(m), ...dirCursosAnio(m, dirAnioDe(m.programa)), est && m.barrio ? dirBarrioTxt(m.barrio) : ''].filter(Boolean).join(' · '))}</small></span>${m.celular ? `<span class="dir-cel">${dirTel(m.celular)}${dirWaBtn(m.celular)}</span>` : ''}</li>`).join('')}</ul>`
           : `<div class="empty">Todavía no hay maestros ${est ? 'de tu estaca' : 'con tu barrio'} en el directorio.</div>`}</section>`;
     $$('#dlBody [data-u]').forEach(x => x.onclick = e => {
       if(e.target.closest('[data-stop]')) return;
@@ -6070,6 +6148,815 @@ async function renderDirectorioLider(){
     });
   };
   paint();
+}
+
+/* ---------- Resumen de reembolsos a maestros y supervisores (Informes → Reembolsos · migración 0063) ----------
+   Dos pestañas:
+   - Registro: por año, como el Excel «Registro de reembolsos—Maestro o supervisor de estaca»: cada persona del
+     directorio (los maestros con periodos ese año y los supervisores) con su monto aprobado en OMSE (mensual), lo
+     proyectado (×10), lo pagado y lo reembolsado en cada mes. Lo que se escribe en un mes va a la planilla de hoy
+     (se crea sola). Se importa del Excel y se descarga con el mismo formato (plantillas/reembolsos).
+   - Planillas: una por fecha, con quiénes están, qué mes y cuánto. Cuando llega el aviso del depósito se marca
+     como depositada y se avisa por WhatsApp solo a quienes están en ella, con el detalle de cada mes y monto.
+   Las personas son las del directorio: lo que se agrega aquí (un maestro o un supervisor) también queda allí. */
+const RMB = { tab:'reg', anio:0, k:'', prog:'', q:'', solo:false, pl:'' };
+const RMB_MIG = 'Falta actualizar la base de datos (migración 0063 · Reembolsos).';
+const rmbFaltaMig = e => /reembolsos_|rmb_|PGRST202|schema cache|could not find/i.test(String(e && ((e.code || '') + ' ' + (e.message || ''))));
+const RMB_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const RMB_MES3 = RMB_MESES.map(m => m.slice(0, 3));
+const rmbMesTxt = (y, m) => RMB_MESES[m - 1].replace(/^./, c => c.toUpperCase()) + ' ' + y;
+const rmbR2 = n => Math.round((+n || 0) * 100) / 100;
+const rmbS = n => 'S/ ' + rmbR2(n).toLocaleString('es-PE', { minimumFractionDigits:2, maximumFractionDigits:2 });
+// Monto escrito: "120", "120.50", "120,50" o "S/ 1,200.00" (NaN si no es un número).
+const rmbNum = v => {
+  if(typeof v === 'number') return rmbR2(v);
+  let t = String(v ?? '').replace(/s\/|\s/gi, '');
+  if(!t) return 0;
+  t = /^-?\d+,\d{1,2}$/.test(t) ? t.replace(',', '.') : t.replace(/,/g, '');
+  const n = Number(t);
+  return isFinite(n) ? rmbR2(n) : NaN;
+};
+const rmbIn = v => v ? (Number.isInteger(v) ? String(v) : rmbR2(v).toFixed(2)) : '';
+const rmbProg = p => dirEsSup(p) ? 'Supervisor' : p.programa === 'I' ? 'Institutos' : 'Seminarios';
+const rmbOrden = p => dirEsSup(p) ? 2 : p.programa === 'I' ? 0 : 1;
+// Nombre como va en el registro: "Apellidos, Nombres". El directorio lo tiene como "Nombres Apellidos": con tres
+// palabras o más, las dos últimas son los apellidos; con dos, la última.
+function rmbNomReg(n){
+  n = String(n || '').replace(/\s+/g, ' ').trim();
+  if(!n || n.includes(',')) return n;
+  const w = n.split(' ');
+  if(w.length < 2) return n;
+  const k = w.length >= 3 ? 2 : 1;
+  return w.slice(-k).join(' ') + ', ' + w.slice(0, -k).join(' ');
+}
+function rmbArmar(d){
+  const D = { hoy:String((d && d.hoy) || todayISO()).slice(0, 10), per:new Map(), anual:new Map(), pl:new Map(),
+    pagos:((d && d.pagos) || []).map(x => Object.assign({}, x, { monto:+x.monto })) };
+  ((d && d.personas) || []).forEach(p => D.per.set(p.id, p));
+  ((d && d.anual) || []).forEach(a => D.anual.set(a.persona + '|' + a.anio, Object.assign({}, a, { mensual:a.mensual == null ? null : +a.mensual })));
+  ((d && d.planillas) || []).forEach(p => D.pl.set(p.id, p));
+  rmbIndexar(D);
+  return D;
+}
+function rmbIndexar(D){
+  D.ix = new Map();
+  D.pagos.forEach(x => { const k = x.persona + '|' + x.anio + '|' + x.mes; if(!D.ix.has(k)) D.ix.set(k, []); D.ix.get(k).push(x); });
+  D.plHoy = [...D.pl.values()].find(p => String(p.fecha).slice(0, 10) === D.hoy) || null;
+}
+// Nombre en el registro de ese año (o el último que se le puso, o el del directorio).
+function rmbNombre(D, p, y){
+  const a = D.anual.get(p.id + '|' + y); if(a && a.nombre) return a.nombre;
+  const o = [...D.anual.values()].filter(x => x.persona === p.id && x.nombre).sort((a, b) => b.anio - a.anio)[0];
+  return o ? o.nombre : rmbNomReg(p.nombre);
+}
+const rmbMensual = (D, pid, y) => { const a = D.anual.get(pid + '|' + y); return a && a.mensual != null ? a.mensual : null; };
+// Un mes de una persona: el total y de dónde sale (planilla de hoy, otras planillas y lo traído del Excel).
+function rmbCelda(D, pid, y, m){
+  const L = D.ix.get(pid + '|' + y + '|' + m) || [], hoyId = D.plHoy && D.plHoy.id;
+  const c = { total:0, hoy:0, xl:0, otras:0, L };
+  L.forEach(x => { c.total += x.monto; if(!x.planilla) c.xl += x.monto; else if(x.planilla === hoyId) c.hoy += x.monto; else c.otras += x.monto; });
+  ['total', 'hoy', 'xl', 'otras'].forEach(k => { c[k] = rmbR2(c[k]); });
+  return c;
+}
+const rmbPagado = (D, pid, y) => { let s = 0; for(let m = 1; m <= 12; m++) s += rmbCelda(D, pid, y, m).total; return rmbR2(s); };
+// Personas del registro de un año: las que tienen pagos ese año y, si no se quitaron (del directorio o del registro
+// de ese año), las que tienen periodos ese año en el directorio o ya están en el registro.
+function rmbPersonas(D, y){
+  const conPago = new Set(D.pagos.filter(x => x.anio === y).map(x => x.persona));
+  return [...D.per.values()].filter(p => {
+    if(conPago.has(p.id)) return true;
+    const a = D.anual.get(p.id + '|' + y);
+    if(p.oculto || (a && a.quitado)) return false;
+    return !!a || Object.keys(p.periodos || {}).some(k => k.startsWith(y + '-'));
+  });
+}
+const rmbQuitados = (D, y) => [...D.per.values()].filter(p => { const a = D.anual.get(p.id + '|' + y); return a && a.quitado && !D.pagos.some(x => x.persona === p.id && x.anio === y); });
+// Por estaca, en el orden del programa (las que no son del programa, al final): Institutos, Seminarios y
+// supervisores, cada uno por nombre (como en el Excel).
+function rmbGrupos(L, NM){
+  const ks = [...PROG_STAKES]; L.forEach(p => { if(!ks.some(k => nucleoEstaca(k) === nucleoEstaca(p.estaca))) ks.push(p.estaca); });
+  return ks.map(k => ({ k, L:L.filter(p => nucleoEstaca(p.estaca) === nucleoEstaca(k))
+    .sort((a, b) => rmbOrden(a) - rmbOrden(b) || String(NM.get(a.id)).localeCompare(String(NM.get(b.id)), 'es')) })).filter(g => g.L.length);
+}
+// Aplica lo que devolvió reembolsos_pago: cambia el pago de esa celda en esa planilla (o el del Excel).
+function rmbAplicar(D, r, { persona, anio, mes, planilla = null, excel = false }){
+  const pl = excel ? null : ((r && r.planilla && r.planilla.id) || (r && r.borrada) || planilla);
+  if(excel || pl) D.pagos = D.pagos.filter(x => !(x.persona === persona && x.anio === anio && x.mes === mes && (excel ? !x.planilla : x.planilla === pl)));
+  if(r && r.pago) D.pagos.push(Object.assign({}, r.pago, { monto:+r.pago.monto }));
+  if(r && r.planilla) D.pl.set(r.planilla.id, r.planilla);
+  if(r && r.borrada){ D.pl.delete(r.borrada); D.pagos = D.pagos.filter(x => x.planilla !== r.borrada); }
+  rmbIndexar(D);
+}
+const rmbPagosDe = (D, plId) => D.pagos.filter(x => x.planilla === plId);
+function rmbResumenPl(D, pl){
+  const P = rmbPagosDe(D, pl.id), per = new Set(P.map(x => x.persona));
+  return { P, n:per.size, total:rmbR2(P.reduce((s, x) => s + x.monto, 0)),
+    av:Object.keys(pl.avisados || {}).filter(id => per.has(id)).length,
+    meses:[...new Set(P.map(x => x.anio * 100 + x.mes))].sort((a, b) => a - b).map(v => RMB_MES3[v % 100 - 1] + ' ' + Math.floor(v / 100)) };
+}
+const rmbEstadoPl = (D, pl) => String(pl.fecha).slice(0, 10) === D.hoy && !pl.depositado ? '<span class="badge b-new">De hoy</span>'
+  : pl.depositado ? `<span class="badge b-ok">Depositada el ${esc(fmtDMY(pl.depositado))}</span>` : '<span class="badge b-cerr">Por depositar</span>';
+
+async function renderInformeReembolsos(tab, sub){
+  const YO = CUR = { type:'informe-rmb', code:null };
+  if(tab === 'planillas'){ RMB.tab = 'pl'; RMB.pl = sub || ''; } else if(tab === 'registro') RMB.tab = 'reg';
+  app.innerHTML = topbar({ back:'#/informes', title:'Reembolsos', sub:'Informes · maestros y supervisores' }) + `<main class="wrap wide">
+    <div class="tabs adm-tabs dir-tabs" role="tablist">${[['reg', 'grid', 'Registro'], ['pl', 'list', 'Planillas']].map(([k, ico, t]) => `<button type="button" role="tab" data-rt="${k}" class="${RMB.tab === k ? 'on' : ''}" aria-selected="${RMB.tab === k}">${ICON[ico]}<span>${t}</span></button>`).join('')}</div>
+    <div id="rmbBody">${loadingHTML('Cargando los reembolsos…')}</div></main>`;
+  bindTop();
+  const body = $('#rmbBody'), vivo = () => CUR === YO;
+  const S = { D:null };
+  const cargar = async () => { S.D = rmbArmar(await SB.rpc('reembolsos_datos')); };
+  try{ await cargar(); }
+  catch(e){ console.error(e); if(vivo()) body.innerHTML = `<div class="warn-box">${rmbFaltaMig(e) ? esc(RMB_MIG) + ' Pégala en el SQL Editor de Supabase y vuelve a abrir el informe.' : esc(errMsg(e))}</div>`; return; }
+  if(!vivo()) return;
+  const hash = () => '#/informes/reembolsos/' + (RMB.tab === 'pl' ? 'planillas' + (RMB.pl ? '/' + RMB.pl : '') : 'registro');
+  // Al repintar se conserva lo que se está escribiendo en el buscador.
+  const paint = () => {
+    if(!vivo()) return;
+    $$('[data-rt]').forEach(x => { const on = x.dataset.rt === RMB.tab; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    if(location.hash !== hash()) history.replaceState(null, '', hash());
+    const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
+    if(RMB.tab === 'pl') rmbPintarPlanillas(body, S, ctx); else rmbPintarRegistro(body, S, ctx);
+    const b = id && document.getElementById(id); if(b && b.tagName === 'INPUT' && b.type === 'search'){ b.focus(); try{ b.setSelectionRange(pos, pos); }catch(e){ /* sin cursor */ } }
+  };
+  const ctx = { paint, cargar, verPlanilla:id => { RMB.tab = 'pl'; RMB.pl = id || ''; paint(); window.scrollTo(0, 0); } };
+  $$('[data-rt]').forEach(b => b.onclick = () => { RMB.tab = b.dataset.rt; RMB.pl = ''; paint(); });
+  paint();
+}
+
+/* ----- Registro ----- */
+function rmbPintarRegistro(body, S, ctx){
+  const D = S.D, anioHoy = +D.hoy.slice(0, 4);
+  const anios = [...new Set([anioHoy, ...D.pagos.map(x => x.anio), ...[...D.anual.values()].map(a => a.anio)])].sort((a, b) => b - a);
+  if(!anios.includes(+RMB.anio)) RMB.anio = anioHoy;
+  const Y = +RMB.anio;
+  const todos = rmbPersonas(D, Y), NM = new Map(todos.map(p => [p.id, rmbNombre(D, p, Y)]));
+  const deEst = p => !RMB.k || nucleoEstaca(p.estaca) === nucleoEstaca(RMB.k);
+  const deProg = p => !RMB.prog || (RMB.prog === 'sup' ? dirEsSup(p) : !dirEsSup(p) && p.programa === RMB.prog);
+  const conAlgo = p => rmbMensual(D, p.id, Y) || rmbPagado(D, p.id, Y);
+  const base = todos.filter(p => deEst(p) && deProg(p)), nCon = base.filter(conAlgo).length;
+  if(!nCon) RMB.solo = false;
+  const nQuit = rmbQuitados(D, Y).filter(deEst).length;
+  const sel = (id, val, ops) => `<select class="inp" id="${id}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const porDep = [...D.pl.values()].filter(p => !p.depositado && rmbPagosDe(D, p.id).length).length;
+  body.innerHTML = `<section class="card"><div class="inf-top"><div><h2 style="margin:0">Resumen de reembolsos a maestros y supervisores</h2>
+        <p class="meta" style="margin:2px 0 0">Registro ${Y} · ${esc((RMB.k ? [RMB.k] : PROG_STAKES).map(stakeShort).join(', '))}</p></div>
+        <div class="btn-row dir-acts"><button class="btn sm" id="rmNuevo">${ICON.userPlus} Agregar maestro o supervisor</button><button class="btn sm" id="rmImp">${ICON.upload} Importar Excel</button><button class="btn sm primary" id="rmXls">${ICON.download} Descargar Excel</button></div></div>
+      <input type="file" id="rmFile" accept=".xlsx,.xls" hidden>
+      <div class="pg-f">
+        <label>Año${sel('rmAnio', Y, anios.map(y => [y, y]))}</label>
+        <label>Estaca${sel('rmEst', RMB.k, [['', 'Todas'], ...PROG_STAKES.map(k => [k, stakeShort(k)])])}</label>
+        <label>Programa${sel('rmProg', RMB.prog, [['', 'Todos'], ['I', 'Institutos'], ['S', 'Seminarios'], ['sup', 'Supervisores']])}</label>
+        <label>Buscar<input class="inp" id="rmQ" type="search" placeholder="Nombre, celular o barrio" value="${esc(RMB.q)}" autocomplete="off"></label>
+      </div>
+      <div class="rmb-kpis" id="rmK"></div>
+      <div class="rmb-hoy" id="rmHoy"></div>
+      <p class="hint" style="margin:10px 0 0">Escribe en cada mes lo reembolsado (o <b>+27</b> para sumarle 27): se guarda solo y va a la planilla de hoy, que agrupa lo que registras en el día para avisar cuando se deposite. Toca un nombre para ver o corregir sus datos.
+        ${nQuit ? ` <button class="linkish" id="rmQuit">Quitados del registro de ${Y} (${nQuit})</button>` : ''}</p>
+    </section>
+    <section class="card"><div class="inf-top"><h2 style="margin:0">${Y}${RMB.k ? ' · ' + esc(stakeShort(RMB.k)) : ''}</h2>
+        <div class="seg" id="rmSolo"><button type="button" data-solo="" class="${RMB.solo ? '' : 'on'}">Todos · ${base.length}</button><button type="button" data-solo="1" class="${RMB.solo ? 'on' : ''}">Con monto OMSE o pagos · ${nCon}</button></div></div>
+      <div id="rmT"></div><div class="rmb-info" id="rmInfo" hidden></div></section>`;
+  const kpis = () => {
+    let pag = 0, proy = 0; base.forEach(p => { pag += rmbPagado(D, p.id, Y); proy += (rmbMensual(D, p.id, Y) || 0) * 10; });
+    $('#rmK').innerHTML = `<div class="kpi"><b>${esc(rmbS(pag))}</b><span>Pagado en ${Y}</span></div><div class="kpi"><b>${esc(rmbS(proy))}</b><span>Proyectado anual (OMSE × 10)</span></div>
+      <div class="kpi"><b>${proy ? Math.round(100 * pag / proy) + ' %' : '—'}</b><span>Avance de lo proyectado</span></div><div class="kpi"><b>${porDep}</b><span>Planilla${porDep === 1 ? '' : 's'} por depositar</span></div>`;
+    const ph = D.plHoy, r = ph ? rmbResumenPl(D, ph) : null;
+    $('#rmHoy').innerHTML = r && r.n ? `${ICON.list}<span><b>Planilla de hoy · ${esc(fmtDMY(D.hoy))}:</b> ${r.n} persona${r.n === 1 ? '' : 's'} · ${esc(rmbS(r.total))}</span><button class="btn sm" id="rmVerHoy">Ver planilla ${ICON.next}</button>`
+      : `${ICON.list}<span>Lo que escribas hoy va a una planilla nueva del <b>${esc(fmtDMY(D.hoy))}</b>.</span>`;
+    const vh = $('#rmVerHoy'); if(vh) vh.onclick = () => ctx.verPlanilla(ph.id);
+  };
+  let VIS = [];
+  const tdMes = (p, m) => { const c = rmbCelda(D, p.id, Y, m);
+    return `<td class="rmb-c"><input class="rmb-in${c.hoy ? ' hoy' : ''}" data-m="${m}" inputmode="decimal" autocomplete="off" value="${esc(rmbIn(c.total))}" aria-label="${esc(rmbMesTxt(Y, m) + ' · ' + NM.get(p.id))}"></td>`; };
+  const pintarTabla = () => {
+    const q = norm(RMB.q), qd = String(RMB.q || '').replace(/\D/g, '');
+    let L = base.filter(p => !RMB.solo || conAlgo(p));
+    if(q) L = L.filter(p => norm([NM.get(p.id), p.nombre, p.barrio, rmbProg(p)].join(' ')).includes(q) || (qd.length >= 3 && String(p.celular || '').replace(/\D/g, '').includes(qd)));
+    const G = rmbGrupos(L, NM); VIS = G;
+    const sumas = `<td data-s="om"></td><td data-s="pr"></td><td data-s="pa"></td>${RMB_MES3.map((_, i) => `<td data-s="${i + 1}"></td>`).join('')}`;
+    $('#rmT').innerHTML = L.length ? `<div class="inf-scroll rmb-scroll"><table class="pg-t rmb-t"><thead><tr><th class="l">Nombre del maestro o supervisor de estaca</th><th>Programa</th><th>Monto OMSE mensual</th><th>Proyectado anual</th><th>Pagado en ${Y}</th>${RMB_MES3.map(m => `<th>${m}</th>`).join('')}</tr></thead>
+      <tbody>${G.map((g, gi) => `<tr class="rmb-est" data-g="${gi}"><td class="l"><b>${esc(stakeShort(g.k))}</b> <small>${g.L.length} persona${g.L.length === 1 ? '' : 's'}</small></td><td></td>${sumas}</tr>
+        ${g.L.map(p => `<tr data-p="${esc(p.id)}"><td class="l"><button type="button" class="rmb-nom" data-nom>${esc(NM.get(p.id))}</button><small>${esc([p.barrio ? dirBarrioTxt(p.barrio) : '', p.celular ? dirCelTxt(p.celular) : ''].filter(Boolean).join(' · ') || ' ')}</small></td>
+          <td class="rmb-pr${dirEsSup(p) ? ' sup' : ''}">${esc(rmbProg(p))}</td>
+          <td class="rmb-c"><input class="rmb-in om" data-om inputmode="decimal" autocomplete="off" value="${esc(rmbIn(rmbMensual(D, p.id, Y)))}" aria-label="${esc('Monto OMSE mensual · ' + NM.get(p.id))}"></td>
+          <td data-c="pr"></td><td class="rmb-pag" data-c="pa"></td>${RMB_MES3.map((_, i) => tdMes(p, i + 1)).join('')}</tr>`).join('')}`).join('')}
+        <tr class="rmb-tot" data-g="t"><td class="l"><b>Total ${Y}</b></td><td></td>${sumas}</tr></tbody></table></div>`
+      : `<div class="empty">${RMB.q || RMB.k || RMB.prog || RMB.solo ? 'Nadie con esos filtros.' : `Todavía no hay nadie en el registro de ${Y}. Entran solos los maestros del directorio con periodos en ${Y}; agrega a un supervisor o a otro maestro en «Agregar maestro o supervisor», o trae el registro con «Importar Excel».`}</div>`;
+    $$('#rmT tr[data-p]').forEach(tr => pintarFila(tr));
+    pintarSumas();
+  };
+  // forzar: también la celda en la que se está escribiendo (después de guardarla o corregirla).
+  const pintarFila = (tr, forzar) => {
+    const pid = tr.dataset.p, om = rmbMensual(D, pid, Y);
+    tr.querySelector('[data-c="pr"]').textContent = om != null ? rmbS(om * 10) : '—';
+    tr.querySelector('[data-c="pa"]').textContent = rmbS(rmbPagado(D, pid, Y));
+    $$('input[data-m]', tr).forEach(i => { const c = rmbCelda(D, pid, Y, +i.dataset.m); i.classList.toggle('hoy', c.hoy > 0); if(forzar || document.activeElement !== i) i.value = rmbIn(c.total); });
+  };
+  const pintarSumas = () => {
+    const pon = (tr, L) => {
+      if(!tr) return;
+      let om = 0, pa = 0; const ms = Array(13).fill(0);
+      L.forEach(p => { om += rmbMensual(D, p.id, Y) || 0; for(let m = 1; m <= 12; m++){ const t = rmbCelda(D, p.id, Y, m).total; ms[m] += t; pa += t; } });
+      tr.querySelector('[data-s="om"]').textContent = rmbS(om); tr.querySelector('[data-s="pr"]').textContent = rmbS(om * 10); tr.querySelector('[data-s="pa"]').textContent = rmbS(pa);
+      for(let m = 1; m <= 12; m++) tr.querySelector(`[data-s="${m}"]`).textContent = ms[m] ? rmbS(ms[m]) : '';
+    };
+    VIS.forEach((g, gi) => pon($(`#rmT tr[data-g="${gi}"]`), g.L));
+    pon($('#rmT tr[data-g="t"]'), VIS.flatMap(g => g.L));
+    kpis();
+  };
+  // Debajo de la tabla: de dónde sale el mes en el que se está escribiendo.
+  const info = inp => {
+    const box = $('#rmInfo'), tr = inp && inp.closest('tr[data-p]');
+    if(!tr){ box.hidden = true; return; }
+    const p = D.per.get(tr.dataset.p), nm = NM.get(p.id);
+    if(inp.dataset.om !== undefined){ box.hidden = false; box.innerHTML = `<b>${esc(nm)}</b> · Monto aprobado en su OMSE (mensual). El proyectado anual es 10 veces este monto.`; return; }
+    const m = +inp.dataset.m, c = rmbCelda(D, p.id, Y, m);
+    const partes = c.L.slice().sort((a, b) => (a.planilla ? String((D.pl.get(a.planilla) || {}).fecha || '') : '0') < (b.planilla ? String((D.pl.get(b.planilla) || {}).fecha || '') : '0') ? -1 : 1)
+      .map(x => { const pl = x.planilla && D.pl.get(x.planilla); return x.planilla ? `${pl && D.plHoy && pl.id === D.plHoy.id ? 'planilla de hoy' : 'planilla del ' + fmtDMY(pl ? pl.fecha : '')}${pl && pl.depositado ? ' (depositada)' : ''}: ${rmbS(x.monto)}` : `Excel: ${rmbS(x.monto)}`; });
+    box.hidden = false;
+    box.innerHTML = `<b>${esc(nm)} · ${esc(rmbMesTxt(Y, m))}</b>: ${partes.length ? esc(partes.join(' + ')) : 'sin reembolsos'}. Lo que escribas va a la planilla de hoy (${esc(fmtDMY(D.hoy))}). ${c.L.length ? `<button type="button" class="linkish" id="rmCorr">Corregir este mes</button>` : ''}`;
+    const cb = $('#rmCorr'); if(cb) cb.onclick = () => rmbCorregirMes(D, p, Y, m, nm, () => { if(tr.isConnected){ pintarFila(tr, true); pintarSumas(); info(inp); } });
+  };
+  const guardarMes = async inp => {
+    const tr = inp.closest('tr[data-p]'), pid = tr.dataset.p, m = +inp.dataset.m, c = rmbCelda(D, pid, Y, m), raw = inp.value.trim();
+    const v = /^\+/.test(raw) ? (n => isNaN(n) ? NaN : rmbR2(c.total + n))(rmbNum(raw.slice(1))) : rmbNum(raw);
+    if(isNaN(v) || v < 0){ toast('Escribe un monto válido, por ejemplo 120 o 120.50.', 'error'); inp.value = rmbIn(c.total); return; }
+    if(v === c.total){ inp.value = rmbIn(c.total); return; }
+    const hoyN = rmbR2(v - c.xl - c.otras);
+    if(hoyN < 0){ toast(`${rmbMesTxt(Y, m)} ya tiene ${rmbS(c.xl + c.otras)} del Excel o de otras planillas. Para bajarlo, toca «Corregir este mes» debajo de la tabla.`, 'error', { ms:7000 }); inp.value = rmbIn(c.total); return; }
+    inp.classList.add('guardando');
+    try{
+      const r = await SB.rpc('reembolsos_pago', { p_persona:pid, p_anio:Y, p_mes:m, p_monto:hoyN });
+      rmbAplicar(D, r, { persona:pid, anio:Y, mes:m, planilla:D.plHoy ? D.plHoy.id : null });
+      if(!tr.isConnected) return;
+      // La celda muestra el total del mes (si no se volvió a escribir en ella mientras se guardaba).
+      if(inp.value.trim() === raw) inp.value = rmbIn(rmbCelda(D, pid, Y, m).total);
+      pintarFila(tr); pintarSumas(); if(document.activeElement === inp) info(inp);
+    }catch(e){ console.error(e); inp.value = rmbIn(c.total); toast(rmbFaltaMig(e) ? RMB_MIG : errMsg(e), 'error', { ms:6000 }); }
+    finally{ inp.classList.remove('guardando'); }
+  };
+  const guardarOM = async inp => {
+    const tr = inp.closest('tr[data-p]'), pid = tr.dataset.p, antes = rmbMensual(D, pid, Y), raw = inp.value.trim();
+    const v = raw === '' ? null : rmbNum(raw);
+    if(v !== null && (isNaN(v) || v < 0)){ toast('Escribe un monto válido, por ejemplo 120.', 'error'); inp.value = rmbIn(antes); return; }
+    if(v === antes){ inp.value = rmbIn(antes); return; }
+    inp.classList.add('guardando');
+    try{
+      const a = await SB.rpc('reembolsos_anual_guardar', { p_persona:pid, p_anio:Y, cambios:{ mensual:v } });
+      D.anual.set(pid + '|' + Y, Object.assign({}, a, { mensual:a.mensual == null ? null : +a.mensual }));
+      inp.value = rmbIn(v); pintarFila(tr); pintarSumas();
+    }catch(e){ console.error(e); inp.value = rmbIn(antes); toast(rmbFaltaMig(e) ? RMB_MIG : errMsg(e), 'error', { ms:6000 }); }
+    finally{ inp.classList.remove('guardando'); }
+  };
+  pintarTabla();
+  const T = $('#rmT');
+  T.addEventListener('focusin', e => { if(e.target.matches('.rmb-in')){ info(e.target); e.target.select(); } });
+  T.addEventListener('change', e => { const i = e.target; if(i.matches('input[data-m]')) guardarMes(i); else if(i.matches('input[data-om]')) guardarOM(i); });
+  // Enter baja a la misma columna de la persona siguiente (Mayús + Enter, a la anterior).
+  T.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' || !e.target.matches('.rmb-in')) return;
+    e.preventDefault();
+    const i = e.target, sel = i.dataset.om !== undefined ? 'input[data-om]' : `input[data-m="${i.dataset.m}"]`, L = $$(`#rmT ${sel}`), k = L.indexOf(i);
+    const n = L[k + (e.shiftKey ? -1 : 1)]; if(n) n.focus(); else i.blur();
+  });
+  T.addEventListener('click', e => {
+    const b = e.target.closest('[data-nom]'); if(!b) return;
+    const p = D.per.get(b.closest('tr').dataset.p); if(p) rmbPersona(D, p, Y, NM.get(p.id), ctx);
+  });
+  $('#rmAnio').onchange = e => { RMB.anio = +e.target.value; ctx.paint(); };
+  $('#rmEst').onchange = e => { RMB.k = e.target.value; ctx.paint(); };
+  $('#rmProg').onchange = e => { RMB.prog = e.target.value; ctx.paint(); };
+  $('#rmQ').oninput = e => { RMB.q = e.target.value; pintarTabla(); };
+  $$('#rmSolo [data-solo]').forEach(b => b.onclick = () => { RMB.solo = !!b.dataset.solo; ctx.paint(); });
+  const qb = $('#rmQuit'); if(qb) qb.onclick = () => rmbVerQuitados(D, Y, ctx);
+  $('#rmNuevo').onclick = () => rmbAgregar(D, Y, ctx);
+  $('#rmImp').onclick = () => $('#rmFile').click();
+  $('#rmFile').onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(f) rmbImportar(f, S, Y, ctx); };
+  $('#rmXls').onclick = async () => {
+    const b = $('#rmXls'); b.disabled = true;
+    try{ await rmbDescargarExcel(D, Y, RMB.k); }
+    catch(e){ console.error(e); toast('No se pudo armar el Excel: ' + errMsg(e), 'error', { ms:6000 }); }
+    finally{ b.disabled = false; }
+  };
+}
+// Datos de una persona en el registro: su nombre como va en el Excel, su monto OMSE y lo de cada mes.
+function rmbPersona(D, p, Y, nm, ctx){
+  const a = D.anual.get(p.id + '|' + Y) || {}, om = rmbMensual(D, p.id, Y), pagos = D.pagos.some(x => x.persona === p.id && x.anio === Y);
+  const meses = [...Array(12)].map((_, i) => ({ m:i + 1, c:rmbCelda(D, p.id, Y, i + 1) })).filter(x => x.c.total);
+  sheet(`${sheetHead(esc(nm), esc(dirProgTxt(p) + ' · ' + stakeShort(p.estaca)))}
+    <div class="field"><label>Nombre en el registro de ${Y}</label><input id="rpNom" value="${esc(a.nombre || nm)}" autocapitalize="words" placeholder="Apellidos, Nombres"><small class="hint">Como va en el Excel: Apellidos, Nombres.</small></div>
+    <div class="field"><label>Monto aprobado en OMSE (mensual)</label><input id="rpOm" inputmode="decimal" value="${esc(rmbIn(om))}" placeholder="Ej. 120"><small class="hint">Proyectado anual: 10 veces este monto.</small></div>
+    <div class="rmb-dirbox"><span class="ii"><small>En el directorio</small><b>${esc(prettyName(p.nombre))}</b><span class="dir-ro-l">${p.celular ? `<span class="dir-cel">${dirTel(p.celular)}${dirWaBtn(p.celular)}</span>` : '<span class="dir-sin">Sin celular</span>'}${p.barrio ? ' · ' + esc(dirBarrioTxt(p.barrio)) : ''}</span></span><button type="button" class="btn sm" id="rpDir">${ICON.edit} Editar en el directorio</button></div>
+    <h4 class="rmb-h4">Reembolsos de ${Y}</h4>
+    ${meses.length ? `<ul class="rmb-meses">${meses.map(x => `<li><span><b>${esc(rmbMesTxt(Y, x.m))}</b> <small>${esc(x.c.L.map(y => y.planilla ? 'planilla ' + fmtDMY((D.pl.get(y.planilla) || {}).fecha || '') : 'Excel').join(' + '))}</small></span><b>${esc(rmbS(x.c.total))}</b><button type="button" class="linkish" data-cm="${x.m}">Corregir</button></li>`).join('')}
+      <li class="tot"><span><b>Pagado en ${Y}</b></span><b>${esc(rmbS(rmbPagado(D, p.id, Y)))}</b><span></span></li></ul>` : `<p class="hint">Sin reembolsos en ${Y}.</p>`}
+    <div class="sh-foot">${!pagos ? `<button class="btn ${a.quitado ? '' : 'danger'}" id="rpQ" style="margin-right:auto">${a.quitado ? 'Volver a ponerlo' : ICON.trash + ' Quitar de ' + Y}</button>` : ''}<button class="btn" data-close>Cancelar</button><button class="btn primary" id="rpOk">${ICON.save} Guardar</button></div>`, {
+    onMount(el, close){
+      const guardar = async (extra = {}) => {
+        const nom = $('#rpNom', el).value.replace(/\s+/g, ' ').trim(), raw = $('#rpOm', el).value.trim(), v = raw === '' ? null : rmbNum(raw);
+        if(v !== null && (isNaN(v) || v < 0)){ toast('Escribe un monto válido, por ejemplo 120.', 'error'); return; }
+        const b = $('#rpOk', el); b.disabled = true;
+        try{
+          const r = await SB.rpc('reembolsos_anual_guardar', { p_persona:p.id, p_anio:Y, cambios:Object.assign({ nombre:nom === rmbNomReg(p.nombre) && !a.nombre ? '' : nom, mensual:v }, extra) });
+          D.anual.set(p.id + '|' + Y, Object.assign({}, r, { mensual:r.mensual == null ? null : +r.mensual }));
+          close(); toast(extra.quitado ? `Quitado del registro de ${Y}` : extra.quitado === false ? `Volvió al registro de ${Y}` : '✓ Guardado', 'ok'); ctx.paint();
+        }catch(e){ console.error(e); b.disabled = false; toast(rmbFaltaMig(e) ? RMB_MIG : errMsg(e), 'error', { ms:6000 }); }
+      };
+      $('#rpOk', el).onclick = () => guardar();
+      const q = $('#rpQ', el);
+      if(q) q.onclick = async () => {
+        if(!a.quitado && !(await confirmBox(`<b>${esc(nm)}</b> no aparecerá en el registro de ${Y} (sigue en el directorio). Puedes volver a ponerlo desde «Quitados del registro».`, { title:'Quitar del registro', ok:'Quitar', danger:true }))) return;
+        guardar({ quitado:!a.quitado });
+      };
+      $('#rpDir', el).onclick = () => {
+        close();
+        const Sd = { mae:[...D.per.values()] };
+        dirEditarMaestro(p, Sd, { paint:g => { if(g) D.per.set(g.id, g); ctx.paint(); } }, { anio:Y });
+      };
+      $$('[data-cm]', el).forEach(b => b.onclick = () => { close(); rmbCorregirMes(D, p, Y, +b.dataset.cm, nm, ctx.paint); });
+    }
+  });
+}
+// Corregir un mes: lo traído del Excel y lo de cada planilla, por separado.
+function rmbCorregirMes(D, p, Y, m, nm, listo){
+  const c = rmbCelda(D, p.id, Y, m), hoyId = D.plHoy && D.plHoy.id;
+  const L = c.L.slice().sort((a, b) => String(a.planilla ? (D.pl.get(a.planilla) || {}).fecha : '') < String(b.planilla ? (D.pl.get(b.planilla) || {}).fecha : '') ? -1 : 1);
+  const lineas = L.map(x => ({ x, pl:x.planilla, excel:!x.planilla, monto:x.monto }));
+  if(!L.some(x => hoyId && x.planilla === hoyId)) lineas.push({ pl:null, excel:false, monto:0, hoy:true });
+  const nombre = l => l.excel ? 'Traído del Excel' : l.hoy || (hoyId && l.pl === hoyId) ? `Planilla de hoy (${fmtDMY(D.hoy)})` : `Planilla del ${fmtDMY((D.pl.get(l.pl) || {}).fecha || '')}`;
+  sheet(`${sheetHead('Corregir ' + esc(rmbMesTxt(Y, m)), esc(nm))}
+    <div class="rmb-corr">${lineas.map((l, i) => { const pl = l.pl && D.pl.get(l.pl);
+      return `<label class="rmb-cl"><span>${esc(nombre(l))}${pl && pl.depositado ? ' <span class="badge b-ok">Depositada</span>' : ''}</span><input class="inp" data-i="${i}" inputmode="decimal" value="${esc(rmbIn(l.monto))}" placeholder="0"></label>`; }).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">Deja en blanco o en 0 para quitarlo. Si cambias una planilla ya depositada, revisa el aviso que se envió.</p>
+    <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="rcOk">${ICON.save} Guardar</button></div>`, {
+    onMount(el, close){
+      $('#rcOk', el).onclick = async () => {
+        const cambios = [];
+        for(const inp of $$('[data-i]', el)){
+          const l = lineas[+inp.dataset.i], v = rmbNum(inp.value);
+          if(isNaN(v) || v < 0){ toast('Revisa los montos.', 'error'); return; }
+          if(v !== l.monto) cambios.push({ l, v });
+        }
+        if(!cambios.length){ close(); return; }
+        const b = $('#rcOk', el); b.disabled = true;
+        try{
+          for(const { l, v } of cambios){
+            const r = await SB.rpc('reembolsos_pago', { p_persona:p.id, p_anio:Y, p_mes:m, p_monto:v, p_planilla:l.excel || l.hoy ? null : l.pl, p_excel:l.excel });
+            rmbAplicar(D, r, { persona:p.id, anio:Y, mes:m, planilla:l.excel ? null : (l.pl || (D.plHoy && D.plHoy.id) || null), excel:l.excel });
+          }
+          close(); toast('✓ Corregido', 'ok'); if(listo) listo();
+        }catch(e){ console.error(e); b.disabled = false; toast(rmbFaltaMig(e) ? RMB_MIG : errMsg(e), 'error', { ms:6000 }); }
+      };
+    }
+  });
+}
+function rmbVerQuitados(D, Y, ctx){
+  const L = rmbQuitados(D, Y).filter(p => !RMB.k || nucleoEstaca(p.estaca) === nucleoEstaca(RMB.k));
+  sheet(`${sheetHead('Quitados del registro de ' + Y, 'Siguen en el directorio')}
+    <ul class="dir-mae-l">${L.map(p => `<li><span class="ii"><b>${esc(rmbNombre(D, p, Y))}</b><small>${esc(rmbProg(p) + ' · ' + stakeShort(p.estaca))}</small></span><button type="button" class="btn sm" data-vp="${esc(p.id)}">Volver a ponerlo</button></li>`).join('')}</ul>
+    <div class="sh-foot"><button class="btn" data-close>Cerrar</button></div>`, {
+    onMount(el, close){
+      $$('[data-vp]', el).forEach(b => b.onclick = async () => {
+        b.disabled = true;
+        try{ const r = await SB.rpc('reembolsos_anual_guardar', { p_persona:b.dataset.vp, p_anio:Y, cambios:{ quitado:false } }); D.anual.set(r.persona + '|' + Y, Object.assign({}, r, { mensual:r.mensual == null ? null : +r.mensual })); close(); toast(`Volvió al registro de ${Y}`, 'ok'); ctx.paint(); }
+        catch(e){ console.error(e); b.disabled = false; toast(errMsg(e), 'error'); }
+      });
+    }
+  });
+}
+// Periodo que se marca en el directorio a quien se agrega desde aquí: el actual (si es de ese año) o el primero.
+const rmbPerDe = (prog, Y) => { const cp = currentPeriod(prog); return Y + '-' + (cp && cp.s.startsWith(String(Y)) ? pgTermino(prog, cp) : 1); };
+// Agregar a un maestro o supervisor al registro (y al directorio si todavía no está).
+function rmbAgregar(D, Y, ctx){
+  let cargo = 'supervisor', prog = 'S';
+  sheet(`${sheetHead('Agregar maestro o supervisor', 'Registro de reembolsos ' + Y + ' · también queda en el directorio')}
+    <form id="raF" autocomplete="off">
+      <div class="field"><label>Cargo</label><div class="seg" id="raC">${[['maestro', 'Maestro'], ['supervisor', 'Supervisor de estaca']].map(([c, t]) => `<button type="button" data-c="${c}" class="${c === cargo ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="field"><label>Programa</label><div class="seg" id="raP">${['S', 'I'].map(p => `<button type="button" data-p="${p}" class="${p === prog ? 'on' : ''}">${progLabel(p)}</button>`).join('')}</div></div>
+      <div class="field"><label>Nombre <span class="req">*</span></label><input name="nombre" list="raDL" autocapitalize="words" placeholder="Apellidos, Nombres"><datalist id="raDL">${[...D.per.values()].map(p => `<option value="${esc(rmbNombre(D, p, Y))}">`).join('')}</datalist><small class="hint">Como va en el Excel: Apellidos, Nombres. Si ya está en el directorio, elígelo de la lista.</small></div>
+      <div class="row2"><div class="field"><label>Estaca <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${k === RMB.k ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></div>
+        <div class="field"><label>Barrio</label><input name="barrio" list="raBD" autocapitalize="words"><datalist id="raBD"></datalist></div></div>
+      <div class="row2"><div class="field"><label>Celular</label><input name="celular" type="tel" inputmode="tel" placeholder="Ej. 987 654 321"></div>
+        <div class="field"><label>Monto OMSE mensual</label><input name="mensual" inputmode="decimal" placeholder="Ej. 120"></div></div>
+    </form>
+    <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="raOk">${ICON.save} Agregar</button></div>`, {
+    onMount(el, close){
+      const f = $('#raF', el);
+      const wards = () => { const k = $('[name=estaca]', f).value; $('#raBD', el).innerHTML = wardsOf(estacaCanon(k) || k).map(w => `<option value="${esc(dirBarrioTxt(w))}">`).join(''); };
+      $('[name=estaca]', f).onchange = wards; wards();
+      $$('#raC button', el).forEach(b => b.onclick = () => { cargo = b.dataset.c; $$('#raC button', el).forEach(x => x.classList.toggle('on', x === b)); });
+      $$('#raP button', el).forEach(b => b.onclick = () => { prog = b.dataset.p; $$('#raP button', el).forEach(x => x.classList.toggle('on', x === b)); });
+      // Si eligió a alguien del directorio, se completan sus datos.
+      $('[name=nombre]', f).onchange = () => {
+        const v = norm($('[name=nombre]', f).value), p = [...D.per.values()].find(x => norm(rmbNombre(D, x, Y)) === v);
+        if(!p) return;
+        cargo = p.cargo || 'maestro'; prog = p.programa;
+        $$('#raC button', el).forEach(x => x.classList.toggle('on', x.dataset.c === cargo)); $$('#raP button', el).forEach(x => x.classList.toggle('on', x.dataset.p === prog));
+        const k = PROG_STAKES.find(x => nucleoEstaca(x) === nucleoEstaca(p.estaca)); if(k){ $('[name=estaca]', f).value = k; wards(); }
+        if(p.barrio) $('[name=barrio]', f).value = dirBarrioTxt(p.barrio);
+        if(p.celular) $('[name=celular]', f).value = p.celular;
+        const om = rmbMensual(D, p.id, Y); if(om != null) $('[name=mensual]', f).value = rmbIn(om);
+      };
+      $('#raOk', el).onclick = async () => {
+        const v = {}; $$('[name]', f).forEach(i => v[i.name] = i.value.replace(/\s+/g, ' ').trim());
+        $$('.field', f).forEach(x => x.classList.remove('err'));
+        const clave = presMaeClave(v.nombre);
+        if(!v.nombre || !clave || !v.estaca){ ['nombre', 'estaca'].filter(k => !v[k] || (k === 'nombre' && !clave)).forEach(k => $(`[name=${k}]`, f).closest('.field').classList.add('err')); toast('Escribe el nombre y elige la estaca.', 'error'); return; }
+        if(v.celular && v.celular.replace(/\D/g, '').length < 9){ $('[name=celular]', f).closest('.field').classList.add('err'); toast('El celular debe tener 9 dígitos.', 'error'); return; }
+        const om = v.mensual === '' ? null : rmbNum(v.mensual);
+        if(om !== null && (isNaN(om) || om < 0)){ $('[name=mensual]', f).closest('.field').classList.add('err'); toast('Revisa el monto OMSE.', 'error'); return; }
+        const b = $('#raOk', el); b.disabled = true;
+        try{
+          // ¿Ya está en el directorio (mismo programa y estaca)? Entonces se usa ese, con su cargo.
+          const cand = [...D.per.values()].filter(p => p.programa === prog && nucleoEstaca(p.estaca) === nucleoEstaca(v.estaca));
+          let p = cand.find(x => x.clave === clave) || dirMismo(cand, clave);
+          const per = rmbPerDe(prog, Y);
+          if(p) cargo = p.cargo || 'maestro';
+          if(!p || p.oculto || (v.celular && !p.celular) || (v.barrio && !p.barrio) || !Object.keys(p.periodos || {}).some(k => k.startsWith(Y + '-'))){
+            const man = Object.assign({}, (p && p.manual) || {});
+            if(!p) man.nombre = true;
+            if(v.celular && !(p && p.celular)) man.celular = true;
+            if(v.barrio && !(p && p.barrio)) man.barrio = true;
+            const P = Object.assign({}, (p && p.periodos) || {});
+            if(!Object.keys(P).some(k => k.startsWith(Y + '-'))) P[per] = [];
+            const fila = p ? { id:p.id, programa:p.programa, estaca:p.estaca, clave:p.clave, nombre:p.nombre, celular:p.celular || v.celular, barrio:p.barrio || v.barrio, periodos:P, manual:man, oculto:false, cargo }
+              : { programa:prog, estaca:v.estaca, clave, nombre:rollANombre(v.nombre), celular:v.celular, barrio:v.barrio, periodos:P, manual:man, oculto:false, cargo };
+            const res = await SB.rpc('directorio_maestros_guardar', { filas:[fila], modo:'editar' });
+            const g = res && res.filas && res.filas[0];
+            if(!g) throw new Error('No se guardó: revisa que la estaca sea de tu programa.');
+            D.per.set(g.id, g); p = g;
+          }
+          const nomReg = v.nombre.includes(',') ? v.nombre : rmbNomReg(v.nombre);
+          const a = await SB.rpc('reembolsos_anual_guardar', { p_persona:p.id, p_anio:Y, cambios:Object.assign({ nombre:nomReg, quitado:false }, om !== null ? { mensual:om } : {}) });
+          D.anual.set(p.id + '|' + Y, Object.assign({}, a, { mensual:a.mensual == null ? null : +a.mensual }));
+          close(); toast(`✓ ${nomReg} está en el registro de ${Y} y en el directorio`, 'ok'); ctx.paint();
+        }catch(e){ console.error(e); b.disabled = false; toast(rmbFaltaMig(e) ? RMB_MIG : /duplicate|unique|23505/i.test(String(e && ((e.code || '') + e.message))) ? 'Ya hay alguien con ese nombre en esa estaca y programa.' : errMsg(e), 'error', { ms:6000 }); }
+      };
+    }
+  });
+}
+
+/* ----- Importar el Excel del registro (el formato de la oficina o el que se descarga de aquí) ----- */
+function rmbLeerExcel(wb){
+  const ws = wb.Sheets[wb.SheetNames[0]]; if(!ws) return null;
+  const A = XLSX.utils.sheet_to_json(ws, { header:1, raw:true, defval:'' });
+  const h = A.findIndex(r => r.some(c => /nombre del maestro/i.test(String(c))) && r.some(c => /^programa$/i.test(String(c).trim())));
+  if(h < 0) return null;
+  const H = A[h].map(c => norm(c));
+  const cNom = H.findIndex(c => c.startsWith('nombre del maestro')), cProg = H.indexOf('programa'), cOm = H.findIndex(c => c.includes('omse'));
+  const cMes = RMB_MES3.map((m, i) => H.findIndex(c => c === m || c === RMB_MESES[i] || (i === 8 && (c === 'set' || c === 'setiembre'))));
+  let anio = 0;
+  for(let i = 0; i < h && !anio; i++){ const j = A[i].findIndex(c => norm(c) === 'ano'); if(j < 0) continue; for(let k = i + 1; k <= Math.min(h, i + 3); k++){ const v = +A[k][j]; if(v > 2000 && v < 2100){ anio = v; break; } } }
+  const num = v => { const n = typeof v === 'number' ? v : rmbNum(v); return isNaN(n) ? 0 : rmbR2(n); };
+  let est = '';
+  const filas = [];
+  for(let i = h + 1; i < A.length; i++){
+    const r = A[i], nom = String(r[cNom] ?? '').replace(/\s+/g, ' ').trim(), pr = norm(r[cProg]);
+    if(!nom) continue;
+    if(!pr){ const k = estacaCanon(nom); if(k) est = k; continue; }
+    const tipo = /supervis/.test(pr) ? 'sup' : /instit/.test(pr) ? 'I' : /semin/.test(pr) ? 'S' : '';
+    if(!tipo || !est) continue;
+    const meses = {}; cMes.forEach((c, k) => { if(c >= 0){ const v = num(r[c]); if(v > 0) meses[k + 1] = v; } });
+    const om = cOm < 0 || r[cOm] === '' || r[cOm] == null ? null : num(r[cOm]);
+    filas.push({ estaca:est, nombre:nom, tipo, mensual:om, meses });
+  }
+  return { anio, filas };
+}
+// A quién del directorio corresponde cada fila del Excel (mismo programa, estaca y nombre; el supervisor, en
+// cualquiera de los dos programas).
+function rmbEmparejar(D, filas){
+  const L = [...D.per.values()];
+  return filas.map(f => {
+    const clave = presMaeClave(f.nombre), n = nucleoEstaca(f.estaca);
+    const cand = L.filter(p => nucleoEstaca(p.estaca) === n && (f.tipo === 'sup' ? dirEsSup(p) : p.programa === f.tipo && !dirEsSup(p)));
+    return Object.assign({}, f, { clave, persona:cand.find(x => x.clave === clave) || dirMismo(cand, clave) || null });
+  });
+}
+async function rmbImportar(file, S, Y0, ctx){
+  let R;
+  try{ await loadScript(SHEETJS_URL); R = rmbLeerExcel(XLSX.read(await file.arrayBuffer(), { type:'array' })); }
+  catch(e){ console.error(e); toast('No se pudo leer el Excel: ' + errMsg(e), 'error'); return; }
+  if(!R || !R.filas.length){ toast('No parece el registro de reembolsos: falta la fila con «Nombre del maestro o supervisor de estaca» y «Programa», o no tiene personas.', 'error', { ms:7000 }); return; }
+  const D = S.D, Y = R.anio || Y0, F = rmbEmparejar(D, R.filas);
+  const nuevos = F.filter(f => !f.persona), sup = nuevos.filter(f => f.tipo === 'sup').length;
+  const pagos = F.reduce((s, f) => s + Object.values(f.meses).reduce((a, b) => a + b, 0), 0), ests = new Set(F.map(f => nucleoEstaca(f.estaca))).size;
+  if(!(await confirmBox(`Se leyeron <b>${F.length}</b> personas de ${ests} estaca${ests === 1 ? '' : 's'} para el registro de <b>${Y}</b>, con ${esc(rmbS(pagos))} pagados.<br><br>
+    ${F.length - nuevos.length} ya están en el directorio${nuevos.length ? ` y <b>${nuevos.length}</b> se agregarán (${sup} supervisor${sup === 1 ? '' : 'es'}${sup ? ', en Seminario: puedes cambiarlo en el directorio' : ''})` : ''}.<br><br>
+    Se pone el nombre y el monto OMSE de cada uno, y lo pagado de cada mes. Lo que ya está en planillas no se cuenta dos veces, y si ya lo importaste antes, se reemplaza lo traído antes.`, { title:'Importar registro de reembolsos', ok:'Importar' }))) return;
+  toast('Importando…');
+  try{
+    // 1. Los que faltan en el directorio (y los quitados, que vuelven).
+    const per = prog => { const ps = periodsOf(prog).filter(p => p.s.startsWith(String(Y)) && p.s <= D.hoy).map(p => Y + '-' + pgTermino(prog, p)); return ps.length ? ps : [Y + '-1']; };
+    const filas = [];
+    nuevos.forEach(f => { const prog = f.tipo === 'sup' ? 'S' : f.tipo, P = {}; per(prog).forEach(k => { P[k] = []; });
+      if(!filas.some(x => x.programa === prog && nucleoEstaca(x.estaca) === nucleoEstaca(f.estaca) && x.clave === f.clave))
+        filas.push({ programa:prog, estaca:f.estaca, clave:f.clave, nombre:rollANombre(f.nombre), celular:'', barrio:'', periodos:P, manual:{ nombre:true }, oculto:false, cargo:f.tipo === 'sup' ? 'supervisor' : 'maestro' }); });
+    F.filter(f => f.persona && f.persona.oculto).forEach(f => { const p = f.persona; filas.push({ id:p.id, programa:p.programa, estaca:p.estaca, clave:p.clave, nombre:p.nombre, celular:p.celular, barrio:p.barrio, periodos:p.periodos, manual:p.manual || {}, oculto:false, cargo:p.cargo || 'maestro' }); });
+    for(let i = 0; i < filas.length; i += 400){
+      const res = await SB.rpc('directorio_maestros_guardar', { filas:filas.slice(i, i + 400), modo:'editar' });
+      ((res && res.filas) || []).forEach(g => D.per.set(g.id, g));
+    }
+    // 2. El registro: a cada uno, su persona del directorio (las filas repetidas se suman).
+    const G = rmbEmparejar(D, R.filas), M = new Map();
+    G.forEach(f => {
+      if(!f.persona) return;
+      const x = M.get(f.persona.id);
+      if(!x){ M.set(f.persona.id, { persona:f.persona.id, nombre:f.nombre, mensual:f.mensual, meses:Object.assign({}, f.meses) }); return; }
+      Object.entries(f.meses).forEach(([m, v]) => { x.meses[m] = rmbR2((x.meses[m] || 0) + v); });
+      if(x.mensual == null) x.mensual = f.mensual;
+    });
+    const L = [...M.values()], sin = G.length - G.filter(f => f.persona).length;
+    let n = 0;
+    for(let i = 0; i < L.length; i += 400){ const r = await SB.rpc('reembolsos_importar', { p_anio:Y, filas:L.slice(i, i + 400) }); n += (r && r.n) || 0; }
+    await ctx.cargar(); RMB.anio = Y; ctx.paint();
+    toast(`✓ Registro de ${Y} importado: ${n} persona${n === 1 ? '' : 's'}${sin ? ` · ${sin} sin estaca de tu programa` : ''}`, 'ok', { ms:6000 });
+  }catch(e){ console.error(e); toast(rmbFaltaMig(e) ? RMB_MIG : 'No se pudo importar: ' + errMsg(e), 'error', { ms:7000 }); }
+}
+
+/* ----- Excel con el formato oficial «Registro de reembolsos—Maestro o supervisor de estaca» -----
+   Se arma como el archivo de la oficina: sus estilos, su tema y su encabezado con el logo (plantillas/reembolsos),
+   las mismas columnas, anchos, celdas combinadas y fórmulas (proyectado = mensual × 10; pagados = suma de los meses). */
+const RMB_PLANTILLA = 'plantillas/reembolsos/';
+async function rmbPlantilla(){
+  if(rmbPlantilla.c) return rmbPlantilla.c;
+  const base = new URL(RMB_PLANTILLA, location.href.replace(/#.*$/, '')).href;
+  const get = async (n, bin) => { const r = await fetch(base + n, { cache:'no-cache' }); if(!r.ok) throw new Error('No se encontró la plantilla (' + n + ')'); return bin ? new Uint8Array(await r.arrayBuffer()) : await r.text(); };
+  const [styles, theme, drawing, png] = await Promise.all([get('styles.xml'), get('theme1.xml'), get('drawing1.xml'), get('encabezado.png', true)]);
+  return (rmbPlantilla.c = { styles, theme, drawing, png });
+}
+const RMB_CRC = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function rmbCrc32(b){ let c = 0xFFFFFFFF; for(let i = 0; i < b.length; i++) c = RMB_CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+// ZIP sin comprimir (así es un .xlsx): [{ name, data }] → Blob.
+function rmbZip(files){
+  const enc = new TextEncoder(), parts = [], central = [];
+  const d = new Date(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  files.forEach(f => {
+    const nm = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = rmbCrc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + data.length;
+  });
+  const size = central.reduce((s, a) => s + a.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+// "Cañete Perú Stake" → "Canete Peru Stake" (como en el formato) y "Cañete" (para «Estaca(s) o distrito(s)»).
+const rmbEstXls = k => String(estacaCanon(k) || k).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const rmbEstCorta = k => String(estacaCanon(k) || k).replace(/(^|\s)(per[uú]|stake|district|distrito|estaca)(?=\s|$)/gi, ' ').replace(/\s+/g, ' ').trim();
+function rmbHojaXML(D, Y, grupos, NM, estacasTxt){
+  const X = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const C = i => String.fromCharCode(65 + i);
+  const rows = [];
+  const fila = (r, at, cells) => rows.push(`<row r="${r}" spans="1:17"${at}>${cells.join('')}</row>`);
+  const v0 = (ref, s) => `<c r="${ref}" s="${s}"/>`;
+  const tx = (ref, s, t) => `<c r="${ref}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${X(t)}</t></is></c>`;
+  const rico = (ref, s, runs) => `<c r="${ref}" s="${s}" t="inlineStr"><is>${runs.map(([p, t]) => `<r><rPr>${p}</rPr><t xml:space="preserve">${X(t)}</t></r>`).join('')}</is></c>`;
+  const nu = (ref, s, v) => `<c r="${ref}" s="${s}"><v>${v}</v></c>`;
+  const fx = (ref, s, f, v) => `<c r="${ref}" s="${s}"><f>${f}</f><v>${v}</v></c>`;
+  const rango = (a, b, r, s) => { const o = []; for(let i = a; i <= b; i++) o.push(v0(C(i) + r, typeof s === 'function' ? s(i) : s)); return o; };
+  const BL = '<b/><sz val="12"/><color rgb="FFFFFFFF"/><rFont val="Trebuchet MS"/><family val="2"/>';
+  // Encabezado (filas 1 a 7), celda por celda como el formato.
+  fila(1, ' ht="16.5" customHeight="1"', [v0('E1', 12), v0('K1', 27), v0('L1', 27)]);
+  fila(2, ' ht="18"', [rico('A2', 55, [[BL, 'Unidad(es) informante(s)']]), ...rango(1, 16, 2, 56)]);
+  fila(3, ' ht="15.75"', [tx('A3', 57, 'Estaca(s) o distrito(s)'), ...rango(1, 12, 3, 58), v0('N3', 59), tx('O3', 57, 'Año'), v0('P3', 58), v0('Q3', 58)]);
+  fila(4, ' ht="15.75"', [tx('A4', 60, estacasTxt), ...rango(1, 12, 4, 61), v0('N4', 62), nu('O4', 63, Y), v0('P4', 64), v0('Q4', 64)]);
+  fila(5, ' ht="18"', [rico('A5', 49, [[BL, 'Resumen de reembolso']]), ...rango(1, 16, 5, 50)]);
+  fila(6, ' ht="34.5" customHeight="1"', [rico('A6', 51, [['<b/><i/><sz val="11"/><rFont val="Trebuchet MS"/><family val="2"/>', 'Información del maestro o supervisor de estaca '], ['<sz val="11"/><rFont val="Calibri"/><family val="2"/>', 'Esta información se encuentra en el Resumen de reembolsos aprobados (PD10048702).']]),
+    ...rango(1, 3, 6, 52), tx('E6', 53, 'Pagos realizados durante el año'), ...rango(5, 16, 6, 54)]);
+  const SH = [9, 7, 3, 3, 28, 28, 28, 38, 39, 39, 43, 3];
+  fila(7, ' ht="40.5" customHeight="1"', [tx('A7', 2, 'Nombre del maestro o supervisor de estaca'), tx('B7', 14, 'Programa'), tx('C7', 14, 'Monto aprobado en OMSE mensual'), tx('D7', 14, 'Proyectado anual'),
+    tx('E7', 10, 'Pagados, en lo que va de año (suma)'), ...RMB_MES3.map((m, i) => tx(C(5 + i) + '7', SH[i], m))]);
+  // Estilos de ene…dic: en cada persona y en la fila de la estaca (y la vacía de después).
+  const SM = [8, 16, 13, 4, 29, 29, 29, 36, 16, 16, 44, 4], SE = [8, 16, 13, 4, 29, 29, 29, 36, 40, 40, 44, 4];
+  let r = 8, tot = 0;
+  grupos.forEach(g => {
+    fila(r, ' ht="15.75"', [tx('A' + r, 22, rmbEstXls(g.k)), v0('B' + r, 15), v0('C' + r, 33), v0('D' + r, 33), v0('E' + r, 11), ...SE.map((s, i) => v0(C(5 + i) + r, s))]); r++;
+    g.L.forEach(p => {
+      const om = rmbMensual(D, p.id, Y), ms = RMB_MES3.map((_, i) => rmbCelda(D, p.id, Y, i + 1).total), pag = rmbR2(ms.reduce((s, v) => s + v, 0));
+      tot += pag;
+      fila(r, ' ht="15.75"', [tx('A' + r, 23, NM.get(p.id)), tx('B' + r, 17, rmbProg(p)), om != null ? nu('C' + r, 4, om) : v0('C' + r, 4),
+        fx('D' + r, 4, `C${r}*10`, rmbR2((om || 0) * 10)), fx('E' + r, 11, `SUM(F${r}:Q${r})`, pag), ...SM.map((s, i) => ms[i] ? nu(C(5 + i) + r, s, ms[i]) : v0(C(5 + i) + r, s))]);
+      r++;
+    });
+    fila(r, ' ht="15.75"', [v0('A' + r, 23), v0('B' + r, 17), v0('C' + r, 4), v0('D' + r, 4), v0('E' + r, 11), ...SE.map((s, i) => v0(C(5 + i) + r, s))]); r++;
+  });
+  const ult = Math.max(8, r - 1);
+  r++;
+  fila(r, ' ht="15.75" thickBot="1"', [v0('D' + r, 46), v0('E' + r, 47)]); r++;
+  fila(r, '', [nu('D' + r, 1, Y), fx('E' + r, 34, `SUM(E8:E${ult})`, rmbR2(tot))]);
+  const cols = [[1, 1, '33.42578125', 1], [2, 2, '23.28515625', 1], [3, 3, '13.140625', 1], [4, 4, '13.28515625', 1], [5, 5, '14.5703125', 32], [6, 9, '10.140625', 1], [10, 12, '10.140625', 32], [13, 13, '10', 1], [14, 15, '9.5703125', 1], [16, 17, '10.140625', 1]]
+    .map(([a, b, w, s]) => `<col min="${a}" max="${b}" width="${w}" style="${s}" customWidth="1"/>`).join('') + '<col min="18" max="16384" width="8" style="1"/>';
+  const merges = ['A5:Q5', 'A6:D6', 'E6:Q6', 'A2:Q2', 'A3:N3', 'O3:Q3', 'A4:N4', 'O4:Q4'];
+  return { ult, xml:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:Q${r}"/><sheetViews><sheetView showGridLines="0" tabSelected="1" zoomScale="110" zoomScaleNormal="110" workbookViewId="0"><pane ySplit="7" topLeftCell="A8" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A8" sqref="A8"/></sheetView></sheetViews><sheetFormatPr baseColWidth="10" defaultColWidth="8" defaultRowHeight="15"/><cols>${cols}</cols><sheetData>${rows.join('')}</sheetData><autoFilter ref="A7:Q${ult}"/><mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><drawing r:id="rId1"/></worksheet>` };
+}
+async function rmbDescargarExcel(D, Y, k){
+  const L = rmbPersonas(D, Y).filter(p => !k || nucleoEstaca(p.estaca) === nucleoEstaca(k));
+  if(!L.length){ toast(`No hay nadie en el registro de ${Y}${k ? ' de ' + stakeShort(k) : ''}.`, 'error'); return; }
+  const NM = new Map(L.map(p => [p.id, rmbNombre(D, p, Y)])), grupos = rmbGrupos(L, NM);
+  const ent = String((SB.entorno && SB.entorno.programa) || '').replace(/^\s*programa\s+(de\s+)?/i, '').trim().toUpperCase();
+  const nombre = `Registro de reembolsos—Maestros${ent ? ' ' + ent : ''}${k ? ' ' + stakeShort(k) : ''} ${Y}.xlsx`;
+  let T;
+  try{ T = await rmbPlantilla(); }
+  catch(e){
+    // Sin la plantilla (por ejemplo, abierta como archivo): el mismo contenido, sin los colores del formato.
+    console.warn(e); await loadScript(SHEETJS_URL);
+    const aoa = [['Registro de reembolsos—Maestro o supervisor de estaca'], ['Estaca(s) o distrito(s)', '', '', '', '', '', '', '', '', '', '', '', '', '', 'Año'], [(k ? [k] : PROG_STAKES).map(rmbEstCorta).join(', '), '', '', '', '', '', '', '', '', '', '', '', '', '', Y], [],
+      ['Nombre del maestro o supervisor de estaca', 'Programa', 'Monto aprobado en OMSE mensual', 'Proyectado anual', 'Pagados, en lo que va de año (suma)', ...RMB_MES3]];
+    grupos.forEach(g => { aoa.push([rmbEstXls(g.k)]); g.L.forEach(p => { const om = rmbMensual(D, p.id, Y), ms = RMB_MES3.map((_, i) => rmbCelda(D, p.id, Y, i + 1).total || ''); aoa.push([NM.get(p.id), rmbProg(p), om ?? '', rmbR2((om || 0) * 10), rmbPagado(D, p.id, Y), ...ms]); }); aoa.push([]); });
+    const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [34, 16, 14, 14, 15, ...Array(12).fill(10)].map(w => ({ wch:w }));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); XLSX.writeFile(wb, nombre);
+    toast('Se descargó sin el formato de la oficina: ábrelo desde la web para el formato completo.', '', { ms:6000 });
+    return;
+  }
+  const { xml, ult } = rmbHojaXML(D, Y, grupos, NM, (k ? [k] : PROG_STAKES).map(rmbEstCorta).join(', '));
+  const NS = 'http://schemas.openxmlformats.org/package/2006/relationships', OD = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const files = [
+    { name:'[Content_Types].xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>` },
+    { name:'_rels/.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS}"><Relationship Id="rId1" Type="${OD}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name:'xl/workbook.xml', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${OD}"><workbookPr defaultThemeVersion="166925"/><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="29040" windowHeight="15720"/></bookViews><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Sheet1!$A$7:$Q$${ult}</definedName></definedNames><calcPr calcId="191028" fullCalcOnLoad="1"/></workbook>` },
+    { name:'xl/_rels/workbook.xml.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS}"><Relationship Id="rId1" Type="${OD}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${OD}/theme" Target="theme/theme1.xml"/><Relationship Id="rId3" Type="${OD}/styles" Target="styles.xml"/></Relationships>` },
+    { name:'xl/styles.xml', data:T.styles },
+    { name:'xl/theme/theme1.xml', data:T.theme },
+    { name:'xl/worksheets/sheet1.xml', data:xml },
+    { name:'xl/worksheets/_rels/sheet1.xml.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS}"><Relationship Id="rId1" Type="${OD}/drawing" Target="../drawings/drawing1.xml"/></Relationships>` },
+    { name:'xl/drawings/drawing1.xml', data:T.drawing },
+    { name:'xl/drawings/_rels/drawing1.xml.rels', data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS}"><Relationship Id="rId1" Type="${OD}/image" Target="../media/image1.png"/></Relationships>` },
+    { name:'xl/media/image1.png', data:T.png }
+  ];
+  downloadBlob(rmbZip(files), nombre);
+  toast('✓ Excel descargado con el formato de la oficina', 'ok');
+}
+
+/* ----- Planillas ----- */
+function rmbPintarPlanillas(body, S, ctx){
+  const D = S.D;
+  if(RMB.pl && D.pl.has(RMB.pl)) return rmbPintarPlanilla(body, S, ctx, D.pl.get(RMB.pl));
+  RMB.pl = '';
+  const L = [...D.pl.values()].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  body.innerHTML = `<section class="card"><div class="inf-top"><div><h2 style="margin:0">Planillas</h2>
+      <p class="meta" style="margin:2px 0 0">Una por día: lo que escribes en el Registro un día va a la planilla de ese día.</p></div></div>
+    <p class="hint">Cuando llegue el aviso del depósito, abre la planilla, márcala como depositada y avisa por WhatsApp solo a quienes están en ella.</p>
+    ${L.length ? L.map(pl => { const r = rmbResumenPl(D, pl);
+      return `<button type="button" class="dir-u rmb-pl" data-pl="${esc(pl.id)}"><span class="ico ${pl.depositado ? 'g' : 't'}">${ICON.list}</span><span class="ii"><b>Planilla del ${esc(fmtDMY(pl.fecha))}${pl.nota ? ' · ' + esc(pl.nota) : ''}</b>
+        <small>${r.n} persona${r.n === 1 ? '' : 's'} · ${esc(rmbS(r.total))}${r.meses.length ? ' · ' + esc(r.meses.join(', ')) : ''}</small><small>${rmbEstadoPl(D, pl)} · Avisados ${r.av} de ${r.n}</small></span>${ICON.next}</button>`; }).join('')
+      : '<div class="empty">Todavía no hay planillas. Se crean solas cuando escribes reembolsos en el Registro.</div>'}</section>`;
+  $$('[data-pl]', body).forEach(b => b.onclick = () => ctx.verPlanilla(b.dataset.pl));
+}
+// Mensaje de WhatsApp: el detalle de cada mes y monto que se le depositó en esa planilla.
+function rmbMensaje(D, p, L, pl){
+  const nr = rmbNombre(D, p, L[0] ? L[0].anio : +D.hoy.slice(0, 4)), i = nr.indexOf(',');
+  const nom = (i > 0 ? nr.slice(i + 1) : prettyName(p.nombre)).trim().split(' ')[0] || '';
+  const tot = rmbR2(L.reduce((s, x) => s + x.monto, 0)), ent = SB.entorno && SB.entorno.programa ? ' (' + SB.entorno.programa + ')' : '';
+  return `Hola${nom ? ' ' + nom : ''} 👋, te escribe el administrador de Seminarios e Institutos${ent}.\n\nTe informamos que ya se depositó en tu cuenta el reembolso de tus gastos:\n\n${L.map(x => `• ${rmbMesTxt(x.anio, x.mes)}: ${rmbS(x.monto)}`).join('\n')}${L.length > 1 ? `\n\n*Total depositado: ${rmbS(tot)}*` : ''}\n\n(Planilla del ${fmtDMY(pl.fecha)})\n\n¡Gracias por tu servicio!`;
+}
+function rmbPintarPlanilla(body, S, ctx, pl){
+  const D = S.D, P = rmbPagosDe(D, pl.id), deHoy = String(pl.fecha).slice(0, 10) === D.hoy;
+  const porP = new Map(); P.forEach(x => { if(!porP.has(x.persona)) porP.set(x.persona, []); porP.get(x.persona).push(x); });
+  const orden = p => { const i = PROG_STAKES.findIndex(k => nucleoEstaca(k) === nucleoEstaca(p.estaca)); return i < 0 ? 99 : i; };
+  const F = [...porP.entries()].map(([pid, L]) => { const p = D.per.get(pid) || { id:pid, nombre:'(ya no está en el directorio)', programa:'S', estaca:'', celular:'' };
+    return { p, nm:rmbNombre(D, p, L[0].anio), L:L.sort((a, b) => a.anio - b.anio || a.mes - b.mes), tot:rmbR2(L.reduce((s, x) => s + x.monto, 0)) }; })
+    .sort((a, b) => orden(a.p) - orden(b.p) || rmbOrden(a.p) - rmbOrden(b.p) || a.nm.localeCompare(b.nm, 'es'));
+  const r = rmbResumenPl(D, pl), av = pl.avisados || {};
+  const aviso = f => !normPhone(f.p.celular) ? `<button type="button" class="linkish" data-cel>Agregar celular</button>`
+    : av[f.p.id] ? `<span class="rmb-av">✓ Avisado ${esc(fechaCorta(av[f.p.id]))}</span><button type="button" class="linkish rmb-re" data-wa>Enviar otra vez</button>`
+    : `<button type="button" class="btn sm rmb-wa" data-wa>${ICON.wa} Avisar</button>`;
+  body.innerHTML = `<section class="card"><button type="button" class="linkish" id="plVolver">← Todas las planillas</button>
+      <div class="inf-top" style="margin-top:8px"><div><h2 style="margin:0">Planilla del ${esc(fmtDMY(pl.fecha))}</h2>
+        <p class="meta" style="margin:2px 0 0">${rmbEstadoPl(D, pl)}${deHoy ? ' · se sigue llenando con lo que escribes hoy en el Registro' : ''}</p></div>
+        <div class="btn-row dir-acts"><button class="btn sm" id="plAdd">${ICON.userPlus} Agregar reembolso</button><button class="btn sm" id="plXls">${ICON.download} Excel</button><button class="btn sm danger" id="plDel" title="Borrar la planilla" aria-label="Borrar la planilla">${ICON.trash}</button></div></div>
+      <div class="rmb-kpis"><div class="kpi"><b>${r.n}</b><span>Persona${r.n === 1 ? '' : 's'}</span></div><div class="kpi"><b>${esc(rmbS(r.total))}</b><span>Total de la planilla</span></div><div class="kpi"><b>${r.av} de ${r.n}</b><span>Avisados por WhatsApp</span></div><div class="kpi"><b>${esc(r.meses.join(', ') || '—')}</b><span>Meses</span></div></div>
+      <div class="field" style="margin-top:12px"><label for="plNota">Nota</label><input id="plNota" class="inp" value="${esc(pl.nota || '')}" placeholder="Por ejemplo, N.º de planilla o a quién se envió" maxlength="200"></div>
+      <div class="rmb-dep${pl.depositado ? ' ok' : ''}">${pl.depositado
+        ? `<span>${ICON.check} Depositada el <b>${esc(fmtDMY(pl.depositado))}</b>. Avisa a cada uno por WhatsApp con el detalle de su mes y monto.</span><button type="button" class="linkish" id="plDepX">Desmarcar</button>`
+        : `<span>Cuando llegue el aviso del depósito, márcala como depositada y avisa por WhatsApp solo a quienes están en esta planilla.</span><span class="rmb-dep-f"><input type="date" class="inp" id="plDepF" value="${esc(D.hoy)}" max="${esc(D.hoy)}" aria-label="Fecha del depósito"><button type="button" class="btn sm primary" id="plDep">${ICON.check} Marcar como depositada</button></span>`}</div></section>
+    <section class="card"><div class="inf-top"><h2 style="margin:0">Reembolsos de esta planilla</h2><span class="hint">Toca a una persona para corregir sus montos</span></div>
+      ${F.length ? `<div class="inf-scroll"><table class="pg-t dir-t rmb-pt"><thead><tr><th class="l">Nombre</th><th>Programa</th><th class="tl">Estaca</th><th>Celular</th><th class="tl">Mes y monto</th><th>Total</th><th>Aviso</th></tr></thead>
+        <tbody>${F.map(f => `<tr data-p="${esc(f.p.id)}"><td class="l"><b>${esc(f.nm)}</b></td><td>${esc(rmbProg(f.p))}</td><td class="tl">${esc(stakeShort(f.p.estaca))}</td>
+          <td class="dir-cel">${f.p.celular ? dirTel(f.p.celular) : '<span class="muted">—</span>'}</td><td class="tl rmb-ml">${f.L.map(x => `${esc(rmbMesTxt(x.anio, x.mes))}: <b>${esc(rmbS(x.monto))}</b>`).join('<br>')}</td>
+          <td class="tot">${esc(rmbS(f.tot))}</td><td class="rmb-avc">${aviso(f)}</td></tr>`).join('')}
+          <tr class="pg-totrow"><td class="l"><b>Total</b></td><td></td><td></td><td></td><td></td><td class="tot">${esc(rmbS(r.total))}</td><td></td></tr></tbody></table></div>`
+        : '<div class="empty">Esta planilla no tiene reembolsos.</div>'}</section>`;
+  const recargar = () => ctx.paint();
+  const editar = async cambios => { const x = await SB.rpc('reembolsos_planilla_editar', { p_id:pl.id, cambios }); D.pl.set(x.id, x); rmbIndexar(D); return x; };
+  $('#plVolver').onclick = () => ctx.verPlanilla('');
+  $('#plNota').onchange = async e => { try{ await editar({ nota:e.target.value.replace(/\s+/g, ' ').trim() }); toast('✓ Nota guardada', 'ok'); }catch(err){ console.error(err); toast(errMsg(err), 'error'); } };
+  const dep = $('#plDep');
+  if(dep) dep.onclick = async () => { const f = $('#plDepF').value || D.hoy; dep.disabled = true; try{ await editar({ depositado:f }); toast('✓ Planilla depositada: ahora avisa a cada uno', 'ok'); recargar(); }catch(e){ console.error(e); dep.disabled = false; toast(errMsg(e), 'error'); } };
+  const depX = $('#plDepX');
+  if(depX) depX.onclick = async () => { try{ await editar({ depositado:null }); recargar(); }catch(e){ console.error(e); toast(errMsg(e), 'error'); } };
+  $('#plDel').onclick = async () => {
+    if(!(await confirmBox(`Se borrará la planilla del <b>${esc(fmtDMY(pl.fecha))}</b> con sus ${P.length} reembolso${P.length === 1 ? '' : 's'} (${esc(rmbS(r.total))}): también se quitan del Registro.`, { title:'Borrar planilla', ok:'Borrar', danger:true }))) return;
+    try{ await SB.rpc('reembolsos_planilla_borrar', { p_id:pl.id }); D.pl.delete(pl.id); D.pagos = D.pagos.filter(x => x.planilla !== pl.id); rmbIndexar(D); toast('Planilla borrada', 'ok'); ctx.verPlanilla(''); }
+    catch(e){ console.error(e); toast(errMsg(e), 'error'); }
+  };
+  $('#plAdd').onclick = () => rmbAgregarAPlanilla(D, pl, recargar);
+  $('#plXls').onclick = async () => {
+    try{
+      await loadScript(SHEETJS_URL);
+      const aoa = [[`Planilla de reembolsos del ${fmtDMY(pl.fecha)}${pl.nota ? ' · ' + pl.nota : ''}`], [], ['N.º', 'Estaca', 'Nombre del maestro o supervisor de estaca', 'Programa', 'Celular', 'Mes', 'Monto']];
+      let n = 0; F.forEach(f => f.L.forEach(x => aoa.push([++n, stakeShort(f.p.estaca), f.nm, rmbProg(f.p), dirCelTxt(f.p.celular), rmbMesTxt(x.anio, x.mes), x.monto])));
+      aoa.push(['', '', '', '', '', 'Total', r.total]);
+      const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [5, 10, 36, 12, 13, 16, 12].map(w => ({ wch:w }));
+      for(let i = 3; i < aoa.length; i++){ const c = ws[XLSX.utils.encode_cell({ r:i, c:6 })]; if(c && typeof c.v === 'number') c.z = '"S/"#,##0.00'; }
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Planilla'); XLSX.writeFile(wb, `Planilla de reembolsos ${String(pl.fecha).slice(0, 10)}.xlsx`);
+    }catch(e){ console.error(e); toast('No se pudo armar el Excel: ' + errMsg(e), 'error'); }
+  };
+  const T = body.querySelector('.rmb-pt');
+  if(T) T.addEventListener('click', async e => {
+    const tr = e.target.closest('tr[data-p]'); if(!tr) return;
+    const f = F.find(x => x.p.id === tr.dataset.p); if(!f) return;
+    if(e.target.closest('[data-cel]')) return rmbCelular(D, f.p, recargar);
+    if(e.target.closest('a,[data-stop]')) return;
+    if(e.target.closest('[data-wa]')){
+      // WhatsApp se abre primero (el navegador solo deja abrirlo justo después del toque); después se guarda el aviso.
+      if(!pl.depositado && !(await confirmBox('¿Ya llegó el aviso del depósito de esta planilla? Se marcará como depositada hoy.', { title:'Avisar del depósito', ok:'Sí, ya se depositó' }))) return;
+      waOpen(rmbMensaje(D, f.p, f.L, pl), f.p.celular);
+      try{ if(!pl.depositado) await editar({ depositado:D.hoy }); await editar({ aviso:{ persona:f.p.id, si:true } }); recargar(); }
+      catch(err){ console.error(err); toast(errMsg(err), 'error'); }
+      return;
+    }
+    rmbEditarEnPlanilla(D, f, pl, recargar);
+  });
+}
+// Cambiar los montos de una persona en una planilla (0 o vacío lo quita) o agregarle otro mes.
+function rmbEditarEnPlanilla(D, f, pl, listo){
+  const anioHoy = +D.hoy.slice(0, 4);
+  sheet(`${sheetHead(esc(f.nm), 'Planilla del ' + esc(fmtDMY(pl.fecha)))}
+    <div class="rmb-corr">${f.L.map((x, i) => `<label class="rmb-cl"><span>${esc(rmbMesTxt(x.anio, x.mes))}</span><input class="inp" data-i="${i}" inputmode="decimal" value="${esc(rmbIn(x.monto))}" placeholder="0"></label>`).join('')}</div>
+    <div class="field" style="margin-top:12px"><label>Agregar otro mes</label><div class="rmb-nm"><select class="inp" id="reMes">${RMB_MESES.map((m, i) => `<option value="${i + 1}">${esc(m.replace(/^./, c => c.toUpperCase()))}</option>`).join('')}</select><select class="inp" id="reAnio">${[anioHoy, anioHoy - 1].map(y => `<option>${y}</option>`).join('')}</select><input class="inp" id="reMonto" inputmode="decimal" placeholder="Monto"></div></div>
+    <p class="hint" style="margin:8px 0 0">Deja en blanco o en 0 para quitarlo de la planilla.</p>
+    <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="reOk">${ICON.save} Guardar</button></div>`, {
+    onMount(el, close){
+      $('#reOk', el).onclick = async () => {
+        const cambios = [];
+        for(const inp of $$('[data-i]', el)){ const x = f.L[+inp.dataset.i], v = rmbNum(inp.value); if(isNaN(v) || v < 0){ toast('Revisa los montos.', 'error'); return; } if(v !== x.monto) cambios.push({ anio:x.anio, mes:x.mes, v }); }
+        const nv = rmbNum($('#reMonto', el).value);
+        if(isNaN(nv) || nv < 0){ toast('Revisa el monto del mes que agregas.', 'error'); return; }
+        if(nv > 0){ const anio = +$('#reAnio', el).value, mes = +$('#reMes', el).value, ya = f.L.find(x => x.anio === anio && x.mes === mes); cambios.push({ anio, mes, v:rmbR2(nv + (ya ? ya.monto : 0)) }); }
+        if(!cambios.length){ close(); return; }
+        const b = $('#reOk', el); b.disabled = true;
+        try{
+          for(const c of cambios){ const r = await SB.rpc('reembolsos_pago', { p_persona:f.p.id, p_anio:c.anio, p_mes:c.mes, p_monto:c.v, p_planilla:pl.id }); rmbAplicar(D, r, { persona:f.p.id, anio:c.anio, mes:c.mes, planilla:pl.id }); }
+          close(); toast('✓ Planilla actualizada', 'ok'); if(!D.pl.has(pl.id)) RMB.pl = ''; listo();
+        }catch(e){ console.error(e); b.disabled = false; toast(errMsg(e), 'error', { ms:6000 }); }
+      };
+    }
+  });
+}
+// Agregar a alguien del registro a una planilla (por ejemplo, si se olvidó escribirlo ese día).
+function rmbAgregarAPlanilla(D, pl, listo){
+  const anioHoy = +D.hoy.slice(0, 4), L = [...D.per.values()].filter(p => !p.oculto).map(p => ({ p, t:`${rmbNombre(D, p, anioHoy)} · ${rmbProg(p)} · ${stakeShort(p.estaca)}` })).sort((a, b) => a.t.localeCompare(b.t, 'es'));
+  sheet(`${sheetHead('Agregar reembolso', 'Planilla del ' + esc(fmtDMY(pl.fecha)))}
+    <div class="field"><label>Maestro o supervisor</label><input class="inp" id="apP" list="apDL" placeholder="Escribe su nombre" autocomplete="off"><datalist id="apDL">${L.map(x => `<option value="${esc(x.t)}">`).join('')}</datalist></div>
+    <div class="field"><label>Mes y monto</label><div class="rmb-nm"><select class="inp" id="apMes">${RMB_MESES.map((m, i) => `<option value="${i + 1}" ${i + 1 === +D.hoy.slice(5, 7) ? 'selected' : ''}>${esc(m.replace(/^./, c => c.toUpperCase()))}</option>`).join('')}</select><select class="inp" id="apAnio">${[anioHoy, anioHoy - 1].map(y => `<option>${y}</option>`).join('')}</select><input class="inp" id="apMonto" inputmode="decimal" placeholder="Monto"></div></div>
+    <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="apOk">${ICON.save} Agregar</button></div>`, {
+    onMount(el, close){
+      $('#apOk', el).onclick = async () => {
+        const x = L.find(y => y.t === $('#apP', el).value.trim()), v = rmbNum($('#apMonto', el).value), anio = +$('#apAnio', el).value, mes = +$('#apMes', el).value;
+        if(!x){ toast('Elige a la persona de la lista.', 'error'); return; }
+        if(isNaN(v) || v <= 0){ toast('Escribe el monto.', 'error'); return; }
+        const ya = D.pagos.find(y => y.planilla === pl.id && y.persona === x.p.id && y.anio === anio && y.mes === mes);
+        const b = $('#apOk', el); b.disabled = true;
+        try{ const r = await SB.rpc('reembolsos_pago', { p_persona:x.p.id, p_anio:anio, p_mes:mes, p_monto:rmbR2(v + (ya ? ya.monto : 0)), p_planilla:pl.id }); rmbAplicar(D, r, { persona:x.p.id, anio, mes, planilla:pl.id }); close(); toast('✓ Agregado a la planilla', 'ok'); listo(); }
+        catch(e){ console.error(e); b.disabled = false; toast(errMsg(e), 'error', { ms:6000 }); }
+      };
+    }
+  });
+}
+// Celular que falta: se guarda en el directorio (queda escrito a mano).
+function rmbCelular(D, p, listo){
+  sheet(`${sheetHead('Celular de ' + esc(prettyName(p.nombre)), 'Se guarda en el directorio')}
+    <div class="field"><label>Celular</label><input class="inp" id="rcCel" type="tel" inputmode="tel" placeholder="Ej. 987 654 321" value="${esc(p.celular || '')}"></div>
+    <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="rcOk">${ICON.save} Guardar</button></div>`, {
+    onMount(el, close){
+      $('#rcOk', el).onclick = async () => {
+        const c = $('#rcCel', el).value.replace(/\s+/g, ' ').trim();
+        if(c.replace(/\D/g, '').length < 9){ toast('El celular debe tener 9 dígitos.', 'error'); return; }
+        const b = $('#rcOk', el); b.disabled = true;
+        try{
+          const res = await SB.rpc('directorio_maestros_guardar', { filas:[{ id:p.id, programa:p.programa, estaca:p.estaca, clave:p.clave, nombre:p.nombre, celular:c, barrio:p.barrio, periodos:p.periodos, manual:Object.assign({}, p.manual || {}, { celular:true }), oculto:!!p.oculto, cargo:p.cargo || 'maestro' }], modo:'editar' });
+          const g = res && res.filas && res.filas[0]; if(!g) throw new Error('No se guardó.');
+          D.per.set(g.id, g); close(); toast('✓ Celular guardado en el directorio', 'ok'); listo();
+        }catch(e){ console.error(e); b.disabled = false; toast(errMsg(e), 'error'); }
+      };
+    }
+  });
 }
 
 /* ---------- Resumen regional (solo el administrador general) ----------
@@ -9517,7 +10404,7 @@ function route(){
   // Herramientas: el administrador ve todas; los maestros y supervisores, solo las públicas (Creador de boletines).
   if(parts[0] === 'herramientas') return renderHerramientas();
   if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio'].includes(parts[0])){
-    if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : parts[1] === 'cursos' ? renderInformeCursos() : parts[1] === 'graduados' ? renderInformeGraduados() : parts[1] === 'directorio' ? renderInformeDirectorio(parts[2]) : renderInformes();
+    if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : parts[1] === 'cursos' ? renderInformeCursos() : parts[1] === 'graduados' ? renderInformeGraduados() : parts[1] === 'directorio' ? renderInformeDirectorio(parts[2]) : parts[1] === 'reembolsos' ? renderInformeReembolsos(parts[2], parts[3]) : renderInformes();
     if(!SB.admin){ go('#/'); return; }
     if(parts[0] === 'wiseroll') return renderWiseRoll();
     if(parts[0] === 'retrasos') return renderRetrasos();
