@@ -659,6 +659,61 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .lid-row .pi{flex:1 1 220px;min-width:0}
 .lid-acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 @media (max-width:600px){ .lid-acts{width:100%;justify-content:flex-end} }
+/* Directorio de maestros y de líderes */
+.tabs.dir-tabs{margin:0 0 14px}
+.dir-acts{margin:0;gap:8px}
+.dir-acts>.btn{flex:0 0 auto}
+@media(max-width:640px){.dir-acts{width:100%}.dir-acts>.btn{flex:1 1 130px}}
+.dir-ps{margin-top:12px;max-width:100%}
+.dir-sync{display:inline-flex;align-items:center;gap:6px;color:var(--blue-2);font-weight:600}
+.dir-sync svg{width:15px;height:15px;animation:dir-gira 1.2s linear infinite}
+@keyframes dir-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dir-sync svg{animation:none}}
+.dir-sync.err{color:var(--red)}
+.linkish{border:0;background:none;padding:0;color:var(--blue-2);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+.dir-t td{white-space:normal}
+.dir-t .tl{text-align:left}
+.dir-t td.l b{white-space:nowrap}
+.dir-t td.l small{font-weight:600;color:var(--gold-ink,#8a5a00)}
+.dir-t td.dir-pc b{color:var(--green);font-size:15px}
+.dir-t td.dir-pc small{font-weight:500;color:var(--muted);min-width:110px}
+.dir-t td.dir-cu{min-width:160px}
+.dir-cel{white-space:nowrap}
+.dir-tel{color:inherit;text-decoration:none;font-weight:600}
+.dir-tel:hover{text-decoration:underline}
+.dir-mail{color:var(--blue-2);text-decoration:none;word-break:break-all}
+.dir-mail:hover{text-decoration:underline}
+.dir-wa{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--green-50);color:var(--green);vertical-align:middle;margin-left:6px;flex-shrink:0}
+.dir-wa .wa-ico{width:15px;height:15px}
+.dir-wa:hover{background:var(--green);color:#fff}
+.dir-n{display:inline-block;min-width:36px;text-align:center;border-radius:99px;padding:2px 8px;font:800 12px 'Manrope';background:#F4F1EB;color:var(--muted)}
+.dir-n.ok{background:var(--green-50);color:var(--green-2)}
+.dir-sin{color:var(--faint);font-style:italic;font-weight:500}
+.dir-u{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:10px 12px;margin:8px 0;cursor:pointer;font:inherit;color:inherit}
+.dir-u:hover{border-color:var(--blue)}
+.dir-u .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex-shrink:0}
+.dir-u .ii{flex:1;min-width:0}.dir-u .ii b{display:block}
+.dir-u small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.7}
+.dir-per{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.dir-chk{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13.5px;cursor:pointer}
+.dir-chk input{width:18px;height:18px}
+.dir-otros{margin-top:6px;font-size:13px}.dir-otros summary{cursor:pointer;font-weight:700;color:var(--muted)}.dir-otros ul{margin:6px 0 0;padding-left:18px;line-height:1.6}
+.dir-roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:620px){.dir-roles{grid-template-columns:1fr}.dir-per{grid-template-columns:1fr}}
+.dir-rol{border:1px solid var(--line);border-radius:14px;padding:8px 12px 12px;margin:0;min-width:0;background:#fff}
+.dir-rol legend{font:800 12.5px 'Manrope';color:var(--muted);padding:0 4px}
+.dir-rol-g{display:grid;gap:6px}
+.dir-rol.ro{padding:10px 12px}
+.dir-rol.ro small{display:block;font:800 12px 'Manrope';color:var(--muted);margin-bottom:2px}
+.dir-rol.ro b{display:block}
+.dir-ro-l{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:13px;margin-top:3px}
+.dir-mae{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.dir-mae h4{margin:0 0 8px;display:flex;align-items:center;gap:6px;font-size:14px}
+.dir-mae h4 svg{width:16px;height:16px}
+.dir-mae ul,.dir-mae-l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dir-mae li,.dir-mae-l li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--soft)}
+.dir-mae li .ii,.dir-mae-l li .ii{flex:1;min-width:0}
+.dir-mae li small,.dir-mae-l li small{display:block;color:var(--muted);font-size:12.5px}
 /* Comentarios de líderes en Graduados */
 .gr-cm{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-weight:700;font-size:11px;color:#1F7A4D;background:#E6F3EC;border-radius:99px;padding:1px 7px 1px 5px;vertical-align:1px}
 .gr-cm svg{width:12px;height:12px}
@@ -3264,7 +3319,7 @@ async function renderLider(){
     : L.estado === 'pendiente' ? `<div class="pend-box"><div><b>Solicitud pendiente</b><small>El administrador todavía no la revisa. Puedes corregir tus datos y enviarla de nuevo.</small></div></div>`
     : `<div class="warn-box">El administrador no aprobó tu solicitud. Revisa tus datos y envíala otra vez, o escríbele por WhatsApp.</div>`;
   app.innerHTML = topbar({ back:'#/', title:'Soy líder', sub:'Presidente de Estaca, Obispo o Presidente de Rama' }) + `<main class="wrap">
-    ${estado ? `<section class="card">${estado}</section>` : ''}
+    ${estado ? `<section class="card">${estado}${L && L.estado === 'aprobado' ? `<button class="item" data-go="#/directorio"><span class="ico g">${ICON.list}</span><span class="ii"><b>Directorio</b><small>Tu contacto, el de tus consejeros y tu secretario, y los maestros de tu ${L.cargo === 'estaca' ? 'estaca' : L.cargo === 'rama' ? 'rama' : 'barrio'}</small></span>${ICON.next}</button>` : ''}</section>` : ''}
     <section class="card" id="lidDatos"><h2>${ICON.users} Tus datos</h2>
       <form id="lidF" autocomplete="off">
         <div class="field"><label>Tu llamamiento <span class="req">*</span></label><div class="seg" id="lidCargo">${Object.keys(CARGOS_LIDER).map(k => `<button type="button" data-c="${k}" class="${k===cargo?'on':''}">${CARGOS_LIDER[k]}</button>`).join('')}</div></div>
@@ -3493,6 +3548,8 @@ function alcItems(){
   }));
 }
 
+// Líder aprobado (no administrador): tiene su Directorio en el panel.
+const liderAprobado = () => !SB.admin && !!SB.lider && SB.lider.estado === 'aprobado';
 /* ---------- Inicio con clases en línea ---------- */
 function homeOnlineHTML(){
   const mis = SB.mis || [];
@@ -3507,7 +3564,7 @@ function homeOnlineHTML(){
     ${mis.filter(retrasoDe).map(c => { const r = retrasoDe(c); return `<section class="section"><button class="late-box" data-go="#/clase/${c.codigo}"><span class="late-ico">🔔</span><span class="ii"><b>Tienes asistencia atrasada</b><small>${esc(prettyName(c.maestro))} · ${esc(c.horario)}: ${r.sesiones} sesión${r.sesiones===1?'':'es'} sin marcar desde el ${esc(fmtDate(r.desde))}.</small></span><span class="btn sm gold">Marcar ahora</span></button></section>`; }).join('')}
     ${mis.length ? `<section class="section"><div class="section-h"><h2>Mis clases</h2><button class="btn sm ghost" data-go="#/entrar">Buscar otra</button></div>
       ${mis.map(c => ({ c, pc:periodoCerradoDeClase(c.programa, c.inicio, c.fin) })).sort((a, b) => !!a.pc - !!b.pc).map(({ c, pc }) => `<button class="item${pc ? ' cerrada' : ''}" data-go="#/clase/${c.codigo}"><span class="ico g">${ICON.book}</span><span class="ii"><b>${esc(prettyName(c.maestro))}</b>${pc ? cerradaTag(pc) : ''}<small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}${c.tipo === 'colaborador' ? ' · Colaborador' + (c.vence_en ? ' hasta el '+fmtShort(fechaLocal(c.vence_en)) : '') : ''}</small></span><span class="num-badge">${c.alumnos} alum.</span></button>`).join('')}</section>` : ''}
-    ${(SB.informes || []).length || alcItems().length ? `<section class="section"><div class="section-h"><h2>Informes</h2></div>${alcItems().map(x => `<button class="item" data-go="${esc(x.ruta)}"><span class="ico ${x.cl}">${ICON[x.ico]}</span><span class="ii"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${ICON.next}</button>`).join('')}${(SB.informes || []).map(x => `<button class="item" data-go="#/coordinador/${esc(x.entorno)}"><span class="ico t">${ICON.check}</span><span class="ii"><b>Modelo Coordinador</b><small>${esc(x.programa || '')} · capacitaciones y conversaciones · compartido contigo</small></span>${ICON.next}</button>`).join('')}</section>` : ''}
+    ${(SB.informes || []).length || alcItems().length || liderAprobado() ? `<section class="section"><div class="section-h"><h2>Informes</h2></div>${liderAprobado() ? `<button class="item" data-go="#/directorio"><span class="ico g">${ICON.list}</span><span class="ii"><b>Directorio</b><small>Tus datos, los de tus consejeros y tu secretario · maestros de tu ${SB.lider.cargo === 'estaca' ? 'estaca' : SB.lider.cargo === 'rama' ? 'rama' : 'barrio'}</small></span>${ICON.next}</button>` : ''}${alcItems().map(x => `<button class="item" data-go="${esc(x.ruta)}"><span class="ico ${x.cl}">${ICON[x.ico]}</span><span class="ii"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${ICON.next}</button>`).join('')}${(SB.informes || []).map(x => `<button class="item" data-go="#/coordinador/${esc(x.entorno)}"><span class="ico t">${ICON.check}</span><span class="ii"><b>Modelo Coordinador</b><small>${esc(x.programa || '')} · capacitaciones y conversaciones · compartido contigo</small></span>${ICON.next}</button>`).join('')}</section>` : ''}
     ${unirArriba ? '' : localesHTML()}
     ${(SB.solicitudes||[]).length ? `<section class="section">${SB.solicitudes.map(s => `<div class="pend-box"><div><b>Solicitud enviada</b><small>${esc(prettyName(s.maestro))} · ${esc(s.horario)}. El administrador la revisará.</small></div></div>`).join('')}</section>` : ''}
     ${SB.admin && anioPorLimpiar() ? `<section class="section"><button class="late-box anio-box" data-go="#/anio"><span class="late-ico">🗓️</span><span class="ii"><b>El año ${anioPorLimpiar()} terminó</b><small>Descarga el Excel del año y limpia los datos para empezar ${anioPorLimpiar() + 1} desde el 1er Periodo.</small></span><span class="btn sm gold">Empezar</span></button></section>` : ''}
@@ -3536,7 +3593,7 @@ function adminMenuHTML(){
       it('#/alertas', 'users', 'g', 'Alertas de base', 'Alumnos sin coincidencia con la base de personas', 'alertas')
     ],
     inf: [
-      it('#/informes', 'download', 't', 'Informes', 'Asistencia de Centros JAS, Progreso de maestro, Graduados y más', 'comentarios', 'Comentarios de líderes sin atender'),
+      it('#/informes', 'download', 't', 'Informes', 'Centros JAS, Progreso de maestro, Graduados, Directorio y más', 'comentarios', 'Comentarios de líderes sin atender'),
       SB.entorno ? it('#/formatos', 'list', 'g', 'Formatos recibidos', 'OMSE y solicitudes de reembolso que firmaron los maestros · descarga el PDF', 'formatos', 'Sin ver') : ''
     ],
     aj: [
@@ -4904,6 +4961,7 @@ const INFORMES = [
   { id:'presidentes', t:'Presidentes de estaca', s:'Seminarios e Institutos por barrio · potencial, enrolados, preparación misional, nuevos conversos, misioneros retornados y maestros', ico:'grid' },
   { id:'cursos', t:'Elección de cursos', s:'Institutos · enlace para que cada maestro elija curso, día y hora del próximo periodo sin cruzarse en su estaca, y quiénes faltan', ico:'book' },
   { id:'graduados', t:'Graduados', s:'Seminarios e Institutos · candidatos a graduación por año y estaca, su avance curso por curso con la asistencia del curso del año, y un enlace para cada estaca', ico:'grad' },
+  { id:'directorio', t:'Directorio', s:'Maestros por año y periodo (celular, barrio, estaca y curso) y líderes de cada estaca, barrio y rama con sus consejeros y secretario', ico:'list' },
   { id:'regional', t:'Resumen regional', s:'Todos los programas lado a lado · inscripción, Audit (% de retraso) y Centros JAS, con detalle por estaca', ico:'eye', general:true }
 ];
 function renderInformes(){
@@ -5429,6 +5487,589 @@ function pgAlumnos(m, D, INF){
     <ol class="pn-list">${al.map(x => `<li${x.baja ? ' style="opacity:.6"' : ''}><span class="pn-av">${esc(initials(x.n))}</span><span class="pn-n">${esc(prettyName(x.n))}<small class="pg-desde">${x.desde ? 'desde el ' + fmtDMY(x.desde) : 'sin marcas todavía'}${x.baja ? ' · retirado el ' + fmtDMY(x.baja) : ''} · ${enPer(x)} asistencia${enPer(x) === 1 ? '' : 's'}${PG.fuente === 'ambos' && x.src && x.src.size === 1 ? (x.src.has('app') ? ' · solo en la app' : ' · solo en Wise') : ''}${barrioDe(x)}</small></span></li>`).join('') || '<li class="pn-vacio">Sin alumnos en el Class Roll.</li>'}</ol>
     <p class="hint" style="margin:10px 0 0">Los más recientes primero: así se ve a quién invitó e inscribió en las últimas semanas.</p>
     <div class="sh-foot"><button class="btn primary" data-close>Cerrar</button></div>`, { wide:true });
+}
+
+/* ---------- Directorio (Informes → Directorio · migración 0062) ----------
+   Dos pestañas:
+   - Maestros: por programa, año y periodo (Seminario 2, Instituto 3), con su celular, barrio, estaca y curso.
+     Se llena solo cada vez que se abre, con las clases de la app, el Class Roll de Wise y Programados (el curso
+     de cada periodo y, en Seminario, el barrio de la mayoría de sus alumnos). Lo escrito a mano queda fijo.
+   - Líderes: presidente de estaca o distrito y obispo o presidente de rama de cada unidad, con su 1er y 2do
+     consejero y su secretario. Se importa del Excel del directorio y lo completan el administrador o el líder
+     aprobado (en su panel: Directorio). Al tocar una unidad se ven también sus maestros. */
+const DIR = { tab:'mae', prog:'S', anio:0, per:'', k:'', q:'', quitados:false, lk:'', lq:'' };
+const DIR_ROLES = [['lider', 'Líder'], ['c1', '1er consejero'], ['c2', '2do consejero'], ['sec', 'Secretario']];
+const DIR_CARGOS = { estaca:'Presidente de Estaca', distrito:'Presidente de Distrito', obispo:'Obispo', rama:'Presidente de Rama' };
+const DIR_MIG = 'Falta actualizar la base de datos (migración 0062 · Directorio).';
+const dirFaltaMig = e => /directorio_|PGRST202|schema cache|could not find/i.test(String(e && ((e.code || '') + ' ' + (e.message || ''))));
+const dirRol = (cargo, r) => r === 'lider' ? DIR_CARGOS[cargo] || 'Líder' : (DIR_ROLES.find(x => x[0] === r) || ['', ''])[1];
+const dirGrupo = (prog, k) => prog + '|' + nucleoEstaca(k);
+const dirPerKey = (prog, p) => p.s.slice(0, 4) + '-' + pgTermino(prog, p);
+const dirPerNom = (prog, t) => (PERIOD_DEFS[prog] || [])[t - 1] || `Periodo ${t}`;
+// Año que se ve primero: el del periodo actual (o el último) del programa.
+const dirAnioDe = prog => { const p = currentPeriod(prog); return p ? +p.s.slice(0, 4) : +todayISO().slice(0, 4); };
+// Celular para mostrar: 987 654 321 (los de Perú, sin +51).
+const dirCelTxt = c => { const d = String(c || '').replace(/\D/g, ''), n = d.length === 11 && d.startsWith('51') ? d.slice(2) : d; return n.length === 9 ? n.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3') : String(c || '').trim(); };
+const dirCelIgual = (a, b) => (normPhone(a) || String(a || '').replace(/\D/g, '')) === (normPhone(b) || String(b || '').replace(/\D/g, ''));
+const dirBarrioTxt = w => String(w || '').replace(/\s*\((rama|barrio)\)\s*$/i, '').replace(/\s+(ward|branch)\s*$/i, '').trim();
+// ¿Rama o barrio? Como está en la base de personas ("Marcona Branch") o por su nombre.
+const dirEsRama = (k, b) => { const nb = nucleoBarrio(b), w = wardsOf(estacaCanon(k) || k).find(x => nucleoBarrio(x) === nb); return /\b(branch|rama)\b/i.test(w || b); };
+const dirCargoDe = (k, b) => b ? (dirEsRama(k, b) ? 'rama' : 'obispo') : (/\b(district|distrito)\b/i.test(k) ? 'distrito' : 'estaca');
+const dirUnidadTxt = u => u.barrio ? `${u.cargo === 'rama' ? 'Rama' : 'Barrio'} ${dirBarrioTxt(u.barrio)}` : `${u.cargo === 'distrito' ? 'Distrito' : 'Estaca'} ${stakeShort(u.estaca)}`;
+const dirWaBtn = c => { const p = normPhone(c); return p ? `<a class="dir-wa" href="https://api.whatsapp.com/send?phone=${p}" target="_blank" rel="noopener" title="Escribir por WhatsApp" data-stop>${ICON.wa}</a>` : ''; };
+const dirTel = c => { const p = normPhone(c); return p ? `<a class="dir-tel" href="tel:+${p}" data-stop>${esc(dirCelTxt(c))}</a>` : esc(String(c || '')); };
+const dirMail = e => e ? `<a class="dir-mail" href="mailto:${esc(e)}" data-stop>${esc(e)}</a>` : '';
+// Cursos de un maestro en el año que se ve (de todos sus periodos, sin repetir).
+const dirCursosAnio = (m, y) => [...new Set(Object.entries(m.periodos || {}).filter(([k]) => k.startsWith(y + '-')).flatMap(([, l]) => l || []))];
+// Consejeros y secretario con algún dato (de 3).
+const dirCompletos = u => ['c1', 'c2', 'sec'].filter(r => { const p = (u.datos || {})[r]; return p && (p.n || p.c || p.e); }).length;
+// El mismo maestro escrito distinto: todas las palabras del nombre más corto están en el otro (si hay uno solo así).
+function dirMismo(L, clave){
+  const t = String(clave || '').split(' ').filter(Boolean); if(t.length < 2) return null;
+  let best = null, bc = 0, dudoso = false;
+  L.forEach(e => { const u = e.clave.split(' '), c = wiseComunes(t, u); if(c < 2 || c !== Math.min(t.length, u.length)) return; if(c > bc){ best = e; bc = c; dudoso = false; } else if(c === bc && e !== best) dudoso = true; });
+  return best && !dudoso ? best : null;
+}
+/* Maestros que salen de las fuentes: por programa, estaca y nombre, con los periodos ("AAAA-N") en que dictaron.
+   - Class Roll de Wise: los periodos de sus fechas (o, sin fechas todavía, el del día del archivo) y su curso.
+   - Clases de la app: los periodos entre su inicio y su fin (hasta hoy), su curso, su barrio y el celular guardado.
+   - Programados (lo guardado al contar Potenciales y Programados, también los años anteriores): los periodos en
+     que tuvo alumnos y su curso. Su curso solo se usa si ninguna clase trae uno para ese periodo.
+   En Seminario, si no hay barrio, el de la mayoría de sus alumnos según Programados. */
+function dirAuto(ws, clases, INF){
+  const G = new Map(), hoy = todayISO();
+  const ent = (prog, estaca, nombre) => {
+    const k = estacaCanon(estaca), clave = presMaeClave(nombre), nm = rollANombre(nombre).replace(/\s+/g, ' ').trim();
+    if(!k || !clave || !nm || !['S', 'I'].includes(prog)) return null;
+    const g = dirGrupo(prog, k), L = G.get(g) || []; G.set(g, L);
+    let x = L.find(e => e.clave === clave) || dirMismo(L, clave);
+    if(!x){ x = { programa:prog, estaca:k, clave, nombre:nm, celular:'', barrio:'', per:{}, pro:{}, alias:new Set(), nombres:new Set() }; L.push(x); }
+    x.alias.add(clave); x.nombres.add(nm);
+    return x;
+  };
+  const poner = (P, key, cursos) => { const l = P[key] = P[key] || []; (cursos || []).forEach(c => { const t = String(c || '').replace(/\s+/g, ' ').trim(); if(t && !l.some(y => norm(y) === norm(t))) l.push(t); }); };
+  (ws || []).forEach(w => {
+    if(w.ignorada) return;
+    const x = ent(w.programa, w.estaca || w.unidad, w.maestro); if(!x) return;
+    const fs = (w.fechas || []).map(f => String(f).slice(0, 10));
+    let ps = periodsOf(w.programa).filter(p => p.s <= hoy && fs.some(f => f >= p.s && f <= p.e));
+    if(!ps.length && w.archivo_en){ const f = String(w.archivo_en).slice(0, 10); ps = periodsOf(w.programa).filter(p => f >= p.s && f <= p.e); }
+    ps.forEach(p => poner(x.per, dirPerKey(w.programa, p), [w.curso]));
+  });
+  (clases || []).forEach(c => {
+    const x = ent(c.programa, c.estaca, c.maestro); if(!x) return;
+    const s = String(c.inicio || hoy).slice(0, 10);
+    const fin = c.fin ? String(c.fin).slice(0, 10) : (periodsOf(c.programa).filter(p => p.s.slice(0, 4) === s.slice(0, 4)).map(p => p.e).sort().pop() || s);
+    periodsOf(c.programa).filter(p => p.s <= hoy && p.s <= fin && p.e >= s).forEach(p => poner(x.per, dirPerKey(c.programa, p), [c.curso]));
+    if(c.celular && !x.celular) x.celular = String(c.celular).trim();
+    if(c.barrio && !x.barrio) x.barrio = dirBarrioTxt(c.barrio);
+  });
+  const g = (INF && INF.gen) || {};
+  ['S', 'I'].forEach(prog => {
+    const anios = [], mt = (g.mt || {})[prog];
+    if(mt && mt.m) anios.push([pgAnioMt(g, mt), mt.m]);
+    Object.entries((g.mh || {})[prog] || {}).forEach(([y, m]) => { if(m && typeof m === 'object' && !Array.isArray(m)) anios.push([+y, m]); });
+    anios.forEach(([y, m]) => Object.entries(m).forEach(([key, e]) => {
+      const i = key.indexOf('|'); if(i < 0 || !e || !y) return;
+      const x = ent(prog, key.slice(0, i), e.n || key.slice(i + 1)); if(!x) return;
+      Object.entries(e.c || {}).forEach(([t, n]) => { if(+n > 0 && +t >= 1 && +t <= 6) poner(x.pro, y + '-' + t, (e.cu || {})[t]); });
+    }));
+  });
+  return [...G.values()].flat().map(x => {
+    if(!x.barrio && x.programa === 'S' && INF && INF.maeS){ const w = [...x.alias].map(c => INF.maeS.get(x.estaca + '|' + c)).find(Boolean); if(w) x.barrio = dirBarrioTxt(w); }
+    if(!x.celular) x.celular = [...x.nombres].map(celLocalPorNombre).find(Boolean) || '';
+    x.periodos = {};
+    new Set([...Object.keys(x.per), ...Object.keys(x.pro)]).forEach(k => { x.periodos[k] = (x.per[k] && x.per[k].length ? x.per[k] : x.pro[k]) || []; });
+    return x;
+  });
+}
+// Lo que el llenado automático tiene que mandar: maestros nuevos y datos nuevos de los que ya están (sin tocar lo
+// escrito a mano ni a los quitados). Se manda con la clave guardada, así se cambia la misma fila.
+function dirCambios(auto, rows){
+  const G = new Map(); rows.forEach(r => { const g = dirGrupo(r.programa, r.estaca), L = G.get(g) || []; G.set(g, L); L.push(r); });
+  const igual = (a, b) => a.length === b.length && a.every(x => b.some(y => norm(y) === norm(x)));
+  const out = [];
+  auto.forEach(x => {
+    if(!Object.keys(x.periodos).length) return;
+    const L = G.get(dirGrupo(x.programa, x.estaca)) || [];
+    const r = [...x.alias].map(c => L.find(e => e.clave === c)).find(Boolean) || dirMismo(L, x.clave);
+    if(!r){ out.push({ programa:x.programa, estaca:x.estaca, clave:x.clave, nombre:x.nombre, celular:x.celular, barrio:x.barrio, periodos:x.periodos, nuevo:true }); return; }
+    if(r.oculto) return;
+    const m = r.manual || {}, P = {};
+    Object.entries(x.periodos).forEach(([k, l]) => { if(m['p:' + k]) return; const v = (r.periodos || {})[k]; if(l.length ? !(v && igual(l, v)) : !v) P[k] = l; });
+    const cel = !m.celular && x.celular && !dirCelIgual(x.celular, r.celular) ? x.celular : '';
+    const bar = !m.barrio && x.barrio && nucleoBarrio(x.barrio) !== nucleoBarrio(r.barrio) ? x.barrio : '';
+    if(cel || bar || Object.keys(P).length) out.push({ programa:r.programa, estaca:r.estaca, clave:r.clave, nombre:r.nombre, celular:cel, barrio:bar, periodos:P });
+  });
+  return out;
+}
+async function dirSincronizar(rows){
+  const [ws, clases, INF] = await Promise.all([
+    SB.rpc('wise_clases_admin').catch(e => { console.warn('wise_clases_admin', e); return []; }),
+    SB.rpc('directorio_maestros_clases'),
+    SB.client.from('informe_estacas').select('estaca,nombres').then(r => { if(r.error) throw r.error; return pgInforme(r.data || []); }).catch(e => { console.warn('informe_estacas', e); return pgInforme([]); })
+  ]);
+  const cambios = dirCambios(dirAuto(ws || [], clases || [], INF), rows);
+  let n = 0;
+  for(let i = 0; i < cambios.length; i += 400){ const r = await SB.rpc('directorio_maestros_guardar', { filas:cambios.slice(i, i + 400), modo:'sync' }); n += (r && r.n) || 0; }
+  return { n, nuevos:cambios.filter(c => c.nuevo).length };
+}
+async function renderInformeDirectorio(tab){
+  const YO = CUR = { type:'informe-dir', code:null };
+  if(tab === 'lideres') DIR.tab = 'lid'; else if(tab === 'maestros') DIR.tab = 'mae';
+  app.innerHTML = topbar({ back:'#/informes', title:'Directorio', sub:'Informes · maestros y líderes' }) + `<main class="wrap wide">
+    <div class="tabs adm-tabs dir-tabs" role="tablist">${[['mae', 'book', 'Maestros'], ['lid', 'home', 'Líderes']].map(([k, ico, t]) => `<button type="button" role="tab" data-dt="${k}" class="${DIR.tab === k ? 'on' : ''}" aria-selected="${DIR.tab === k}">${ICON[ico]}<span>${t}</span></button>`).join('')}</div>
+    <div id="dirBody">${loadingHTML('Cargando el directorio…')}</div></main>`;
+  bindTop();
+  const body = $('#dirBody'), vivo = () => CUR === YO;
+  const S = { mae:null, lid:null, sync:'' };
+  const cargarMae = async () => { S.mae = (await SB.rpc('directorio_maestros_admin')) || []; };
+  const cargarLid = async () => { S.lid = (await SB.rpc('directorio_lideres_admin')) || []; };
+  try{ await Promise.all([cargarMae(), cargarLid()]); }
+  catch(e){ console.error(e); if(vivo()) body.innerHTML = `<div class="warn-box">${dirFaltaMig(e) ? esc(DIR_MIG) + ' Pégala en el SQL Editor de Supabase y vuelve a abrir el directorio.' : esc(errMsg(e))}</div>`; return; }
+  if(!vivo()) return;
+  // Al repintar se conserva lo que se está escribiendo en el buscador.
+  const paint = () => {
+    if(!vivo()) return;
+    const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart;
+    if(DIR.tab === 'lid') dirPintarLideres(body, S, ctx); else dirPintarMaestros(body, S, ctx);
+    const b = id && document.getElementById(id); if(b && b.tagName === 'INPUT'){ b.focus(); try{ b.setSelectionRange(pos, pos); }catch(e){ /* sin cursor */ } }
+  };
+  // Llenado automático: busca maestros nuevos y datos nuevos, y repinta si cambió algo.
+  const sync = async avisar => {
+    if(S.sync === 'leyendo') return;
+    S.sync = 'leyendo'; paint();
+    try{
+      const r = await dirSincronizar(S.mae);
+      if(r.n) await cargarMae();
+      S.sync = 'ok';
+      if(avisar || r.nuevos) toast(r.n ? `✓ Directorio al día${r.nuevos ? ` · ${r.nuevos} maestro${r.nuevos === 1 ? '' : 's'} nuevo${r.nuevos === 1 ? '' : 's'}` : ''}` : 'El directorio ya estaba al día', 'ok');
+    }catch(e){ console.error(e); S.sync = 'error'; S.syncErr = dirFaltaMig(e) ? DIR_MIG : errMsg(e); }
+    paint();
+  };
+  const ctx = { paint, sync, cargarMae, cargarLid };
+  $$('[data-dt]').forEach(b => b.onclick = () => {
+    DIR.tab = b.dataset.dt; $$('[data-dt]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    history.replaceState(null, '', '#/informes/directorio/' + (DIR.tab === 'lid' ? 'lideres' : 'maestros')); paint();
+  });
+  paint();
+  sync(false);
+}
+function dirPintarMaestros(body, S, ctx){
+  const prog = DIR.prog, nP = PERIOD_DEFS[prog].length, ts = [...Array(nP)].map((_, i) => i + 1);
+  const todos = (S.mae || []).filter(r => r.programa === prog);
+  const anios = [...new Set([dirAnioDe(prog), ...todos.flatMap(r => Object.keys(r.periodos || {}).map(k => +k.slice(0, 4)))])].filter(Boolean).sort((a, b) => b - a);
+  if(!anios.includes(+DIR.anio)) DIR.anio = dirAnioDe(prog);
+  if(DIR.per && +DIR.per > nP) DIR.per = '';
+  const A = String(DIR.anio), nQuit = todos.filter(r => r.oculto).length;
+  if(!nQuit) DIR.quitados = false;
+  const base = DIR.quitados ? todos.filter(r => r.oculto) : todos.filter(r => !r.oculto && Object.keys(r.periodos || {}).some(k => k.startsWith(A + '-')));
+  const deEst = r => !DIR.k || nucleoEstaca(r.estaca) === nucleoEstaca(DIR.k);
+  const cuenta = t => base.filter(r => deEst(r) && (!t || (r.periodos || {})[A + '-' + t])).length;
+  const sel = (id, val, ops) => `<select class="inp" id="${id}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const estado = S.sync === 'leyendo' ? `<span class="dir-sync">${ICON.refresh} Buscando maestros nuevos en las clases de la app, el Class Roll y Programados…</span>`
+    : S.sync === 'error' ? `<span class="dir-sync err">No se pudo completar solo: ${esc(S.syncErr || '')}</span>` : '';
+  body.innerHTML = `<section class="card"><div class="inf-top"><div><h2 style="margin:0">Directorio de maestros</h2>
+        <p class="meta" style="margin:2px 0 0">${esc(progLabel(prog))} · ${A} · ${prog === 'S' ? '2 periodos' : '3 periodos'} en el año</p></div>
+        <div class="btn-row dir-acts"><button class="btn sm" id="dmNuevo">${ICON.userPlus} Agregar maestro</button><button class="btn sm" id="dmXls">${ICON.download} Excel</button><button class="btn sm ghost" id="dmSync" title="Volver a buscar maestros nuevos">${ICON.refresh} Actualizar</button></div></div>
+      <div class="pg-f">
+        <label>Programa${sel('dmProg', prog, [['S', 'Seminario'], ['I', 'Instituto']])}</label>
+        <label>Año${sel('dmAnio', A, anios.map(y => [y, y]))}</label>
+        <label>Estaca${sel('dmEst', DIR.k, [['', 'Todas'], ...PROG_STAKES.map(k => [k, stakeShort(k)])])}</label>
+        <label>Buscar<input class="inp" id="dirQ" type="search" placeholder="Nombre, barrio, curso o celular" value="${esc(DIR.q)}" autocomplete="off"></label>
+      </div>
+      ${DIR.quitados ? '' : `<div class="seg dir-ps" id="dmPer">${[['', 'Todo el año'], ...ts.map(t => [String(t), dirPerNom(prog, t)])].map(([v, t]) => `<button type="button" data-per="${v}" class="${DIR.per === v ? 'on' : ''}">${esc(t)} · ${cuenta(v)}</button>`).join('')}</div>`}
+      <p class="hint" style="margin:10px 0 0">${estado || `Se llena solo cada vez que lo abres, con las clases de la app, el Class Roll de Wise y Programados (curso y, en Seminario, el barrio de sus alumnos). Toca un maestro para completar o corregir sus datos: lo que escribas a mano queda fijo.`}
+        ${nQuit ? ` <button class="linkish" id="dmQuit">${DIR.quitados ? '← Volver al directorio' : `Ver quitados (${nQuit})`}</button>` : ''}</p>
+    </section>
+    <section class="card"><div class="inf-top"><h2 style="margin:0">${DIR.quitados ? 'Maestros quitados' : DIR.per ? esc(dirPerNom(prog, +DIR.per)) + ' ' + A : 'Todo ' + A}</h2><span class="hint" id="dmN"></span></div><div id="dmT"></div></section>`;
+  let ultima = [];
+  const cursos = (r, t) => (r.periodos || {})[A + '-' + t];
+  const pintarTabla = () => {
+    const q = norm(DIR.q), qd = String(DIR.q || '').replace(/\D/g, ''), per = DIR.quitados ? '' : DIR.per;
+    let L = base.filter(r => deEst(r) && (!per || cursos(r, per)));
+    if(q) L = L.filter(r => norm([r.nombre, r.barrio, stakeShort(r.estaca), r.celular, ...Object.values(r.periodos || {}).flat()].join(' ')).includes(q) || (qd.length >= 3 && String(r.celular || '').replace(/\D/g, '').includes(qd)));
+    L.sort((a, b) => stakeShort(a.estaca).localeCompare(stakeShort(b.estaca), 'es') || prettyName(a.nombre).localeCompare(prettyName(b.nombre), 'es'));
+    ultima = L;
+    const celda = (r, t) => { const l = cursos(r, t); return l ? `<td class="dir-pc"><b>✓</b>${l.length ? `<small>${esc(l.join(' · '))}</small>` : ''}</td>` : '<td class="dir-pc"><span class="muted">—</span></td>'; };
+    const man = r => r.manual && Object.keys(r.manual).length ? '<small>✎ con datos escritos a mano</small>' : '';
+    $('#dmN').textContent = `${L.length} maestro${L.length === 1 ? '' : 's'}`;
+    $('#dmT').innerHTML = L.length ? `<div class="inf-scroll"><table class="pg-t dir-t"><thead><tr><th class="l">Maestro</th><th>Celular</th><th class="tl">Barrio</th><th class="tl">Estaca</th>${per ? '<th class="tl">Curso</th>' : DIR.quitados ? '<th class="tl">Periodos</th>' : ts.map(t => `<th>${esc(dirPerNom(prog, t))}</th>`).join('')}</tr></thead>
+      <tbody>${L.map(r => `<tr data-id="${esc(r.id)}"><td class="l"><b>${esc(prettyName(r.nombre))}</b>${man(r)}</td>
+        <td class="dir-cel">${r.celular ? `${dirTel(r.celular)}${dirWaBtn(r.celular)}` : '<span class="muted">—</span>'}</td>
+        <td class="tl">${r.barrio ? esc(dirBarrioTxt(r.barrio)) : '<span class="muted">—</span>'}</td><td class="tl">${esc(stakeShort(r.estaca))}</td>
+        ${per ? `<td class="tl dir-cu">${(cursos(r, per) || []).length ? esc(cursos(r, per).join(' · ')) : '<span class="muted">—</span>'}</td>`
+          : DIR.quitados ? `<td class="tl dir-cu">${esc(Object.keys(r.periodos || {}).sort().reverse().map(k => k.slice(0, 4) + ' ' + dirPerNom(prog, +k.slice(5))).join(' · ') || '—')}</td>`
+          : ts.map(t => celda(r, t)).join('')}</tr>`).join('')}</tbody></table></div>`
+      : `<div class="empty">${DIR.q || DIR.k ? 'Ningún maestro con esos filtros.' : `Todavía no hay maestros de ${esc(progLabel(prog))} en ${A}. Se agregan solos con las clases de la app, el Class Roll de Wise y Programados de ese año, o tócalos en «Agregar maestro».`}</div>`;
+    $$('#dmT tr[data-id]').forEach(tr => tr.onclick = e => { if(e.target.closest('[data-stop]')) return; const r = (S.mae || []).find(x => x.id === tr.dataset.id); if(r) dirEditarMaestro(r, S, ctx); });
+  };
+  pintarTabla();
+  $('#dmProg').onchange = e => { DIR.prog = e.target.value; DIR.anio = 0; DIR.per = ''; ctx.paint(); };
+  $('#dmAnio').onchange = e => { DIR.anio = +e.target.value; ctx.paint(); };
+  $('#dmEst').onchange = e => { DIR.k = e.target.value; ctx.paint(); };
+  $('#dirQ').oninput = e => { DIR.q = e.target.value; pintarTabla(); };
+  $$('#dmPer [data-per]').forEach(b => b.onclick = () => { DIR.per = b.dataset.per; ctx.paint(); });
+  const qb = $('#dmQuit'); if(qb) qb.onclick = () => { DIR.quitados = !DIR.quitados; ctx.paint(); };
+  $('#dmNuevo').onclick = () => dirEditarMaestro(null, S, ctx);
+  $('#dmSync').onclick = () => ctx.sync(true);
+  $('#dmXls').onclick = async () => {
+    const b = $('#dmXls'); b.disabled = true;
+    try{
+      await loadScript(SHEETJS_URL);
+      const per = DIR.quitados ? '' : DIR.per;
+      const h = ['Estaca', 'Maestro', 'Celular', 'Barrio', ...(per ? ['Curso · ' + dirPerNom(prog, +per)] : ts.map(t => dirPerNom(prog, t)))];
+      const filas = ultima.map(r => [stakeShort(r.estaca), prettyName(r.nombre), dirCelTxt(r.celular), dirBarrioTxt(r.barrio),
+        ...(per ? [(cursos(r, per) || []).join(', ')] : ts.map(t => { const l = cursos(r, t); return l ? (l.join(', ') || 'Sí') : ''; }))]);
+      const ws = XLSX.utils.aoa_to_sheet([h, ...filas]); ws['!cols'] = [10, 32, 13, 18, ...Array(h.length - 4).fill(28)].map(w => ({ wch:w }));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Maestros');
+      XLSX.writeFile(wb, `Directorio de maestros - ${progLabel(prog)} ${A}${per ? ' - ' + dirPerNom(prog, +per) : ''}.xlsx`);
+    }catch(e){ console.error(e); toast('No se pudo armar el Excel: ' + errMsg(e), 'error'); }
+    finally{ b.disabled = false; }
+  };
+}
+// Agregar o corregir a un maestro. Lo que se cambia queda marcado como escrito a mano.
+function dirEditarMaestro(r, S, ctx){
+  const nuevo = !r, A = String(DIR.anio || dirAnioDe(DIR.prog));
+  let prog = r ? r.programa : DIR.prog;
+  const m0 = Object.assign({}, (r && r.manual) || {}), P0 = JSON.parse(JSON.stringify((r && r.periodos) || {}));
+  const nP = () => PERIOD_DEFS[prog].length;
+  const otros = Object.keys(P0).filter(k => !k.startsWith(A + '-')).sort().reverse();
+  const k0 = r ? (estacaCanon(r.estaca) || r.estaca) : DIR.k;
+  sheet(`${sheetHead(nuevo ? 'Agregar maestro' : esc(prettyName(r.nombre)), nuevo ? 'Directorio de maestros' : esc(progLabel(prog) + ' · ' + stakeShort(r.estaca)))}
+    <form id="dmF" autocomplete="off">
+      ${nuevo ? `<div class="field"><label>Programa</label><div class="seg" id="dmP">${['S', 'I'].map(p => `<button type="button" data-p="${p}" class="${p === prog ? 'on' : ''}">${progLabel(p)}</button>`).join('')}</div></div>` : ''}
+      <div class="field"><label>Nombre del maestro <span class="req">*</span></label><input name="nombre" value="${esc(r ? prettyName(r.nombre) : '')}" autocapitalize="words" placeholder="Nombres y apellidos"></div>
+      <div class="row2"><div class="field"><label>Estaca <span class="req">*</span></label><select name="estaca"><option value="">Seleccionar…</option>${PROG_STAKES.map(k => `<option value="${esc(k)}" ${k === k0 ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></div>
+        <div class="field"><label>Barrio</label><input name="barrio" list="dmBD" value="${esc(r ? dirBarrioTxt(r.barrio) : '')}" autocapitalize="words"><datalist id="dmBD"></datalist></div></div>
+      <div class="field"><label>Celular</label><input name="celular" type="tel" inputmode="tel" placeholder="Ej. 987 654 321" value="${esc(r ? r.celular : '')}"></div>
+      <div class="field"><label>Periodos de ${A} y curso que dictó</label><div id="dmPerE"></div><small class="hint">Marca los periodos en que dictó. Si dictó más de un curso, sepáralos con coma.</small></div>
+      ${otros.length ? `<details class="dir-otros"><summary>Otros años (${otros.length} periodo${otros.length === 1 ? '' : 's'})</summary><ul>${otros.map(k => `<li><b>${k.slice(0, 4)} · ${esc(dirPerNom(prog, +k.slice(5)))}:</b> ${esc((P0[k] || []).join(' · ') || 'curso sin registrar')}</li>`).join('')}</ul></details>` : ''}
+    </form>
+    <p class="hint" style="margin:8px 0 0">${nuevo ? 'Quedará en el directorio aunque no tenga clase en la app ni en Wise.' : 'Lo que cambies aquí queda fijo: el llenado automático ya no lo cambia.'}</p>
+    <div class="sh-foot">${!nuevo ? `<button class="btn ${r.oculto ? '' : 'danger'}" id="dmQ" style="margin-right:auto">${r.oculto ? 'Volver a ponerlo' : ICON.trash + ' Quitar'}</button>` : ''}<button class="btn" data-close>Cancelar</button><button class="btn primary" id="dmOk">${ICON.save} Guardar</button></div>`, {
+    onMount(el, close){
+      const f = $('#dmF', el);
+      const wards = () => { const k = $('[name=estaca]', f).value; $('#dmBD', el).innerHTML = wardsOf(estacaCanon(k) || k).map(w => `<option value="${esc(dirBarrioTxt(w))}">`).join(''); };
+      $('[name=estaca]', f).onchange = wards; wards();
+      const pintarPer = () => {
+        // Maestro nuevo: marcado el periodo que se está viendo o, si no, el actual del programa.
+        const cp = currentPeriod(prog), defT = +DIR.per || (cp && cp.s.startsWith(A) ? pgTermino(prog, cp) : 1);
+        $('#dmPerE', el).innerHTML = [...Array(nP())].map((_, i) => { const t = i + 1, l = P0[A + '-' + t], on = !!l || (nuevo && t === defT);
+          return `<div class="dir-per"><label class="dir-chk"><input type="checkbox" data-t="${t}" ${on ? 'checked' : ''}> ${esc(dirPerNom(prog, t))}</label><input class="inp" data-cu="${t}" placeholder="Curso" value="${esc((l || []).join(', '))}"></div>`; }).join('');
+        $$('[data-cu]', el).forEach(i => i.oninput = () => { if(i.value.trim()) $(`[data-t="${i.dataset.cu}"]`, el).checked = true; });
+      };
+      pintarPer();
+      const ps = $('#dmP', el); if(ps) $$('button', ps).forEach(b => b.onclick = () => { prog = b.dataset.p; $$('button', ps).forEach(x => x.classList.toggle('on', x === b)); pintarPer(); });
+      const guardar = async (extra = {}) => {
+        const v = {}; $$('[name]', f).forEach(i => v[i.name] = i.value.replace(/\s+/g, ' ').trim());
+        $$('.field', f).forEach(x => x.classList.remove('err'));
+        const clave = presMaeClave(v.nombre);
+        if(!v.nombre || !clave || !v.estaca){ ['nombre', 'estaca'].filter(k => !v[k] || (k === 'nombre' && !clave)).forEach(k => $(`[name=${k}]`, f).closest('.field').classList.add('err')); toast('Escribe el nombre y elige la estaca.', 'error'); return; }
+        if(v.celular && v.celular.replace(/\D/g, '').length < 9){ $('[name=celular]', f).closest('.field').classList.add('err'); toast('El celular debe tener 9 dígitos.', 'error'); return; }
+        const P = JSON.parse(JSON.stringify(P0)), man = Object.assign({}, m0);
+        [...Array(nP())].forEach((_, i) => {
+          const t = i + 1, k = A + '-' + t, on = $(`[data-t="${t}"]`, el).checked;
+          const l = [...new Set($(`[data-cu="${t}"]`, el).value.split(/\s*[,;]\s*/).map(s => s.trim()).filter(Boolean))];
+          const antes = P0[k], cambio = on ? !(antes && antes.join('|') === l.join('|')) : !!antes;
+          if(on) P[k] = l; else delete P[k];
+          if(cambio) man['p:' + k] = true;
+        });
+        if(!Object.keys(P).length && !extra.oculto){ toast('Marca al menos un periodo en que dictó.', 'error'); return; }
+        const cambioNombre = !r || norm(v.nombre) !== norm(prettyName(r.nombre));
+        if(r){ if(cambioNombre) man.nombre = true; if(!dirCelIgual(v.celular, r.celular) || (!v.celular) !== (!r.celular)) man.celular = true; if(nucleoBarrio(v.barrio) !== nucleoBarrio(r.barrio)) man.barrio = true; }
+        else { man.nombre = true; if(v.celular) man.celular = true; if(v.barrio) man.barrio = true; }
+        const fila = Object.assign({ id:r ? r.id : null, programa:prog, estaca:v.estaca, clave:cambioNombre ? clave : r.clave, nombre:cambioNombre ? v.nombre : r.nombre,
+          celular:v.celular, barrio:r && !man.barrio ? r.barrio : v.barrio, periodos:P, manual:man, oculto:!!(r && r.oculto) }, extra);
+        const b = $('#dmOk', el); b.disabled = true;
+        try{
+          const res = await SB.rpc('directorio_maestros_guardar', { filas:[fila], modo:'editar' });
+          const g = res && res.filas && res.filas[0];
+          if(!g) throw new Error('No se guardó: revisa que la estaca sea de tu programa.');
+          S.mae = (S.mae || []).filter(x => x.id !== g.id && !(r && x.id === r.id)).concat(g);
+          close(); toast(extra.oculto ? 'Quitado del directorio' : extra.oculto === false ? 'Volvió al directorio' : '✓ Guardado', 'ok'); ctx.paint();
+        }catch(e){ console.error(e); b.disabled = false; toast(/duplicate|unique|23505/i.test(String(e && ((e.code || '') + e.message))) ? 'Ya hay un maestro con ese nombre en esa estaca y programa.' : dirFaltaMig(e) ? DIR_MIG : errMsg(e), 'error', { ms:6000 }); }
+      };
+      $('#dmOk', el).onclick = () => guardar();
+      const q = $('#dmQ', el);
+      if(q) q.onclick = async () => {
+        if(!r.oculto && !(await confirmBox(`<b>${esc(prettyName(r.nombre))}</b> ya no aparecerá en el directorio y el llenado automático no lo volverá a poner. Puedes recuperarlo en «Ver quitados».`, { title:'Quitar del directorio', ok:'Quitar', danger:true }))) return;
+        guardar({ oculto:!r.oculto });
+      };
+    }
+  });
+}
+/* Unidades de cada estaca para el directorio de líderes: la estaca (o distrito) y sus barrios y ramas, los
+   guardados y los de la base de personas que todavía no tienen datos (para completarlos). */
+function dirUnidades(rows, estacas){
+  return estacas.map(k => {
+    const n = nucleoEstaca(k), G = (rows || []).filter(u => nucleoEstaca(u.estaca) === n);
+    const est = G.find(u => !u.barrio) || { estaca:k, barrio:'', cargo:dirCargoDe(k, ''), datos:{}, nuevo:true };
+    const bar = G.filter(u => u.barrio);
+    wardsOf(estacaCanon(k) || k).forEach(w => { const b = dirBarrioTxt(w); if(b && !bar.some(u => nucleoBarrio(u.barrio) === nucleoBarrio(b))) bar.push({ estaca:k, barrio:b, cargo:dirCargoDe(k, w), datos:{}, nuevo:true }); });
+    bar.sort((a, b) => dirBarrioTxt(a.barrio).localeCompare(dirBarrioTxt(b.barrio), 'es'));
+    return { k, est, bar };
+  });
+}
+// Maestros de una unidad en el año actual de su programa (la estaca: todos; el barrio: los que tienen ese barrio).
+const dirMaeDe = (maes, k, b) => (maes || []).filter(m => !m.oculto && nucleoEstaca(m.estaca) === nucleoEstaca(k) && (!b || nucleoBarrio(m.barrio) === nucleoBarrio(b))
+  && Object.keys(m.periodos || {}).some(p => +p.slice(0, 4) === dirAnioDe(m.programa)))
+  .sort((a, b) => a.programa.localeCompare(b.programa) || prettyName(a.nombre).localeCompare(prettyName(b.nombre), 'es'));
+function dirPintarLideres(body, S, ctx){
+  const sel = (id, val, ops) => `<select class="inp" id="${id}">${ops.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const U = dirUnidades(S.lid, PROG_STAKES);
+  const total = U.reduce((s, g) => s + 1 + g.bar.length, 0), conDatos = U.reduce((s, g) => s + [g.est, ...g.bar].filter(u => !u.nuevo).length, 0);
+  body.innerHTML = `<section class="card"><div class="inf-top"><div><h2 style="margin:0">Directorio de líderes</h2>
+        <p class="meta" style="margin:2px 0 0">${conDatos} de ${total} unidades con datos · presidentes de estaca, obispos y presidentes de rama, con sus consejeros y secretario</p></div>
+        <div class="btn-row dir-acts"><button class="btn sm" id="dlImp">${ICON.upload} Importar Excel</button><button class="btn sm" id="dlXls">${ICON.download} Excel</button><button class="btn sm ghost" id="dlNueva">${ICON.plus} Agregar barrio o rama</button><input type="file" id="dlFile" accept=".xlsx,.xls" hidden></div></div>
+      <div class="pg-f">
+        <label>Estaca${sel('dlEst', DIR.lk, [['', 'Todas'], ...PROG_STAKES.map(k => [k, stakeShort(k)])])}</label>
+        <label style="grid-column:span 2">Buscar<input class="inp" id="dirLQ" type="search" placeholder="Barrio, nombre, celular o correo" value="${esc(DIR.lq)}" autocomplete="off"></label>
+      </div>
+      <p class="hint" style="margin:10px 0 0">Toca una estaca, barrio o rama para ver o escribir los datos del líder, sus consejeros y su secretario. Los líderes aprobados (Soy Líder) también pueden completarlos desde su panel, en <b>Directorio</b>; con <b>Pedir sus datos</b> le escribes por WhatsApp.</p>
+    </section><div id="dlL"></div>`;
+  let UL = [];
+  const pintarLista = () => {
+    const q = norm(DIR.lq), qd = String(DIR.lq || '').replace(/\D/g, '');
+    const coincide = u => !q || norm([dirUnidadTxt(u), ...Object.values(u.datos || {}).flatMap(p => [p.n, p.c, p.e])].join(' ')).includes(q) || (qd.length >= 3 && Object.values(u.datos || {}).some(p => String(p.c || '').replace(/\D/g, '').includes(qd)));
+    UL = [];
+    const idx = u => { UL.push(u); return UL.length - 1; };
+    const fila = u => { const p = (u.datos || {}).lider || {}, n = dirCompletos(u), m = dirMaeDe(S.mae, u.estaca, u.barrio);
+      return `<tr data-u="${idx(u)}"><td class="l"><b>${esc(dirBarrioTxt(u.barrio))}</b><small>${u.cargo === 'rama' ? 'Rama' : 'Barrio'}</small></td>
+        <td class="tl">${p.n ? esc(p.n) : '<span class="dir-sin">Sin datos · toca para completar</span>'}</td>
+        <td class="dir-cel">${p.c ? `${dirTel(p.c)}${dirWaBtn(p.c)}` : '<span class="muted">—</span>'}</td>
+        <td class="tl">${dirMail(p.e) || '<span class="muted">—</span>'}</td>
+        <td><span class="dir-n${n === 3 ? ' ok' : ''}">${n}/3</span></td>
+        <td title="${esc(m.map(x => prettyName(x.nombre)).join(', '))}">${m.length || '<span class="muted">—</span>'}</td></tr>`; };
+    const grupos = U.filter(g => !DIR.lk || nucleoEstaca(g.k) === nucleoEstaca(DIR.lk)).map(g => {
+      const bar = g.bar.filter(coincide), est = coincide(g.est);
+      if(q && !est && !bar.length) return '';
+      const p = (g.est.datos || {}).lider || {}, n = dirCompletos(g.est), mE = dirMaeDe(S.mae, g.k, '');
+      return `<section class="card"><div class="inf-top"><h2 style="margin:0">${esc(dirUnidadTxt(g.est))}</h2><span class="hint">${g.bar.length} barrio${g.bar.length === 1 ? '' : 's'} y rama${g.bar.length === 1 ? '' : 's'} · ${g.bar.filter(u => !u.nuevo).length} con datos · ${mE.length} maestro${mE.length === 1 ? '' : 's'}</span></div>
+        ${est || !q ? `<button type="button" class="dir-u" data-u="${idx(g.est)}"><span class="ico t">${ICON.home}</span><span class="ii"><b>${esc(DIR_CARGOS[g.est.cargo] || 'Presidente')}: ${p.n ? esc(p.n) : '<span class="dir-sin">sin datos · toca para completar</span>'}</b>
+          <small>${[p.c ? dirTel(p.c) + dirWaBtn(p.c) : '', dirMail(p.e), `Consejeros y secretario: <span class="dir-n${n === 3 ? ' ok' : ''}">${n}/3</span>`].filter(Boolean).join(' · ')}</small></span>${ICON.next}</button>` : ''}
+        ${bar.length ? `<div class="inf-scroll"><table class="pg-t dir-t"><thead><tr><th class="l">Barrio o rama</th><th class="tl">Obispo o presidente de rama</th><th>Celular</th><th class="tl">Correo</th><th title="Consejeros y secretario con datos">Consejeros y secretario</th><th title="Maestros con ese barrio en el directorio de maestros (este año)">Maestros</th></tr></thead>
+          <tbody>${bar.map(fila).join('')}</tbody></table></div>` : ''}
+      </section>`;
+    }).join('');
+    $('#dlL').innerHTML = grupos || '<div class="empty">Ninguna unidad con esa búsqueda.</div>';
+    $$('#dlL [data-u]').forEach(x => x.onclick = e => { if(e.target.closest('[data-stop]')) return; const u = UL[+x.dataset.u]; if(u) abrir(u); });
+  };
+  const abrir = u => dirUnidad(u, { puede:true, admin:true, maestros:dirMaeDe(S.mae, u.estaca, u.barrio), onSave: async () => { await ctx.cargarLid().catch(console.error); ctx.paint(); } });
+  pintarLista();
+  $('#dlEst').onchange = e => { DIR.lk = e.target.value; pintarLista(); };
+  $('#dirLQ').oninput = e => { DIR.lq = e.target.value; pintarLista(); };
+  $('#dlImp').onclick = () => $('#dlFile').click();
+  $('#dlFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if(f) dirImportarLideres(f, S, ctx); };
+  $('#dlNueva').onclick = () => {
+    sheet(`${sheetHead('Agregar barrio o rama', 'Directorio de líderes')}
+      <div class="field"><label>Estaca o distrito</label><select class="inp" id="dnE">${PROG_STAKES.map(k => `<option value="${esc(k)}" ${nucleoEstaca(k) === nucleoEstaca(DIR.lk) ? 'selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select></div>
+      <div class="field"><label>Nombre del barrio o rama</label><input class="inp" id="dnB" autocapitalize="words" placeholder="Ej. Santa Rosa"></div>
+      <div class="field"><label>Es</label><div class="seg" id="dnC"><button type="button" data-c="obispo" class="on">Barrio</button><button type="button" data-c="rama">Rama</button></div></div>
+      <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="dnOk">Continuar</button></div>`, {
+      onMount(el, close){
+        let cargo = 'obispo';
+        $$('#dnC button', el).forEach(b => b.onclick = () => { cargo = b.dataset.c; $$('#dnC button', el).forEach(x => x.classList.toggle('on', x === b)); });
+        $('#dnOk', el).onclick = () => {
+          const k = $('#dnE', el).value, b = dirBarrioTxt($('#dnB', el).value.replace(/\s+/g, ' ').trim());
+          if(!nucleoBarrio(b)){ toast('Escribe el nombre del barrio o rama.', 'error'); return; }
+          const ya = (S.lid || []).find(u => nucleoEstaca(u.estaca) === nucleoEstaca(k) && u.barrio && nucleoBarrio(u.barrio) === nucleoBarrio(b));
+          close(); abrir(ya || { estaca:k, barrio:b, cargo, datos:{}, nuevo:true });
+        };
+      }
+    });
+  };
+  $('#dlXls').onclick = async () => {
+    const b = $('#dlXls'); b.disabled = true;
+    try{
+      await loadScript(SHEETJS_URL);
+      const h = ['Estaca', 'Barrio o rama', 'Llamamiento', 'Líder', 'Celular del líder', 'Correo del líder'];
+      ['1er consejero', '2do consejero', 'Secretario'].forEach(t => h.push(t, 'Celular ' + t.toLowerCase(), 'Correo ' + t.toLowerCase()));
+      h.push('Actualizado');
+      const filas = [];
+      U.filter(g => !DIR.lk || nucleoEstaca(g.k) === nucleoEstaca(DIR.lk)).forEach(g => [g.est, ...g.bar].forEach(u => {
+        const D = u.datos || {}, row = [stakeShort(u.estaca), dirBarrioTxt(u.barrio), DIR_CARGOS[u.cargo] || ''];
+        DIR_ROLES.forEach(([r]) => { const p = D[r] || {}; row.push(p.n || '', dirCelTxt(p.c), p.e || ''); });
+        row.push(u.actualizado_en ? fechaCorta(u.actualizado_en) + (u.actualizado_por ? ' · ' + u.actualizado_por : '') : '');
+        filas.push(row);
+      }));
+      const ws = XLSX.utils.aoa_to_sheet([h, ...filas]); ws['!cols'] = h.map((t, i) => ({ wch: i < 2 ? 14 : i === 2 ? 20 : /correo/i.test(t) ? 28 : /celular/i.test(t) ? 13 : 30 }));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Líderes');
+      XLSX.writeFile(wb, `Directorio de líderes - ${todayISO()}.xlsx`);
+    }catch(e){ console.error(e); toast('No se pudo armar el Excel: ' + errMsg(e), 'error'); }
+    finally{ b.disabled = false; }
+  };
+}
+/* Lee el Excel del directorio de líderes: la primera hoja con columnas Estaca, Barrio y Líder (no la de personas
+   por barrio, que tiene Edad). Entiende el de GESTIÓN FSY (Líder, Teléfono, WhatsApp, Correo del líder) y el
+   que baja este directorio (con consejeros y secretario). */
+function dirLeerLideres(wb){
+  for(const sn of wb.SheetNames){
+    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header:1, raw:false, defval:'' });
+    const hi = aoa.slice(0, 10).findIndex(r => { const h = r.map(norm); return h.some(x => /^(estaca|distrito)\b/.test(x)) && h.some(x => /barrio|unidad|^rama$/.test(x)) && h.some(x => /lider|obispo|presidente/.test(x)) && !h.some(x => /^edad$/.test(x)); });
+    if(hi < 0) continue;
+    const col = aoa[hi].map(norm).map(h => {
+      if(!h) return null;
+      if(/^(estaca|distrito)\b/.test(h) && !/celular|correo|telefono/.test(h)) return { f:'estaca' };
+      if(/barrio|unidad|^rama$/.test(h)) return { f:'barrio' };
+      if(/llamamiento|cargo/.test(h)) return { f:'cargo' };
+      const r = /consejero/.test(h) ? (/\b(1|1er|1ro|primer|primero)\b/.test(h) ? 'c1' : /\b(2|2do|segundo)\b/.test(h) ? 'c2' : '') : /secretari/.test(h) ? 'sec' : 'lider';
+      const f = /correo|email|mail/.test(h) ? 'e' : /telefono|celular|movil|whatsapp|\bcel\b/.test(h) ? 'c' : /lider|obispo|presidente|consejero|secretari|nombre/.test(h) ? 'n' : '';
+      return r && f ? { r, f, wa:/whatsapp/.test(h) } : null;
+    });
+    if(!col.some(c => c && c.f === 'estaca')) continue;
+    const out = [];
+    aoa.slice(hi + 1).forEach(row => {
+      const x = { estaca:'', barrio:'', cargo:'', datos:{} };
+      row.forEach((v, i) => {
+        const c = col[i], t = String(v ?? '').replace(/\s+/g, ' ').trim(); if(!c || !t) return;
+        if(!c.r){ if(!x[c.f]) x[c.f] = t; return; }
+        const p = x.datos[c.r] = x.datos[c.r] || {};
+        if(c.f === 'c'){ if(c.wa){ const d = (t.match(/\d{9,}/) || [''])[0]; if(d && !p.c) p.c = dirCelTxt(d); } else p.c = t; }
+        else if(!p[c.f]) p[c.f] = c.f === 'e' ? t.toLowerCase() : t;
+      });
+      if(!x.estaca || !Object.keys(x.datos).length) return;
+      const cg = norm(x.cargo);
+      x.cargo = /rama/.test(cg) ? 'rama' : /obispo/.test(cg) ? 'obispo' : /distrito/.test(cg) ? 'distrito' : /estaca/.test(cg) ? 'estaca' : '';
+      x.barrio = dirBarrioTxt(x.barrio);
+      out.push(x);
+    });
+    if(out.length) return out;
+  }
+  return [];
+}
+async function dirImportarLideres(file, S, ctx){
+  let filas;
+  try{ await loadScript(SHEETJS_URL); filas = dirLeerLideres(XLSX.read(await file.arrayBuffer(), { type:'array' })); }
+  catch(e){ console.error(e); toast('No se pudo leer el Excel: ' + errMsg(e), 'error'); return; }
+  if(!filas.length){ toast('No encontré las columnas Estaca, Barrio y Líder en ese Excel.', 'error', { ms:6000 }); return; }
+  // Se junta con lo guardado: lo que trae el Excel reemplaza solo los datos que trae (no borra a los consejeros).
+  const fuera = new Set(), cambios = []; let iguales = 0;
+  filas.forEach(x => {
+    const k = estacaCanon(x.estaca); if(!k){ fuera.add(x.estaca); return; }
+    const ya = (S.lid || []).find(u => nucleoEstaca(u.estaca) === nucleoEstaca(k) && nucleoBarrio(u.barrio) === nucleoBarrio(x.barrio) && !!u.barrio === !!x.barrio);
+    const D = JSON.parse(JSON.stringify((ya && ya.datos) || {}));
+    Object.entries(x.datos).forEach(([r, p]) => { D[r] = Object.assign({}, D[r] || {}, Object.fromEntries(Object.entries(p).filter(([, v]) => v))); });
+    const cargo = x.cargo || (ya && ya.cargo) || dirCargoDe(k, x.barrio);
+    if(ya && ya.cargo === cargo && JSON.stringify(D) === JSON.stringify(ya.datos || {})){ iguales++; return; }
+    cambios.push({ estaca:ya ? ya.estaca : k, barrio:ya ? ya.barrio : x.barrio, cargo, datos:D, nueva:!ya });
+  });
+  if(!cambios.length){ toast(`Nada que cambiar: las ${iguales} unidades del Excel ya están igual${fuera.size ? ` (${fuera.size} estaca${fuera.size === 1 ? '' : 's'} fuera de tu programa)` : ''}.`, 'ok', { ms:5000 }); return; }
+  const nuevas = cambios.filter(c => c.nueva).length;
+  if(!(await confirmBox(`De <b>${esc(file.name)}</b>: <b>${nuevas}</b> unidad${nuevas === 1 ? '' : 'es'} nueva${nuevas === 1 ? '' : 's'} y <b>${cambios.length - nuevas}</b> con datos que cambian${iguales ? ` (${iguales} ya estaban igual)` : ''}.${fuera.size ? `<br>Se saltan las de ${esc([...fuera].join(', '))}: no son de tu programa.` : ''}<br><br>Lo que trae el Excel reemplaza esos datos; los consejeros y el secretario que ya escribiste se conservan si el Excel no los trae.`, { title:'Importar directorio de líderes', ok:'Importar' }))) return;
+  try{
+    const n = await SB.rpc('directorio_lideres_guardar', { filas:cambios.map(({ nueva, ...c }) => c) });
+    toast(`✓ ${n} unidad${n === 1 ? '' : 'es'} importada${n === 1 ? '' : 's'}`, 'ok');
+    await ctx.cargarLid(); ctx.paint();
+  }catch(e){ console.error(e); toast(dirFaltaMig(e) ? DIR_MIG : errMsg(e), 'error', { ms:6000 }); }
+}
+/* Ventana de una unidad (estaca, barrio o rama): el líder, sus consejeros y su secretario, y sus maestros.
+   puede: la puede cambiar (administrador o líder de esa unidad); yo: datos del líder para llenar lo suyo vacío. */
+function dirUnidad(u, { puede = false, admin = false, maestros = [], yo = null, onSave = null } = {}){
+  const D = JSON.parse(JSON.stringify(u.datos || {}));
+  if(yo && puede && !(D.lider && (D.lider.n || D.lider.c))) D.lider = { n:yo.n || '', c:yo.c || '', e:'' };
+  let cargo = u.cargo || dirCargoDe(u.estaca, u.barrio);
+  const opc = u.barrio ? ['obispo', 'rama'] : ['estaca', 'distrito'];
+  const persona = r => {
+    const p = D[r] || {};
+    if(puede) return `<fieldset class="dir-rol"><legend data-rl="${r}">${esc(dirRol(cargo, r))}</legend><div class="dir-rol-g">
+      <input class="inp" data-r="${r}" data-f="n" placeholder="Nombre completo" value="${esc(p.n || '')}" autocapitalize="words" aria-label="Nombre · ${esc(dirRol(cargo, r))}">
+      <input class="inp" data-r="${r}" data-f="c" type="tel" inputmode="tel" placeholder="Celular" value="${esc(p.c || '')}" aria-label="Celular · ${esc(dirRol(cargo, r))}">
+      <input class="inp" data-r="${r}" data-f="e" type="email" inputmode="email" placeholder="Correo" value="${esc(p.e || '')}" aria-label="Correo · ${esc(dirRol(cargo, r))}"></div></fieldset>`;
+    return `<div class="dir-rol ro"><small>${esc(dirRol(cargo, r))}</small>${p.n || p.c || p.e ? `<b>${esc(p.n || '—')}</b><span class="dir-ro-l">${p.c ? `<span class="dir-cel">${dirTel(p.c)}${dirWaBtn(p.c)}</span>` : ''}${dirMail(p.e)}</span>` : '<span class="dir-sin">Sin datos</span>'}</div>`;
+  };
+  const donde = u.barrio ? (cargo === 'rama' ? 'esta rama' : 'este barrio') : (cargo === 'distrito' ? 'el distrito' : 'la estaca');
+  const maeHTML = maestros.length ? `<div class="dir-mae"><h4>${ICON.book} Maestros de ${donde} · ${dirAnioDe(maestros[0].programa)}</h4><ul>${maestros.map(m => `<li><span class="ii"><b>${esc(prettyName(m.nombre))}</b><small>${esc([progLabel(m.programa), ...dirCursosAnio(m, dirAnioDe(m.programa)), !u.barrio && m.barrio ? dirBarrioTxt(m.barrio) : ''].filter(Boolean).join(' · '))}</small></span>${m.celular ? `<span class="dir-cel">${dirTel(m.celular)}${dirWaBtn(m.celular)}</span>` : ''}</li>`).join('')}</ul></div>`
+    : u.barrio ? `<p class="hint" style="margin:12px 0 0">Ningún maestro del directorio tiene ${donde} como su barrio este año.</p>` : '';
+  const act = u.actualizado_en ? `actualizado el ${fechaCorta(u.actualizado_en)}${u.actualizado_por ? ' por ' + u.actualizado_por : ''}` : 'todavía sin datos';
+  const sub = (u.barrio ? `${/\b(district|distrito)\b/i.test(u.estaca) ? 'Distrito' : 'Estaca'} ${stakeShort(u.estaca)} · ` : '') + act;
+  sheet(`${sheetHead(esc(dirUnidadTxt(Object.assign({}, u, { cargo }))), esc(sub))}
+    ${puede ? `<div class="field"><label>Llamamiento</label><div class="seg" id="duC">${opc.map(c => `<button type="button" data-c="${c}" class="${c === cargo ? 'on' : ''}">${DIR_CARGOS[c]}</button>`).join('')}</div></div>` : ''}
+    <div class="dir-roles">${DIR_ROLES.map(([r]) => persona(r)).join('')}</div>
+    ${maeHTML}
+    <div class="sh-foot">${admin ? `${!u.nuevo ? `<button class="btn danger" id="duDel" style="margin-right:auto" title="Quitar esta unidad del directorio" aria-label="Quitar del directorio">${ICON.trash}</button>` : ''}<button class="btn" id="duWa">${ICON.chat} Pedir sus datos</button>` : ''}<button class="btn" data-close>${puede ? 'Cancelar' : 'Cerrar'}</button>${puede ? `<button class="btn primary" id="duOk">${ICON.save} Guardar</button>` : ''}</div>`, {
+    wide:true,
+    onMount(el, close){
+      $$('#duC button', el).forEach(b => b.onclick = () => { cargo = b.dataset.c; $$('#duC button', el).forEach(x => x.classList.toggle('on', x === b)); const lg = $('[data-rl="lider"]', el); if(lg) lg.textContent = dirRol(cargo, 'lider'); });
+      const leer = () => { const datos = {}; DIR_ROLES.forEach(([r]) => { const p = {}; ['n', 'c', 'e'].forEach(f => { const i = $(`[data-r="${r}"][data-f="${f}"]`, el); p[f] = i ? i.value.replace(/\s+/g, ' ').trim() : ''; }); if(p.n || p.c || p.e) datos[r] = p; }); return datos; };
+      const ok = $('#duOk', el);
+      if(ok) ok.onclick = async () => {
+        const datos = leer(), ps = Object.values(datos);
+        if(ps.some(p => p.c && p.c.replace(/\D/g, '').length < 9)){ toast('Revisa los celulares: deben tener al menos 9 dígitos.', 'error'); return; }
+        if(ps.some(p => p.e && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.e))){ toast('Revisa los correos.', 'error'); return; }
+        ok.disabled = true;
+        try{ await SB.rpc('directorio_lideres_guardar', { filas:[{ estaca:u.estaca, barrio:u.barrio, cargo, datos }] }); close(); toast('✓ Directorio guardado', 'ok'); if(onSave) onSave(); }
+        catch(e){ console.error(e); ok.disabled = false; toast(dirFaltaMig(e) ? DIR_MIG : /42501|no puedes/i.test(String(e && ((e.code || '') + ' ' + e.message))) ? 'No puedes cambiar esta unidad.' : errMsg(e), 'error', { ms:6000 }); }
+      };
+      const del = $('#duDel', el);
+      if(del) del.onclick = async () => {
+        if(!(await confirmBox(`Se borrarán los datos de <b>${esc(dirUnidadTxt(u))}</b> del directorio (líder, consejeros y secretario).`, { title:'Quitar del directorio', ok:'Quitar', danger:true }))) return;
+        try{ await SB.rpc('directorio_lideres_guardar', { filas:[{ estaca:u.estaca, barrio:u.barrio, borrar:true }] }); close(); toast('Unidad quitada del directorio', 'ok'); if(onSave) onSave(); }
+        catch(e){ console.error(e); toast(errMsg(e), 'error'); }
+      };
+      const wa = $('#duWa', el);
+      if(wa) wa.onclick = () => {
+        const p = leer().lider || D.lider || {}, nom = String(p.n || '').split(' ')[0];
+        const link = location.origin + location.pathname.replace(/index\.html$/, '');
+        waOpen(`Hola${nom ? ' ' + nom : ''} 👋, te escribe el administrador de Seminarios e Institutos${SB.entorno ? ' (' + SB.entorno.programa + ')' : ''}. Estamos completando el directorio de líderes de ${dirUnidadTxt(Object.assign({}, u, { cargo }))}: ¿nos ayudas a revisar tus datos y a escribir los de tus consejeros y tu secretario (nombre, celular y correo)?\n\nEntra a ${link} y toca *Directorio* en tu panel principal. Si es la primera vez, en «¿Quién eres?» elige *Soy Líder* y envía tus datos.\n\n¡Gracias!`, p.c || '');
+      };
+    }
+  });
+}
+/* Directorio del líder aprobado (#/directorio): su unidad para completar (su contacto, consejeros y secretario),
+   las demás de su estaca (el presidente de estaca también las completa) y los maestros de su estaca o barrio. */
+async function renderDirectorioLider(){
+  const YO = CUR = { type:'dir-lider', code:null };
+  const L = SB.lider;
+  app.innerHTML = topbar({ back:'#/', title:'Directorio', sub:L ? [cargoLider(L.cargo), L.barrio, stakeShort(L.estaca)].filter(Boolean).join(' · ') : 'Líderes' }) + `<main class="wrap"><div id="dlBody">${loadingHTML('Cargando el directorio…')}</div></main>`;
+  bindTop();
+  const body = $('#dlBody');
+  let r;
+  const cargar = async () => { r = await SB.rpc('directorio_mio'); };
+  try{ await cargar(); }
+  catch(e){
+    console.error(e); if(CUR !== YO) return;
+    const s = String(e && ((e.code || '') + ' ' + (e.message || '')));
+    body.innerHTML = `<div class="warn-box">${/42501|aprobados/i.test(s) ? 'El directorio se abre cuando el administrador aprueba tus datos de líder.' : dirFaltaMig(e) ? 'El directorio todavía no está disponible. Avísale al administrador.' : esc(errMsg(e))}</div>`;
+    return;
+  }
+  const paint = () => {
+    if(CUR !== YO) return;
+    const est = r.cargo === 'estaca', k = r.estaca, rows = r.lideres || [];
+    const G = dirUnidades(rows, [k])[0];
+    let mio;
+    if(est) mio = G.est;
+    else {
+      mio = G.bar.find(u => nucleoBarrio(u.barrio) === nucleoBarrio(r.barrio)) || { estaca:k, barrio:r.barrio, cargo:r.cargo === 'rama' ? 'rama' : 'obispo', datos:{}, nuevo:true };
+      if(mio.nuevo) mio.cargo = r.cargo === 'rama' ? 'rama' : 'obispo';
+    }
+    const puedeU = u => u === mio || est || !!u.puede;
+    const maes = r.maestros || [];
+    const deU = u => dirMaeDe(maes, k, u.barrio);
+    const UL = [];
+    const item = u => { UL.push(u); const p = (u.datos || {}).lider || {}, n = dirCompletos(u);
+      return `<button type="button" class="dir-u" data-u="${UL.length - 1}"><span class="ico ${u === mio ? 'g' : 't'}">${ICON[u.barrio ? 'users' : 'home']}</span><span class="ii"><b>${esc(dirUnidadTxt(u))}${p.n ? ' · ' + esc(p.n) : ''}</b>
+        <small>${p.n || p.c ? [p.c ? dirTel(p.c) + dirWaBtn(p.c) : '', dirMail(p.e), `Consejeros y secretario: <span class="dir-n${n === 3 ? ' ok' : ''}">${n}/3</span>`].filter(Boolean).join(' · ') : `<span class="dir-sin">Sin datos${puedeU(u) ? ' · toca para completar' : ''}</span>`}</small></span>${ICON.next}</button>`; };
+    const otros = est ? G.bar : [G.est];
+    const anioS = dirAnioDe('S'), anioI = dirAnioDe('I');
+    const maeLista = maes.filter(m => Object.keys(m.periodos || {}).some(p => +p.slice(0, 4) === dirAnioDe(m.programa)));
+    body.innerHTML = `<section class="card"><h2>${ICON.edit} ${est ? 'Tu estaca' : r.cargo === 'rama' ? 'Tu rama' : 'Tu barrio'}</h2>
+        <p class="hint" style="margin-top:0">Revisa tu contacto y escribe el de tus consejeros y tu secretario. Lo ve el administrador de Seminarios e Institutos${est ? ' y los obispos y presidentes de rama de tu estaca' : ' y tu presidencia de estaca'}.</p>
+        ${item(mio)}</section>
+      <section class="card"><h2>${ICON.home} ${est ? 'Barrios y ramas de tu estaca' : 'Presidencia de estaca'}</h2>
+        ${est ? '<p class="hint" style="margin-top:0">También puedes completar los datos de cada barrio o rama.</p>' : ''}
+        ${otros.map(item).join('') || '<div class="empty">Sin unidades todavía.</div>'}</section>
+      <section class="card"><h2>${ICON.book} Maestros de Seminarios e Institutos</h2>
+        <p class="hint" style="margin-top:0">${est ? 'Los maestros de tu estaca' : `Los maestros que tienen ${r.cargo === 'rama' ? 'tu rama' : 'tu barrio'} como su barrio`} en el directorio del administrador (${anioI !== anioS ? `Seminario ${anioS} e Instituto ${anioI}` : `año ${anioS}`}).</p>
+        ${maeLista.length ? `<ul class="dir-mae-l">${maeLista.map(m => `<li><span class="ii"><b>${esc(prettyName(m.nombre))}</b><small>${esc([progLabel(m.programa), ...dirCursosAnio(m, dirAnioDe(m.programa)), est && m.barrio ? dirBarrioTxt(m.barrio) : ''].filter(Boolean).join(' · '))}</small></span>${m.celular ? `<span class="dir-cel">${dirTel(m.celular)}${dirWaBtn(m.celular)}</span>` : ''}</li>`).join('')}</ul>`
+          : `<div class="empty">Todavía no hay maestros ${est ? 'de tu estaca' : 'con tu barrio'} en el directorio.</div>`}</section>`;
+    $$('#dlBody [data-u]').forEach(x => x.onclick = e => {
+      if(e.target.closest('[data-stop]')) return;
+      const u = UL[+x.dataset.u]; if(!u) return;
+      dirUnidad(u, { puede:puedeU(u), maestros:deU(u), yo:u === mio ? r.yo : null, onSave: async () => { try{ await cargar(); }catch(err){ console.error(err); } paint(); } });
+    });
+  };
+  paint();
 }
 
 /* ---------- Resumen regional (solo el administrador general) ----------
@@ -7476,8 +8117,10 @@ function calcPresidentes(pot, prog, hoy){
     const cur = x.t === term[x.tipo];
     const kc = x.pk || x.ek, mc = presMaeClave(x.r.instructor);
     if(kc && mc && x.t){
-      const e = cie[x.tipo].get(kc + '|' + mc) || { n:String(x.r.instructor).trim(), c:new Map() };
+      const e = cie[x.tipo].get(kc + '|' + mc) || { n:String(x.r.instructor).trim(), c:new Map(), cu:new Map() };
       const s = e.c.get(x.t) || new Set(); s.add(persona(x.n, kc)); e.c.set(x.t, s); cie[x.tipo].set(kc + '|' + mc, e);
+      // Curso que dictó en cada periodo (para el Directorio de maestros).
+      const cu = String(x.r.course || '').trim(); if(cu){ const l = e.cu.get(x.t) || new Set(); l.add(cu); e.cu.set(x.t, l); }
     }
     if(x.ek){
       const per = persona(x.n, x.ek); nom.set(per, x.n);
@@ -7530,8 +8173,8 @@ function calcPresidentes(pot, prog, hoy){
       barrios: Object.entries(e.barrios).map(([w, b]) => ({ b:w, ...Object.fromEntries(COLS_SET.map(c => [c, b[c].size])) })).sort((a, b) => a.b.localeCompare(b.b, 'es')),
       mpEnr:e.mp.size, mpCls:e.mpCls.size, maeI:e.maeI.size };
   });
-  // { S:{ t:periodo actual, m:{ 'estaca|maestro': { n:nombre, c:{ periodo: alumnos } } } }, I:{…} }
-  const cierre = Object.fromEntries(['S', 'I'].map(p => [p, { t:term[p], m:Object.fromEntries([...cie[p]].map(([k, e]) => [k, { n:e.n, c:Object.fromEntries([...e.c].map(([t, s]) => [t, s.size])) }])) }]));
+  // { S:{ t:periodo actual, m:{ 'estaca|maestro': { n:nombre, c:{ periodo: alumnos }, cu:{ periodo:[cursos] } } } }, I:{…} }
+  const cierre = Object.fromEntries(['S', 'I'].map(p => [p, { t:term[p], m:Object.fromEntries([...cie[p]].map(([k, e]) => [k, { n:e.n, c:Object.fromEntries([...e.c].map(([t, s]) => [t, s.size])), cu:Object.fromEntries([...e.cu].map(([t, s]) => [t, [...s]])) }])) }]));
   return { porEstaca, term, det:{ est:out, nom, ins, cls }, cierre };
 }
 // Detalle con nombres de la última cuenta, en la memoria de esta página (se borra al salir del informe).
@@ -8859,6 +9502,8 @@ function route(){
   if(parts[0] === 'entrar') return renderEntrar();
   if(parts[0] === 'supervisor') return renderSupervisor();
   if(parts[0] === 'lider') return renderLider();
+  // Directorio del líder aprobado; el administrador tiene el completo en Informes → Directorio.
+  if(parts[0] === 'directorio'){ if(SB.admin){ go('#/informes/directorio/lideres'); return; } return renderDirectorioLider(); }
   if(parts[0] === 'ver' && parts[2] && parts[3]){
     if(parts[1] === 'graduados') return renderGraduadosAlcance(parts[2], parts.slice(3).join('/'));
     if(parts[1] === 'presidentes') return renderInformePresidentes({ alc:{ ent:parts[2], estaca:parts.slice(3).join('/') } });
@@ -8872,7 +9517,7 @@ function route(){
   // Herramientas: el administrador ve todas; los maestros y supervisores, solo las públicas (Creador de boletines).
   if(parts[0] === 'herramientas') return renderHerramientas();
   if(['todas','solicitudes','alertas','seguimiento','inscripciones','wiseroll','retrasos','informes','anio'].includes(parts[0])){
-    if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : parts[1] === 'cursos' ? renderInformeCursos() : parts[1] === 'graduados' ? renderInformeGraduados() : renderInformes();
+    if(parts[0] === 'informes' && SB.admin) return parts[1] === 'jas' ? renderInformeJAS() : parts[1] === 'progreso' ? renderInformeProgreso() : parts[1] === 'presidentes' ? renderInformePresidentes() : parts[1] === 'regional' ? renderInformeRegional() : parts[1] === 'coordinador' ? renderModeloCR() : parts[1] === 'cursos' ? renderInformeCursos() : parts[1] === 'graduados' ? renderInformeGraduados() : parts[1] === 'directorio' ? renderInformeDirectorio(parts[2]) : renderInformes();
     if(!SB.admin){ go('#/'); return; }
     if(parts[0] === 'wiseroll') return renderWiseRoll();
     if(parts[0] === 'retrasos') return renderRetrasos();
