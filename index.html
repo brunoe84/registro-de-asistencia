@@ -744,9 +744,10 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .rmb-hoy>svg{width:18px;height:18px;color:var(--gold-ink,#8a5a00);flex-shrink:0}
 .rmb-hoy span{flex:1;min-width:180px}
 .rmb-t{font-size:13px}
-.rmb-t th{white-space:normal;line-height:1.2;font-size:12px;padding:7px 6px;min-width:74px}
+.rmb-t th{white-space:normal;line-height:1.2;font-size:12px;padding:7px 6px;min-width:74px;border-right:1px solid rgba(255,255,255,.22)}
 .rmb-t th.l{min-width:250px}
-.rmb-t td{padding:3px 4px}
+/* Cuadrícula en todas las celdas: así no se pierde la vista en las que están en blanco. */
+.rmb-t td{padding:3px 4px;border:1px solid var(--border)}
 .rmb-t td.l{white-space:normal;min-width:250px;max-width:320px;padding:5px 8px;box-shadow:inset 0 -1px 0 var(--border-2),inset -1px 0 0 var(--border-2)}
 .rmb-t td.l small{font-size:11.5px}
 .rmb-t tbody tr{cursor:default}
@@ -755,7 +756,7 @@ span.wy-d.sug:hover{background:#DCE1E4}
 .rmb-t td.rmb-pr{font-size:12.5px;color:var(--muted);font-weight:600;text-align:left;padding-left:10px}
 .rmb-t td.rmb-pr.sup{color:var(--blue-2)}
 .rmb-t td.rmb-pag{font-weight:800}
-.rmb-t tr.rmb-est td{background:#FBE7D8;font-weight:700;font-size:12.5px;border-top:2px solid #F1C9AB}
+.rmb-t tr.rmb-est td{background:#FBE7D8;font-weight:700;font-size:12.5px;border-color:#F1C9AB;border-top-width:2px}
 .rmb-t tr.rmb-est td.l{background:#FBE7D8}
 .rmb-t tr.rmb-est td.l small{display:inline;font-weight:600}
 .rmb-t tr.rmb-tot td{background:var(--soft);font-weight:800;border-top:2px solid var(--border-2)}
