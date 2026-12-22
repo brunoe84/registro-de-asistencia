@@ -957,9 +957,15 @@ button.item:active{transform:scale(.995)}
 .tabs.adm-tabs{position:static;margin:0 0 10px}
 .adm-tabs .tcount{background:var(--red,#C0392B);color:#fff;font-weight:800}
 .adm-tabs button.on .tcount{background:var(--red,#C0392B);color:#fff}
+/* «Ajustes / Herramientas» es más largo: en la PC cada pestaña toma el ancho de su texto (en una sola línea); en el
+   celular esa pestaña es un poco más ancha que las demás y su texto va en dos líneas. */
+@media (min-width:601px){ .adm-tabs button{flex:1 1 auto;white-space:nowrap} }
+@media (max-width:600px){ .adm-tabs button{flex:1 1 0} .adm-tabs button[data-admtab="aj"]{flex-grow:1.4} }
+@media (max-width:350px){ .adm-tabs button{font-size:10.5px!important} }
 @media (max-width:600px){
   .adm-tabs button{flex-direction:column;gap:3px;padding:8px 2px 7px;font-size:11.5px;position:relative}
   .adm-tabs button svg{width:19px;height:19px}
+  .adm-tabs button span:not(.tcount){text-align:center;line-height:1.15}
   .adm-tabs .tcount{position:absolute;top:3px;right:6px;padding:0 6px;font-size:10.5px}
 }
 .code-big{font-size:clamp(22px,8.5vw,34px)!important;overflow-wrap:anywhere}
@@ -3633,7 +3639,7 @@ async function renderLider(){
       SB.lider = await SB.rpc('mi_lider').catch(() => Object.assign({ estado:'pendiente' }, v));
       SB.alcances = await SB.rpc('mis_alcances').catch(() => []);
       const donde = cargo === 'estaca' ? stakeShort(v.estaca) : `${v.barrio} · ${stakeShort(v.estaca)}`;
-      const msg = `Hola 👋 Soy *${v.nombres} ${v.apellidos}*, ${cargoLider(cargo)} (${donde}). Cel: ${v.celular}.\nAcabo de pedir acceso como líder en Check-in Asistencia para ver los informes de Seminarios e Institutos de mi ${cargo === 'estaca' ? 'estaca' : cargo === 'rama' ? 'rama' : 'barrio'}.\n\nPor favor, revisa mi solicitud en *Ajustes → Accesos e informes*. ¡Gracias!`;
+      const msg = `Hola 👋 Soy *${v.nombres} ${v.apellidos}*, ${cargoLider(cargo)} (${donde}). Cel: ${v.celular}.\nAcabo de pedir acceso como líder en Check-in Asistencia para ver los informes de Seminarios e Institutos de mi ${cargo === 'estaca' ? 'estaca' : cargo === 'rama' ? 'rama' : 'barrio'}.\n\nPor favor, revisa mi solicitud en *Ajustes / Herramientas → Accesos e informes*. ¡Gracias!`;
       const wa = 'https://api.whatsapp.com/send?phone=' + ADMIN_WA + '&text=' + encodeURIComponent(msg);
       if(matchMedia('(pointer:coarse)').matches) setTimeout(() => { location.href = wa; }, 900); else window.open(wa, '_blank');
       toast('✓ Solicitud enviada al administrador', 'ok', { ms:5000 });
@@ -3866,7 +3872,7 @@ const ADM_TABS = [
   { k:'asis', t:'Asistencias', ico:'check' },
   { k:'alum', t:'Alumnos', ico:'users' },
   { k:'inf', t:'Informes', ico:'download' },
-  { k:'aj', t:'Ajustes', ico:'gear' }
+  { k:'aj', t:'Ajustes / Herramientas', ico:'gear' }
 ];
 function adminMenuHTML(){
   const it = (go, ico, cl, t, s, badge = '', title = '') => `<button class="item" data-go="${go}"><span class="ico ${cl}">${ICON[ico]}</span><span class="ii"><b>${t}</b><small>${s}</small></span>${badge ? `<span class="num-badge alert-badge hide" data-badge="${badge}"${title ? ` title="${title}"` : ''}></span>` : ''}${ICON.next}</button>`;
