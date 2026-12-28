@@ -21,6 +21,16 @@ Excepción: quien se registra con el QR de una clase sin estar en su lista deja 
 
 Este repositorio es público. No subas aquí nombres ni exportes de alumnos: van solo en Supabase, protegidos por RLS. En `index.html` solo va la clave pública de Supabase (`anon` o `publishable`). La clave `service_role` o `secret` nunca debe llegar al código ni al navegador.
 
+## Diseño
+
+`index.html` lleva tres hojas de estilo, en este orden:
+
+- `css-base`: la hoja original. Es la de los informes y sus exportaciones (la de presidentes copia su texto tal cual), así que no se edita.
+- `piel`: el diseño de las pantallas. Se apaga en los informes (`CA_PIEL()`, en el `<head>`), porque son formatos ya establecidos.
+- `marco`: barra superior, avisos y pantalla de espera. Vale en toda la app, también en los informes.
+
+El logo (`favicon.png`, `icon-192.png`, `icon-512.png`, `badge-96.png`) y el Templo de Salt Lake de la pantalla de espera son dibujos propios de esta app, no emblemas oficiales.
+
 ## Tutoriales
 
 La sección **Tutoriales** (`#/tutoriales`) es pública: se abre sin iniciar sesión y se llega desde el inicio (**Aprende → Tutoriales**). Se comparte como `https://<dominio>/tutoriales`, y cada video como `https://<dominio>/tutoriales/<nombre>`. Esas rutas están en `vercel.json`.

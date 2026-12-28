@@ -4,7 +4,7 @@ self.addEventListener('push', e => {
   e.waitUntil(self.registration.showNotification(d.title || 'Asistencia pendiente', {
     body: d.body || 'Tienes asistencia por marcar.',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/badge-96.png',
     tag: 'asistencia-pendiente',
     renotify: true,
     data: { url: d.url || '/' }

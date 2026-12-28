@@ -250,6 +250,35 @@ html .afAdmLink button{min-height:42px;padding:0 14px;flex:0 0 auto}
 html .afAdmPie button{min-height:44px;padding:0 16px}
 </style>
 '@
+$colores = @'
+<style id="afAppColores">
+/* Colores de la app: solo el marco de la página (barra, fondo, botones). El documento y su PDF no cambian. */
+:root{--bg:#F1F4F8;--ink:#18253A;--muted:#4F5D74;--line:#DDE4ED;--accent:#1E5FAF;--ok:#1B7F4B}
+html body{background:linear-gradient(180deg,#DFE8F3 0,rgba(241,244,248,0) 360px) no-repeat,#F1F4F8;color:#18253A}
+main h1,main h2,main h3,.afAdmCard h3,.afAdmCard legend,.afAdmin .afAdmT{color:#0F2747}
+header.afTop{background:linear-gradient(97deg,#0B1C37 0%,#11305A 58%,#1A4678 100%);box-shadow:0 12px 28px -18px rgba(8,20,42,.75)}
+header.afTop::after{background:linear-gradient(90deg,#E2AC45 0%,rgba(226,172,69,.3) 36%,rgba(226,172,69,0) 80%)}
+.afTopBtn{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.afTopBtn:hover{background:rgba(255,255,255,.18)}
+.afTopBtn:focus-visible{outline:3px solid #F3C66C;outline-offset:2px}
+.afTopTitle small{color:#B4C6DE}
+html main .card,html .card,html .cropCard,html .afSheetCard,html .fpFitCard,html #modal .card{border-color:#DDE4ED;box-shadow:0 1px 2px rgba(15,39,71,.05),0 14px 30px -20px rgba(15,39,71,.28)}
+html .stampMethods,html .methods,html .bottom,.afSigAdjHint,.afAdmCard fieldset{border-color:#DDE4ED}
+html button,html .filebtn{border-color:#C6D1DF;color:#0F2747}
+html button:not(:disabled):hover,html .filebtn:hover{background:#F3F7FC}
+html button.primary,html .filebtn.primary{background:linear-gradient(180deg,#2870C6 0%,#1B57A3 100%);border-color:#1A5299;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 18px -10px rgba(27,87,163,.85)}
+html button.primary:not(:disabled):hover,html .filebtn.primary:hover{background:linear-gradient(180deg,#2167BC 0%,#174B8E 100%);border-color:#164A8C}
+html button.success{background:linear-gradient(180deg,#27935A,#17703F);border-color:#17703F}
+html button.success:not(:disabled):hover{background:linear-gradient(180deg,#1F814D,#125C33);border-color:#125C33}
+html button.danger{background:#C2382E;border-color:#C2382E}
+html button:disabled{background:#E7ECF3;border-color:#DDE4ED;color:#66748B}
+html .preview,html #modal .signed{background:#E1E8F0;border-color:#D3DCE8}
+#afGuidedForm{border-color:#DDE4ED!important;color:#18253A!important}
+#afGuidedFields label:has(>input[type=radio]){border-color:#DDE4ED}
+#afGuidedFields label:has(>input[type=radio]:checked){border-color:#1E5FAF;background:#EBF2FB}
+#afGuidedFields input[type=radio]{accent-color:#1E5FAF}
+</style>
+'@
 $privacidad = @'
 <div class="privNotice">🔒 <strong>Tu firma se hace en este dispositivo.</strong> Al firmar y al llegar a la revisión final se guarda una copia de este formato (lo que escribiste y tu firma) para el Administrador de Seminarios e Institutos, para que no se pierda aunque no llegues a enviarlo.<details><summary>Ver Política de Privacidad</summary><div class="privBody"><p>El documento se llena y se firma en tu navegador. Cuando firmas y llegas a la revisión final, la app Check-in Asistencia guarda una copia de los datos que escribiste y de tu firma en su servidor, solo para que el Administrador del Programa de Seminarios e Institutos pueda descargar el PDF. Nadie más la ve, no se usa para otro fin y el Administrador la borra cuando ya no la necesita.</p><p>Para pedir que se corrija o se borre tu información, escribe al Administrador por WhatsApp al +51 939 628 275.</p></div></details></div>
 '@
@@ -473,7 +502,7 @@ function Set-Tema([string]$html, [string]$pestana, [hashtable]$conf) {
   $hd = [regex]::Matches($html.Substring(0, $html.IndexOf('<main')), '(?s)<header>.*?</header>')
   if ($hd.Count -ne 1) { throw "Se esperaba un solo encabezado y hay $($hd.Count)" }
   $html = $html.Substring(0, $hd[0].Index) + $top.Trim().Replace('%%TITULO%%', $titulo) + $html.Substring($hd[0].Index + $hd[0].Length)
-  $html = Edit-Once $html '</head>' ($tema.Trim() + '</head>') 'cierre de head'
+  $html = Edit-Once $html '</head>' ($tema.Trim() + $colores.Trim() + '</head>') 'cierre de head'
   # Aviso de privacidad: ahora se guarda una copia para el administrador.
   $pv = [regex]::Matches($html, '(?s)<div class="privNotice">.*?</details></div>')
   if ($pv.Count -ne 1) { throw "Se esperaba un aviso de privacidad y hay $($pv.Count)" }
