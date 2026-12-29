@@ -12,6 +12,7 @@
     { "source": "/graduados/:resto*", "destination": "/index.html" },
     { "source": "/cursos/:resto*", "destination": "/index.html" },
     { "source": "/coordinador/:resto*", "destination": "/index.html" },
-    { "source": "/inscripcion/:resto*", "destination": "/index.html" }
+    { "source": "/inscripcion/:resto*", "destination": "/index.html" },
+    { "source": "/boletin/:resto*", "destination": "/index.html" }
   ]
 }

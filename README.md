@@ -19,15 +19,19 @@ De cada persona solo se guarda nombre, estaca, barrio y género (si la base lo t
 
 Excepción: quien se registra con el QR de una clase sin estar en su lista deja su cédula de la Iglesia, usuario de la Iglesia, fecha de nacimiento y celular para inscribirlo en Wise2. Esos datos están en la tabla `inscripciones` y **solo el administrador** los puede ver.
 
+Para los boletines se guardan además, por alumno y periodo, el año en seminario, la lectura, la evaluación, el crédito y los totales de asistencia de Wise (tabla `boletin_datos`). De quien se registra para ver un boletín se guarda si es el alumno o su padre, madre o tutor, su nombre y su PIN transformado (tabla `boletin_accesos`); el celular, solo si pide el acceso sin el enlace de la clase.
+
 Este repositorio es público. No subas aquí nombres ni exportes de alumnos: van solo en Supabase, protegidos por RLS. En `index.html` solo va la clave pública de Supabase (`anon` o `publishable`). La clave `service_role` o `secret` nunca debe llegar al código ni al navegador.
 
 ## Diseño
 
-`index.html` lleva tres hojas de estilo, en este orden:
+`index.html` lleva cinco hojas de estilo, en este orden:
 
 - `css-base`: la hoja original. Es la de los informes y sus exportaciones (la de presidentes copia su texto tal cual), así que no se edita.
 - `piel`: el diseño de las pantallas. Se apaga en los informes (`CA_PIEL()`, en el `<head>`), porque son formatos ya establecidos.
 - `marco`: barra superior, avisos y pantalla de espera. Vale en toda la app, también en los informes.
+- `css-boletin`: el formato del boletín de clase y del individual. Es la misma para la pantalla, la imagen y la impresión.
+- `css-bolui`: los controles de los boletines y su hoja de impresión.
 
 El logo (`favicon.png`, `icon-192.png`, `icon-512.png`, `badge-96.png`) y el Templo de Salt Lake de la pantalla de espera son dibujos propios de esta app, no emblemas oficiales.
 
@@ -81,6 +85,33 @@ Se guardan con `formato_guardar_ajustes` y el formulario los lee al abrirse con 
 
 Las aplicaciones se abren en otra pestaña.
 
+Junto al Creador de boletines está **Boletines** (marcado «Nuevo»), la versión integrada en esta app. Cuando reemplace del todo a la externa, se quita la ficha de `boletinessei.vercel.app` en `APPS_HERRAMIENTAS` y se pone `BOL_NUEVO` en `false`.
+
+## Boletines
+
+Cada clase en línea tiene la pestaña **Boletín**, con el boletín de clase y el individual de cada alumno en el formato del Creador de boletines. Se arma con lo que la app ya tiene:
+
+| Dato | De dónde sale |
+|---|---|
+| Asistencia y fechas que faltó | La app y el Class Roll. Una falta marcada y un día sin marcar se ven distinto; los dos cuentan como falta (en **Ajustes** se puede no contar los días sin marcar) |
+| % y crédito oficiales | Programados, cada vez que el administrador lee la carpeta del día |
+| Año, lectura y evaluación | Lo copiado de WISE2 (**Pegar de WISE2**) o lo que el maestro elige en la tabla |
+| Quién firma y los textos | **Datos del programa** (tabla `entorno_datos`): se escriben una vez y sirven para todas las clases |
+
+**Debe compensar** es lo que falta para llegar al mínimo (75 %, se cambia en **Ajustes**) según las clases del periodo hasta hoy. Se puede elegir que salga el número copiado de WISE2. Con el crédito ya dado en Wise, el alumno aprueba y no debe nada. Al tocar una fecha, el maestro anota que la compensó o corrige la asistencia. Todo se descarga en imagen, PDF o ZIP.
+
+### Alumnos y padres
+
+En **Compartir → Boletín para alumnos y padres** el maestro titular o el administrador crea el enlace de su clase: `/boletin/<programa-maestro-horario>/<clave>`. La clave es larga y al azar, distinta en cada clase; se puede cambiar (el enlace anterior deja de abrir) o apagar.
+
+- Con el enlace se elige si es el alumno o su padre, madre o tutor, se busca el nombre **solo entre los alumnos de esa clase** y se crea un PIN de 4 números para entrar desde otro celular.
+- El maestro aprueba a cada persona antes de que vea el boletín. Si prefiere que entren solos, por alumno entran 1 alumno y 2 tutores; los demás esperan. En Institutos el padre o tutor siempre espera.
+- Cada persona ve solo el boletín de su alumno, al día. No recibe nombres ni datos de sus compañeros.
+- Con 8 PIN equivocados en un día se bloquea el ingreso por PIN de ese alumno.
+- Desde el inicio (**Seminarista o Padre - tutor / Alumno de Instituto**) quien no tiene el enlace deja una solicitud, sin buscar en la base. La atiende el maestro o el administrador en `#/boletines`.
+
+Las tablas y funciones están en la migración `0065_boletines.sql`. Nadie lee las tablas directamente, solo por sus funciones. Sin la migración, la pestaña muestra el boletín con la asistencia y avisa que falta aplicarla.
+
 ## Progreso de maestro
 
 `#/informes/progreso` muestra, semana a semana o mes a mes, los alumnos de cada maestro según el Class Roll de Wise y la app. Junto al nombre del maestro hay estas columnas:
@@ -106,6 +137,7 @@ Los enlaces que se envían a líderes y maestros llevan el nombre de lo que se c
 | Elección de cursos | `/cursos/pisco/<clave>`: el formulario llega con esa estaca marcada (`/cursos/institutos/<clave>` si no se eligió estaca) |
 | Modelo Coordinador | `/coordinador/<programa>/<clave>` |
 | Inscripción | `/inscripcion/seminario/<token>` |
+| Boletín de una clase | `/boletin/seminario-<maestro>-<horario>/<clave>` |
 | Maestros y Supervisores de un programa | `/maestros/<programa>/<código>` y `/maestros/omse/<programa>/<código>` (ver «Enlaces de cada programa») |
 
 Lo que abre el enlace es la clave; el nombre solo orienta a quien lo recibe, así que nadie entra cambiando el nombre. Las rutas están en `vercel.json` y la app las convierte en `/#/…` al abrir. Los enlaces anteriores (`?ip=`, `?gr=`, `?ec=`, `?i=`, `#/informecoordinador/…`) siguen funcionando. Si la app se abre como archivo, sin servidor, arma los enlaces del modo anterior.
