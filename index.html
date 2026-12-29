@@ -2670,6 +2670,32 @@ button.bo-f:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .bo-h3{margin:6px 0 4px;font-size:16px;font-weight:700;color:var(--ink)}
 .bo-mas .seg{margin:6px 0 12px}
 #pdV .bo-ver{margin-top:8px}
+.bo-cab-b{display:flex;flex-wrap:wrap;gap:9px}
+/* Enlace para maestros: una fila por estaca, y la página donde el maestro elige su clase */
+.bo-est{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 16px;padding:14px 2px}
+.bo-est+.bo-est{border-top:1px solid var(--border)}
+.bo-est-t b{display:block;font-size:16px;line-height:1.3;color:var(--ink)}
+.bo-est-t small{display:block;margin-top:2px;font-size:13px;line-height:1.4;color:var(--muted)}
+.bo-est-b{display:flex;flex-wrap:wrap;gap:8px}
+.bo-est-a{grid-column:1/-1;margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--gold-ink)}
+.bo-est>.bo-mas{grid-column:1/-1;margin-top:0}
+.bo-est .bo-enl{margin:4px 0 10px}
+.mae-env .hint{margin:0 0 14px}
+.mae-env .btn-row{margin:10px 0 14px}
+.mae-env .btn-row .btn{flex:1 1 130px}
+.mae-env .bo-enl{margin:0}
+.mae-n{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;font-weight:600;color:var(--green-2)}
+.mae-n svg{width:18px;height:18px;flex:none}
+.mae-antes{margin-top:18px}
+.mae-ir button{padding:10px 4px}
+.mae-antes .item{margin-top:8px}
+@media(max-width:600px){
+  .bo-cab-b{width:100%}
+  .bo-cab-b .btn{flex:1 1 100%}
+  .bo-est{grid-template-columns:minmax(0,1fr)}
+  .bo-est-b{margin-top:8px}
+  .bo-est-b .btn{flex:1 1 auto;padding-left:12px;padding-right:12px}
+}
 #bosL .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px}
 #bosL .item{margin:0;height:100%}
 
@@ -18823,29 +18849,40 @@ function bolInvita(m, link, aprobar){
   const I = m.program === 'I';
   return `*Boletín de ${progLabel(m.program)}* · ${bolDeQuien(m)}\n\n${I ? 'Mira cómo vas' : 'Mira cómo va el alumno'}: asistencia, fechas que faltó, clases por compensar y lectura. Siempre está al día.\n\n1. Abre el enlace de la clase:\n${link}\n2. ${I ? 'Busca tu nombre.' : 'Elige si eres el alumno o su padre, madre o tutor, y busca el nombre del alumno.'}\n3. Crea un PIN de 4 números.${aprobar ? '\n\nCuando te registres, apruebo tu ingreso y el boletín se abre en el mismo enlace.' : ''}\n\nCada ${I ? 'alumno' : 'familia'} ve solo el suyo. El enlace es de esta clase: por favor, no lo reenvíes a otras personas.`;
 }
-// Cartel con el QR del enlace, para mostrarlo en la clase o imprimirlo.
-async function bolCartel(m, link){
+// Enlace para los maestros de una estaca (ver famMaestros) y el mensaje para su grupo. I: solo Institutos.
+const lugarEst = k => (/district|distrito/i.test(k) ? 'Distrito ' : 'Estaca ') + stakeShort(k);
+const bolLinkMae = (k, clave) => enlaceNombre('boletines-maestros', stakeShort(k), clave, () => location.origin + location.pathname + '#/bolm/' + clave);
+const bolInvitaMae = (k, link, I) => `*Boletines de ${I ? 'Institutos' : 'Seminarios e Institutos'}* · ${lugarEst(k)}\n\nComparte con tus alumnos${I ? '' : ' y sus padres'} el boletín de tu clase: asistencia, fechas que faltaron, clases por compensar y lectura. Siempre está al día.\n\n1. Abre este enlace:\n${link}\n2. Toca tu clase.\n3. Toca «Enviar por WhatsApp» y elige el grupo de tu clase.\n\n${I ? 'Cada alumno entra solo con un PIN y ve únicamente su boletín.' : 'Cada familia entra sola con un PIN y ve únicamente el boletín de su alumno.'}\n\nEste enlace es solo para maestros: a tus alumnos${I ? '' : ' y padres'} envíales el de tu clase.`;
+// Cartel con el QR del enlace, para mostrarlo en la clase o imprimirlo. x: título, qué hacer, de quién es y pie.
+const bolTextos = m => { const I = m.program === 'I'; return { t:'Boletín de ' + progLabel(m.program), s:I ? 'Escanea, busca tu nombre y mira cómo vas' : 'Escanea, busca al alumno y mira cómo va', q:bolDeQuien(m), p:I ? 'Cada alumno ve solo el suyo' : 'Cada familia ve solo el suyo' }; };
+async function bolCartel(x, link){
   const q = await qrCanvas(link, { size:900 }), W = q.width, alto = Math.round(W * .27), pie = Math.round(W * .09), c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = W; c.height = alto + q.height + pie;
   g.fillStyle = '#fff'; g.fillRect(0, 0, W, c.height); g.textAlign = 'center';
   const t = (txt, y, peso, tam, color) => { let f = Math.round(W * tam); const pon = () => { g.font = `${peso} ${f}px Manrope, system-ui, sans-serif`; }; pon(); while(f > 14 && g.measureText(txt).width > W * .92){ f -= 2; pon(); } g.fillStyle = color; g.fillText(txt, W / 2, Math.round(y)); };
-  t('Boletín de ' + progLabel(m.program), alto * .42, 800, .078, '#0F2747');
-  t(m.program === 'I' ? 'Escanea, busca tu nombre y mira cómo vas' : 'Escanea, busca al alumno y mira cómo va', alto * .69, 600, .04, '#1E5FAF');
-  t(bolDeQuien(m), alto * .94, 600, .036, '#4F5D74');
+  t(x.t, alto * .42, 800, .078, '#0F2747');
+  t(x.s, alto * .69, 600, .04, '#1E5FAF');
+  t(x.q, alto * .94, 600, .036, '#4F5D74');
   g.drawImage(q, 0, alto);
-  t(m.program === 'I' ? 'Cada alumno ve solo el suyo' : 'Cada familia ve solo el suyo', alto + q.height + pie * .3, 500, .034, '#4F5D74');
+  t(x.p, alto + q.height + pie * .3, 500, .034, '#4F5D74');
   return c;
 }
-const openBolQr = (m, link, btn) => bolOcupa(btn, async () => {
-  const cv = await bolCartel(m, link);
-  sheet(`${sheetHead('QR del boletín', esc(bolDeQuien(m)))}<div class="qr-full" id="bqC"></div><div class="sh-foot"><button class="btn" data-close>Cerrar</button><button class="btn primary" id="bqD">${ICON.download} Descargar</button></div>`, {
-    wide:true, onMount(el){ $('#bqC', el).appendChild(cv); $('#bqD', el).onclick = () => cv.toBlob(b => downloadBlob(b, bolArch(`QR boletín - ${bolDeQuien(m)}`) + '.png'), 'image/png'); }
+const openBolQr = (x, link, btn) => bolOcupa(btn, async () => {
+  const cv = await bolCartel(x, link);
+  sheet(`${sheetHead(x.h || 'QR del boletín', esc(x.q))}<div class="qr-full" id="bqC"></div><div class="sh-foot"><button class="btn" data-close>Cerrar</button><button class="btn primary" id="bqD">${ICON.download} Descargar</button></div>`, {
+    wide:true, onMount(el){ $('#bqC', el).appendChild(cv); $('#bqD', el).onclick = () => cv.toBlob(b => downloadBlob(b, bolArch(`QR boletín - ${x.q}`) + '.png'), 'image/png'); }
   });
 });
 
 /* ---------- Compartir (pestaña de la clase) ---------- */
-const BOL_MODOS = [['si', 'Yo apruebo a cada persona', 'Te sale un aviso en la clase y la apruebas con un toque. Es lo más seguro.'], ['no', 'Entran solos', 'Hasta 1 alumno y 2 padres o tutores por alumno. Los demás esperan tu aprobación.']];
-const bolModosHTML = v => `<fieldset class="bo-modos"><legend>¿Quién puede entrar con el enlace?</legend>${BOL_MODOS.map(([k, t, s]) => `<label class="bo-modo"><input type="radio" name="bcModo" value="${k}"${k === v ? ' checked' : ''}><span><b>${t}</b><small>${s}</small></span></label>`).join('')}</fieldset>`;
+// I: clase de Institutos. Sus alumnos son mayores de edad: el padre o tutor siempre espera la aprobación.
+const BOL_MODOS = I => [['no', 'Entran solos', I ? 'El alumno entra al registrarse. Si lo pide su padre, madre o tutor, espera tu aprobación.' : 'Hasta 1 alumno y 2 padres o tutores por alumno. Los demás esperan tu aprobación.'], ['si', 'Yo apruebo a cada persona', 'Te sale un aviso en la clase y la apruebas con un toque. Es lo más seguro.']];
+// Enlace nuevo de una clase. Mientras no se elija otra cosa, alumnos y padres entran solos.
+async function bolCreaEnlace(clase, solos = true){
+  const e = await bolRpc('boletin_enlace', { clase, accion:'crear' });
+  return !!e.aprobar === solos ? bolRpc('boletin_enlace', { clase, accion:solos ? 'aprobar_no' : 'aprobar_si' }) : e;
+}
+const bolModosHTML = (v, I) => `<fieldset class="bo-modos"><legend>¿Quién puede entrar con el enlace?</legend>${BOL_MODOS(I).map(([k, t, s]) => `<label class="bo-modo"><input type="radio" name="bcModo" value="${k}"${k === v ? ' checked' : ''}><span><b>${t}</b><small>${s}</small></span></label>`).join('')}</fieldset>`;
 const bolColabora = cls => ((SB.mis || []).find(x => x.id === cls.dbId) || {}).tipo === 'colaborador';
 async function paintBolCard(cls){
   const box = $('#bolCard'); if(!box || !cls.dbId) return;
@@ -18865,13 +18902,12 @@ async function paintBolCard(cls){
   if(!link){
     box.innerHTML = `${tit}
       <p class="hint" style="margin-top:0">Cada ${S ? 'familia' : 'alumno'} entra con el enlace de esta clase, busca ${S ? 'al alumno' : 'su nombre'} y ve <b>solo su boletín</b>: asistencia, fechas que faltó, lo que debe compensar, lectura y evaluación. Sale siempre al día, sin que tengas que enviarlo cada vez.</p>
-      ${bolModosHTML('si')}
+      ${bolModosHTML('no', !S)}
       <div class="btn-row"><button class="btn primary" id="bcCrea">${ICON.link} Crear enlace de la clase</button></div>`;
     $('#bcCrea', box).onclick = ev => {
       const solo = $('[name=bcModo]:checked', box).value === 'no';
       bolOcupa(ev.currentTarget, async () => {
-        R.enlace = await bolRpc('boletin_enlace', { clase:cls.dbId, accion:'crear' });
-        if(solo) R.enlace = await bolRpc('boletin_enlace', { clase:cls.dbId, accion:'aprobar_no' });
+        R.enlace = await bolCreaEnlace(cls.dbId, solo);
         toast('✓ Enlace listo: envíalo al grupo de la clase', 'ok');
       }, 'Creando…').then(() => paintBolCard(cls));
     };
@@ -18889,14 +18925,20 @@ async function paintBolCard(cls){
       <div class="btn-row"><button class="btn primary" id="bcWa">${ICON.chat} Enviar por WhatsApp</button><button class="btn" id="bcCp">${ICON.copy} Copiar enlace</button><button class="btn" id="bcQr">${ICON.grid} QR</button></div>
       ${gente}
       <details class="bo-mas bo-conf"><summary>Quién puede entrar, cambiar o apagar el enlace</summary>
-        ${bolModosHTML(e.aprobar ? 'si' : 'no')}
+        ${bolModosHTML(e.aprobar ? 'si' : 'no', !S)}
         <div class="btn-row"><button class="btn sm" id="bcCam">${ICON.refresh} Cambiar enlace</button><button class="btn sm danger" id="bcOff">${ICON.lock} Apagar enlace</button></div></details>`;
     $('#bcWa', box).onclick = () => waOpen(bolInvita(m, link, e.aprobar));
     $('#bcCp', box).onclick = () => copyText(link, 'Enlace copiado');
-    $('#bcQr', box).onclick = ev => openBolQr(m, link, ev.currentTarget);
+    $('#bcQr', box).onclick = ev => openBolQr(bolTextos(m), link, ev.currentTarget);
     $$('[name=bcModo]', box).forEach(r => r.onchange = async () => {
-      try{ R.enlace = await bolRpc('boletin_enlace', { clase:cls.dbId, accion:r.value === 'si' ? 'aprobar_si' : 'aprobar_no' }); toast(r.value === 'si' ? '✓ Ahora apruebas a cada persona' : '✓ Ahora entran solos', 'ok'); }
-      catch(x){ $$('[name=bcModo]', box).forEach(y => { y.checked = (y.value === 'si') === !!e.aprobar; }); toast(errMsg(x), 'error'); }
+      const solos = r.value === 'no';
+      try{ R.enlace = await bolRpc('boletin_enlace', { clase:cls.dbId, accion:solos ? 'aprobar_no' : 'aprobar_si' }); }
+      catch(x){ $$('[name=bcModo]', box).forEach(y => { y.checked = (y.value === 'si') === !!e.aprobar; }); return toast(errMsg(x), 'error'); }
+      toast(solos ? '✓ Ahora entran solos' : '✓ Ahora apruebas a cada persona', 'ok');
+      // Se vuelve a dibujar con esto abierto: cambia el mensaje de WhatsApp y, si alguien esperaba, ya entró.
+      if(solos && p) await bolCarga(cls, true);
+      await paintBolCard(cls); if(solos && p) paintBolBox(cls);
+      const d = $('.bo-conf', box); if(d){ d.open = true; $('[name=bcModo]:checked', d).focus({ preventScroll:true }); }
     });
     $('#bcCam', box).onclick = async ev => { const b = ev.currentTarget; if(await confirmBox('El enlace de ahora dejará de abrir y tendrás que enviar el nuevo. Quienes ya entraron siguen viendo su boletín.', { title:'¿Cambiar el enlace?', ok:'Cambiar' })) hace(b, 'cambiar', '✓ Enlace nuevo: envíalo al grupo de la clase'); };
     $('#bcOff', box).onclick = async ev => { const b = ev.currentTarget; if(await confirmBox('Nadie podrá ver los boletines de esta clase, tampoco quienes ya entraron. Puedes volver a encenderlo cuando quieras.', { title:'¿Apagar el enlace?', ok:'Apagar', danger:true })) hace(b, 'apagar', 'Enlace apagado'); };
@@ -18971,6 +19013,12 @@ async function bolPendInicio(){
 
 /* ---------- Página «Boletines»: todas mis clases (maestro) o las del programa (administrador) ---------- */
 const BOS = { q:'', g:'', k:'', f:'' };
+// Las clases que cuentan: las que siguen o, si en su programa ya no sigue ninguna, las del último periodo.
+function bolVigentes(L, sigue, fin = c => c.fin || ''){
+  const hay = {}, ult = {};
+  L.forEach(c => { const f = fin(c); if(sigue(c)) hay[c.programa] = true; else if(f > (ult[c.programa] || '')) ult[c.programa] = f; });
+  return L.filter(c => sigue(c) || (!hay[c.programa] && fin(c) && parseISO(ult[c.programa]) - parseISO(fin(c)) <= 30 * 864e5));
+}
 function bolAbre(codigo, reemplaza){
   ST.ctab = 'boletin';
   const h = '#/clase/' + codigo;
@@ -19002,10 +19050,12 @@ async function renderBoletines(){
   // Con una sola clase abierta, directo a su boletín.
   const pc = c => periodoCerradoDeClase(c.programa, c.inicio, c.fin), ab = L.filter(c => !pc(c));
   if(!adm && ab.length === 1 && L.length === 1) return bolAbre(ab[0].codigo, true);
-  const comp = ab.filter(c => c.compartido).length, ven = L.reduce((a, c) => a + (+c.personas || 0), 0);
+  // Con el periodo cerrado se sigue viendo cuáles comparten el boletín final.
+  const vig = ab.length ? ab : bolVigentes(L, () => false, c => c.fin || pc(c).e), esVig = new Set(vig);
+  const comp = vig.filter(c => c.compartido).length, ven = L.reduce((a, c) => a + (+c.personas || 0), 0);
   const estacas = [...new Set(L.map(c => c.estaca))].sort((a, b) => stakeShort(a).localeCompare(stakeShort(b), 'es'));
-  body.innerHTML = `<section class="card bo-intro"><div class="bo-cab"><div><h2>Boletín de clase e individual</h2><p class="hint">Se arman solos con la asistencia, el Class Roll y lo que pegues de WISE2. Abre una clase para verlos, descargarlos o compartirlos con ${L.some(c => c.programa === 'S') ? 'los alumnos y padres' : 'los alumnos'}.</p></div>${adm ? `<button class="btn" id="bosPd">${ICON.edit} Datos del ${ENT_TIPOS[tipoEntorno(SB.entorno)].lugar}</button>` : ''}</div>
-      ${adm ? `<div class="cal-stats bo-kpi"><div><b>${ab.length}</b><span>${ab.length === 1 ? 'Clase' : 'Clases'} del periodo</span></div><div><b>${comp}</b><span>${comp === 1 ? 'Comparte' : 'Comparten'} su boletín</span></div><div><b>${ven}</b><span>${ven === 1 ? 'Persona lo ve' : 'Personas lo ven'}</span></div></div>` : ''}</section>
+  body.innerHTML = `<section class="card bo-intro"><div class="bo-cab"><div><h2>Boletín de clase e individual</h2><p class="hint">Se arman solos con la asistencia, el Class Roll y lo que pegues de WISE2. Abre una clase para verlos, descargarlos o compartirlos con ${L.some(c => c.programa === 'S') ? 'los alumnos y padres' : 'los alumnos'}${adm ? ', o envía a los maestros el enlace de su estaca para que cada uno comparta su clase' : ''}.</p></div>${adm ? `<div class="bo-cab-b"><button class="btn primary" id="bosEm">${ICON.link} Enlace para maestros</button><button class="btn" id="bosPd">${ICON.edit} Datos del ${ENT_TIPOS[tipoEntorno(SB.entorno)].lugar}</button></div>` : ''}</div>
+      ${adm ? `<div class="cal-stats bo-kpi"><div><b>${vig.length}</b><span>${vig.length === 1 ? 'Clase' : 'Clases'} del ${ab.length || !vig.length ? 'periodo' : 'último periodo'}</span></div><div><b>${comp}</b><span>${comp === 1 ? 'Comparte' : 'Comparten'} su boletín</span></div><div><b>${ven}</b><span>${ven === 1 ? 'Persona lo ve' : 'Personas lo ven'}</span></div></div>` : ''}</section>
     <div id="bosS"></div>
     ${L.length > 6 ? `<div class="bo-filtros"><div class="search-box"><span class="si">${ICON.search}</span><input id="bosQ" type="search" placeholder="Maestro, curso u horario" value="${esc(BOS.q)}" autocomplete="off" aria-label="Buscar clase"></div>
       ${PROGS().length > 1 ? `<select class="inp" id="bosG" aria-label="Programa"><option value="">Seminarios e Institutos</option><option value="S"${BOS.g === 'S' ? ' selected' : ''}>Seminarios</option><option value="I"${BOS.g === 'I' ? ' selected' : ''}>Institutos</option></select>` : ''}
@@ -19014,12 +19064,12 @@ async function renderBoletines(){
     <div id="bosL"></div>`;
   let max = 60;
   const item = c => {
-    const p = pc(c), est = [c.pendientes ? ['falta', `${c.pendientes} por aprobar`, '<i class="est-dot"></i>'] : null, c.compartido ? ['bien', c.personas ? bolS(c.personas, 'persona lo ve', 'personas lo ven') : 'Enlace listo', ICON.check] : p ? null : ['n', 'Sin compartir', ICON.link], ['n', c.wise_en ? 'WISE2 ' + haceCuanto(c.wise_en) : 'Sin datos de WISE2', ICON.copy]].filter(Boolean);
+    const p = pc(c), est = [c.pendientes ? ['falta', `${c.pendientes} por aprobar`, '<i class="est-dot"></i>'] : null, c.compartido ? ['bien', c.personas ? bolS(c.personas, 'persona lo ve', 'personas lo ven') : 'Enlace listo', ICON.check] : esVig.has(c) ? ['n', 'Sin compartir', ICON.link] : null, ['n', c.wise_en ? 'WISE2 ' + haceCuanto(c.wise_en) : 'Sin datos de WISE2', ICON.copy]].filter(Boolean);
     return `<button class="item${p ? ' cerrada' : ''}" data-cl="${esc(c.codigo)}">${adm ? `<span class="av">${esc(initials(c.maestro))}</span>` : `<span class="ico g">${ICON.grad}</span>`}<span class="ii"><b>${esc(adm ? prettyName(c.maestro) : c.curso || c.titulo || c.horario)}</b>${p ? cerradaTag(p) : ''}<small>${esc([progLabel(c.programa), stakeShort(c.estaca), c.horario, adm ? c.curso : '', bolS(+c.alumnos || 0, 'alumno', 'alumnos')].filter(Boolean).join(' · '))}</small><span class="cl-est">${est.map(([k, t, i]) => `<span class="badge e-${k}">${i}<span>${esc(t)}</span></span>`).join('')}</span></span>${ICON.next}</button>`;
   };
   const lista = () => {
     const w = norm(BOS.q).split(' ').filter(Boolean);
-    const V = L.filter(c => (!BOS.g || c.programa === BOS.g) && (!BOS.k || c.estaca === BOS.k) && (!BOS.f || (BOS.f === 'pend' ? c.pendientes > 0 : BOS.f === 'sin' ? !c.compartido && !pc(c) : !c.wise_en && !pc(c)))
+    const V = L.filter(c => (!BOS.g || c.programa === BOS.g) && (!BOS.k || c.estaca === BOS.k) && (!BOS.f || (BOS.f === 'pend' ? c.pendientes > 0 : BOS.f === 'sin' ? !c.compartido && esVig.has(c) : !c.wise_en && esVig.has(c)))
       && w.every(x => norm([c.maestro, c.curso, c.titulo, c.horario, stakeShort(c.estaca), c.codigo].join(' ')).includes(x))).sort((a, b) => !!pc(a) - !!pc(b) || !!b.pendientes - !!a.pendientes);
     const box = $('#bosL', body);
     box.innerHTML = V.length ? `<div class="cols2">${V.slice(0, max).map(item).join('')}</div>${V.length > max ? `<button class="btn block" id="bosMas" style="margin-top:12px">Ver ${V.length - max} más</button>` : ''}` : `<div class="empty">Ninguna clase con ese filtro.</div>`;
@@ -19034,7 +19084,61 @@ async function renderBoletines(){
   const q = $('#bosQ', body); if(q) q.oninput = debounce(() => { BOS.q = q.value; max = 60; lista(); }, 180);
   [['bosG', 'g'], ['bosK', 'k'], ['bosF', 'f']].forEach(([id, k]) => { const s = $('#' + id, body); if(s) s.onchange = () => { BOS[k] = s.value; max = 60; lista(); }; });
   const pd = $('#bosPd', body); if(pd) pd.onclick = () => bolOcupa(pd, openProgramaDatos, 'Abriendo…');
+  const ma = $('#bosEm', body); if(ma) ma.onclick = () => bolOcupa(ma, () => openEnlaceMaestros(vig), 'Abriendo…');
   if(adm) bolSolicitudes($('#bosS', body), S, L);
+}
+/* Enlace para maestros: uno por estaca, siempre el mismo. El maestro lo abre (famMaestros), toca su clase y le sale el
+   enlace de sus alumnos y padres. V: las clases que cuentan, para decir cuántas ya comparten. */
+async function openEnlaceMaestros(V){
+  const pide = async (k, accion) => { try{ return await SB.rpc('boletin_enlaces_maestros', k ? { estaca:k, accion } : {}) || []; }catch(e){ console.warn('enlaces de maestros', e); throw bolSinMig(e) ? new Error('Falta actualizar la base de datos (migración 0067).') : e; } };
+  let E = await pide(); const I = PROGS().length < 2, alumnos = I ? 'alumnos' : 'alumnos y padres';
+  const clases = k => { const x = nucleoEstaca(k); return V.filter(c => nucleoEstaca(c.estaca) === x); };
+  // Al pasar a «Entran solos» entran también quienes esperaban: se cuentan otra vez, aquí y en la página de atrás.
+  let cambio = false;
+  const alDia = async () => { cambio = true; SB.loadCounts().catch(() => {}); const N = new Map((await SB.rpc('boletin_mis_clases').catch(() => null) || []).map(c => [c.id, c])); V.forEach(c => Object.assign(c, N.get(c.id))); };
+  // Primero la estaca que está elegida en el filtro; al final, las que no tienen clases.
+  const orden = L => L.sort((a, b) => (b.estaca === BOS.k) - (a.estaca === BOS.k) || !!clases(b.estaca).length - !!clases(a.estaca).length || stakeShort(a.estaca).localeCompare(stakeShort(b.estaca), 'es'));
+  const cuenta = C => {
+    const n = C.length, s = C.filter(c => c.compartido).length, p = C.reduce((a, c) => a + (+c.personas || 0), 0);
+    return !n ? 'Todavía no tiene clases' : `${n === 1 ? `1 clase, ${s ? 'ya' : 'todavía no'} tiene su enlace` : !s ? `${n} clases, ninguna tiene enlace todavía` : s === n ? `Sus ${n} clases ya tienen su enlace` : `${s} de ${n} clases ya ${s === 1 ? 'tiene' : 'tienen'} su enlace`}${p ? ` · ${bolS(p, 'persona lo ve', 'personas lo ven')}` : ''}`;
+  };
+  const fila = x => {
+    const k = stakeShort(x.estaca), C = clases(x.estaca), hay = C.length, w = C.reduce((a, c) => a + (+c.pendientes || 0), 0), b = (a, ico, t, cl = '') => `<button class="btn${cl}" data-a="${a}" aria-label="${esc(t + ' · ' + k)}">${ICON[ico]} ${t}</button>`;
+    return `<div class="bo-est" data-k="${esc(x.estaca)}"><div class="bo-est-t"><b>${esc(k)}</b><small>${x.activo ? cuenta(C) : 'Enlace apagado: los maestros no lo pueden abrir'}</small></div>
+      ${!x.activo ? `<div class="bo-est-b">${b('encender', 'link', 'Encender', ' primary')}</div>` : hay ? `<div class="bo-est-b">${b('wa', 'chat', 'WhatsApp', ' primary')}${b('cp', 'copy', 'Copiar')}${b('qr', 'grid', 'QR')}</div>` : ''}
+      ${x.activo && x.aprueban ? `<p class="bo-est-a">En ${bolS(x.aprueban, 'clase', 'clases')} el maestro aprueba a cada persona${w ? ` y ${bolS(w, 'espera', 'esperan')}` : ''}. <button class="link-btn" data-a="solos">Que entren solos</button></p>` : ''}
+      ${x.activo && hay ? `<details class="bo-mas"><summary>Ver, cambiar o apagar el enlace</summary><p class="bo-enl">${esc(bolLinkMae(x.estaca, x.clave).replace(/^https?:\/\//, ''))}</p><div class="btn-row"><a class="btn sm" href="${esc(bolLinkMae(x.estaca, x.clave))}" target="_blank" rel="noopener">${ICON.eye} Ver como maestro</a>${b('cambiar', 'refresh', 'Cambiar enlace', ' sm')}${b('apagar', 'lock', 'Apagar enlace', ' sm danger')}</div></details>` : ''}</div>`;
+  };
+  const SEGURO = {
+    cambiar:k => ['El enlace de ahora dejará de abrir y tendrás que enviar el nuevo a los maestros. Los enlaces de las clases siguen igual.', { title:`¿Cambiar el enlace de ${k}?`, ok:'Cambiar' }],
+    apagar:k => [`Los maestros de ${esc(k)} no podrán abrirlo. Los ${alumnos} siguen viendo sus boletines. Puedes volver a encenderlo cuando quieras.`, { title:'¿Apagar el enlace?', ok:'Apagar', danger:true }],
+    solos:k => [`En todas las clases de ${esc(k)}, los ${alumnos} entrarán con el enlace sin que el maestro los apruebe, también quienes ya esperaban.${I ? '' : ' En Institutos, los padres sí esperan.'} Cada maestro puede cambiarlo en su clase, en Compartir.`, { title:'¿Que entren solos?', ok:'Que entren solos' }]
+  }, LISTO = { cambiar:k => `✓ Enlace nuevo: envíalo a los maestros de ${k}`, apagar:k => `Enlace de ${k} apagado`, encender:k => `✓ Enlace de ${k} encendido`, solos:k => `✓ En ${k} todos entran solos` };
+  sheet(`${sheetHead('Enlace para maestros', 'Uno por estaca, siempre el mismo')}
+    <p class="hint" style="margin:0 0 6px">Envíalo al grupo de maestros de la estaca. Cada maestro toca su clase y le sale el enlace para el grupo de WhatsApp de sus ${alumnos}, que entran solos.</p>
+    <div id="emL"></div>
+    <p class="hint" style="margin:10px 0 0">Con este enlace se abre el de cualquier clase de esa estaca: envíalo solo a maestros. Si llega a otras personas, cámbialo.</p>
+    <div class="sh-foot"><button class="btn primary" data-close>Listo</button></div>`, {
+    wide:true, onClose(){ if(cambio && $('#bosB')) renderBoletines(); }, onMount(el){
+      const pinta = () => {
+        const abiertas = $$('.bo-est details[open]', el).map(d => d.closest('.bo-est').dataset.k);
+        $('#emL', el).innerHTML = orden(E).map(fila).join('') || '<div class="empty">Tu entorno todavía no tiene estacas.</div>';
+        $$('.bo-est', el).forEach(f => {
+          const x = E.find(y => y.estaca === f.dataset.k), k = stakeShort(x.estaca), link = bolLinkMae(x.estaca, x.clave), d = $('details', f);
+          if(d && abiertas.includes(x.estaca)) d.open = true;
+          $$('[data-a]', f).forEach(b => b.onclick = async () => {
+            const a = b.dataset.a;
+            if(a === 'wa') return waOpen(bolInvitaMae(x.estaca, link, I));
+            if(a === 'cp') return copyText(link, 'Enlace copiado');
+            if(a === 'qr') return openBolQr({ h:'QR para maestros', t:'Boletines para maestros', s:'Escanea, toca tu clase y compártela', q:lugarEst(x.estaca), p:'Solo para maestros' }, link, b);
+            if(SEGURO[a] && !(await confirmBox(...SEGURO[a](k)))) return;
+            if(await bolOcupa(b, async () => { E = await pide(x.estaca, a); if(a === 'solos') await alDia(); }, 'Un momento…')){ pinta(); toast(LISTO[a](k), 'ok'); }
+          });
+        });
+      };
+      pinta();
+    }
+  });
 }
 /* Personas que pidieron el boletín sin tener el enlace de su clase. Si el nombre coincide con un solo alumno de su
    estaca se aprueban aquí (o las aprueba su maestro); si no, se les envía por WhatsApp el enlace de la clase. */
@@ -19072,7 +19176,7 @@ function bolEligeClase(s, L, listo){
         $('#beL', el).innerHTML = V.map(c => `<button class="person" data-id="${esc(c.id)}"><span class="av">${esc(initials(c.maestro))}</span><span class="pi"><b>${esc(prettyName(c.maestro))}</b><small>${esc([stakeShort(c.estaca), c.horario, c.curso].filter(Boolean).join(' · '))}</small></span><span class="mk">Enviar</span></button>`).join('') || '<div class="empty-hint"><small>Ninguna clase con ese nombre.</small></div>';
         $$('[data-id]', el).forEach(b => b.onclick = () => bolOcupa(b, async () => {
           const c = V.find(x => x.id === b.dataset.id), r = await bolRpc('boletin_de_clase', { clase:c.id });
-          const e = r.enlace && r.enlace.clave && r.enlace.activo ? r.enlace : await bolRpc('boletin_enlace', { clase:c.id, accion:'crear' }), m = { program:c.programa, teacher:c.maestro, horario:c.horario };
+          const ya = r.enlace && r.enlace.clave, e = !ya ? await bolCreaEnlace(c.id) : r.enlace.activo ? r.enlace : await bolRpc('boletin_enlace', { clase:c.id, accion:'crear' }), m = { program:c.programa, teacher:c.maestro, horario:c.horario };
           waOpen(bolInvita(m, bolLink(m, e.clave), e.aprobar), s.celular);
           await bolRpc('boletin_resolver', { acceso:s.id, accion:'quitar' }); close(); listo(); toast('✓ Pedido atendido: entrará con el enlace de su clase', 'ok');
         }, 'Preparando…'));
@@ -19140,25 +19244,26 @@ async function openProgramaDatos(){
    · #/bol/<clave>        el enlace de una clase: quién eres, qué alumno y un PIN; luego, su boletín
    · #/familia            mis boletines (es el inicio de quien entró como alumno o padre)
    · #/familia/<acceso>   un boletín · #/familia/agregar, con el enlace de una clase · #/familia/pedir, sin enlace
+   · #/bolm/<clave>       para los maestros de una estaca: eligen su clase y la comparten
    El servidor solo entrega lo del alumno para el que tiene permiso; aquí se arma igual que en la clase. Estas páginas
    no esperan a que la app cargue las clases del maestro: les basta la sesión del celular.
    ============================================================ */
-const FAM = { hash:null, listo:false, n:0, clave:'', r:null, tipo:'', al:null, per:{}, t:0, refresca:null, reloj:0 };
+const FAM = { hash:null, listo:false, n:0, clave:'', r:null, tipo:'', al:null, per:{}, t:0, refresca:null, reloj:0, mae:false };
 SB.conP = new Promise(ok => { SB.conectado = ok; });
 const esFamilia = () => SB.on() && miRol() === 'familia' && !SB.admin && !(SB.mis || []).length && !SB.lider;
-const esRutaFam = p => SB.on() && ((p[0] === 'bol' && !!p[1]) || p[0] === 'familia' || (!p.length && esFamilia()));
+const esRutaFam = p => SB.on() && (((p[0] === 'bol' || p[0] === 'bolm') && !!p[1]) || p[0] === 'familia' || (!p.length && esFamilia()));
 // Al terminar de conectarse, la app vuelve a llamar a la ruta: si esta página ya está dibujada se deja como está.
 function famYa(p){
   if(!esRutaFam(p) || CUR.type !== 'familia' || FAM.hash !== location.hash || FAM.listo || !SB.ready) return false;
   return FAM.listo = true;
 }
-const famErr = e => /rate limit|429/i.test(String(e && e.message)) ? 'Muchas personas están entrando a la vez desde esta red. Inténtalo en unos minutos o usa tus datos móviles.' : bolSinMig(e) ? 'Los boletines todavía no están activados. Avísale a tu maestro.' : errMsg(e);
+const famErr = e => /rate limit|429/i.test(String(e && e.message)) ? 'Muchas personas están entrando a la vez desde esta red. Inténtalo en unos minutos o usa tus datos móviles.' : bolSinMig(e) ? `Los boletines todavía no están activados. Avísale ${FAM.mae ? 'al administrador' : 'a tu maestro'}.` : errMsg(e);
 const famRpc = async (fn, args) => { try{ await SB.ensureSession(); return await SB.rpc(fn, args); }catch(e){ console.warn(fn, e); throw new Error(famErr(e)); } };
 const famGo = () => $$('[data-go]', app).forEach(b => b.onclick = () => go(b.dataset.go));
 function famPon(html){ const m = $('#famMain'); if(!m) return; $$('#toasts .toast.error').forEach(t => t.remove()); m.innerHTML = html; famGo(); }
 function famPagina(html, atras){
-  document.title = 'Boletín · Check-in Asistencia';
-  app.innerHTML = `<header class="top"><div class="top-in">${atras ? `<button class="icon-btn" data-go="${atras}" aria-label="Volver">${ICON.back}</button>` : ''}<div class="brand">${MARCA}<span class="bt"><b>Mi boletín</b><small>Seminarios e Institutos</small></span></div></div></header><main class="wrap fam" id="famMain">${html}</main>`;
+  document.title = (FAM.mae ? 'Boletines para maestros' : 'Boletín') + ' · Check-in Asistencia';
+  app.innerHTML = `<header class="top"><div class="top-in">${atras ? `<button class="icon-btn" data-go="${atras}" aria-label="Volver">${ICON.back}</button>` : ''}<div class="brand">${MARCA}<span class="bt"><b>${FAM.mae ? 'Boletines' : 'Mi boletín'}</b><small>${FAM.mae ? 'Para maestros' : 'Seminarios e Institutos'}</small></span></div></div></header><main class="wrap fam" id="famMain">${html}</main>`;
   famGo();
   const sana = e => { const c = e.target.closest('.field, .check-row'); if(c) c.classList.remove('err'); };
   $('#famMain').addEventListener('input', sana); $('#famMain').addEventListener('change', sana);
@@ -19178,8 +19283,15 @@ async function renderFam(p){
   FAM.hash = location.hash; FAM.listo = SB.ready; FAM.refresca = null; clearInterval(FAM.reloj);
   const n = ++FAM.n, vale = () => FAM.n === n && CUR.type === 'familia';
   pedirAlmacenPersistente();
-  const sec = p[0] === 'bol' ? 'bol' : p[1] || '';
-  famPagina(loadingHTML(sec === 'pedir' || sec === 'agregar' ? 'Cargando…' : 'Abriendo el boletín…'), sec && (sec !== 'bol' || LS.get('ca_familia')) ? '#/familia' : miRol() && !esFamilia() ? '#/' : '');
+  const sec = p[0] === 'bol' ? 'bol' : p[1] || '', inicio = miRol() && !esFamilia() ? '#/' : '';
+  FAM.mae = p[0] === 'bolm';
+  if(FAM.mae){
+    const clave = p[1].replace(/[^\w-]/g, ''), clase = /^[0-9a-f-]{36}$/i.test(p[2] || '') ? p[2] : '';
+    famPagina(loadingHTML('Cargando…'), clase ? '#/bolm/' + clave : inicio);
+    await SB.conP; if(vale()) famMaestros(clave, clase, vale);
+    return;
+  }
+  famPagina(loadingHTML(sec === 'pedir' || sec === 'agregar' ? 'Cargando…' : 'Abriendo el boletín…'), sec && (sec !== 'bol' || LS.get('ca_familia')) ? '#/familia' : inicio);
   await SB.conP; if(!vale()) return;
   if(sec === 'bol') return famEnlace(p[1], p[2] === 'otro', vale);
   if(sec === 'pedir') return famPedir(vale);
@@ -19349,6 +19461,59 @@ function famEspera(m, vale){
   FAM.refresca = () => { fin = Date.now() + 30 * 60e3; revisa().catch(() => {}); };
 }
 
+/* ---------- Para los maestros de una estaca ----------
+   Lo envía el administrador (Boletines → Enlace para maestros) y se abre sin registrarse ni adoptar la clase.
+   #/bolm/<clave>: las clases de la estaca, para tocar la suya · #/bolm/<clave>/<clase>: el enlace de sus alumnos y
+   padres, listo para el grupo de WhatsApp. No muestra nombres de alumnos. */
+async function famMaestros(clave, clase, vale){
+  const lista = '#/bolm/' + clave; let r;
+  try{ r = await famRpc(clase ? 'boletin_elegir_clase' : 'boletin_para_maestros', clase ? { clave, clase } : { clave }); }catch(e){ if(vale()) famFalla(e, () => route()); return; }
+  if(!vale()) return;
+  if(r && r.estado === 'sin_clase'){ history.replaceState(null, '', location.pathname + location.search + lista); return route(); }
+  if(!r || r.estado !== 'ok') return famPon(`<div class="empty">${ICON.link}${r && r.estado === 'apagado' ? 'El administrador apagó este enlace por ahora.' : 'Este enlace ya no sirve. Pide al administrador el enlace actualizado para maestros.'}</div>`);
+  clase ? famMaeClase(r, lista) : famMaeLista(r, lista);
+}
+const famMaePie = `<p class="foot">Esta página es solo para maestros. Si eres alumno, padre, madre o tutor, pide a tu maestro el enlace de su clase.<br><a href="#/terminos">Términos y Condiciones</a> · <a href="#/privacidad">Política de Privacidad</a></p>`;
+function famMaeLista(r, lista){
+  const hoy = todayISO(), L = r.clases || [], V = new Set(bolVigentes(L, c => !c.fin || c.fin >= hoy)), conS = L.some(c => c.programa === 'S');
+  L.forEach(c => { c.nom = prettyName(c.maestro || '').trim() || c.titulo || 'Clase'; });
+  L.sort((a, b) => a.nom.localeCompare(b.nom, 'es') || String(a.horario).localeCompare(String(b.horario), 'es'));
+  const item = c => `<button class="item" data-go="${lista}/${esc(c.id)}"><span class="av">${esc(initials(c.nom))}</span><span class="ii"><b>${esc(c.nom)}</b><small>${esc([c.horario, c.curso, bolS(+c.alumnos || 0, 'alumno', 'alumnos'), V.has(c) ? '' : 'terminó el ' + fmtShort(c.fin)].filter(Boolean).join(' · '))}</small>${c.compartido ? `<span class="cl-est"><span class="badge e-bien">${ICON.check}<span>Enlace listo</span></span></span>` : ''}</span>${ICON.next}</button>`;
+  const grupo = (t, G) => G.length ? `<section class="section"><div class="section-h"><h2>${t}</h2></div>${G.map(item).join('')}</section>` : '';
+  famPon(`<section class="card qr-ev"><small>${esc(lugarEst(r.estaca))}</small><h1>Comparte el boletín de tu clase</h1><p class="meta">Toca tu clase y te sale el enlace para el grupo de WhatsApp de tus alumnos${conS ? ' y sus padres' : ''}.</p></section>
+    ${L.length > 8 ? `<div class="search-box"><span class="si">${ICON.search}</span><input id="fmQ" type="search" placeholder="Tu nombre, curso u horario" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Buscar mi clase"></div>` : ''}
+    <div id="fmL"></div><p class="who">¿No está tu clase? Avísale al administrador.</p>${famMaePie}`);
+  const q = $('#fmQ'), pinta = () => {
+    const w = norm(q ? q.value : '').split(' ').filter(Boolean), F = L.filter(c => w.every(x => norm([c.nom, c.curso, c.horario, c.barrio, c.titulo].join(' ')).includes(x)));
+    const A = F.filter(c => V.has(c)), antes = F.filter(c => !V.has(c)), mias = A.filter(c => c.mia), resto = A.filter(c => !c.mia);
+    $('#fmL').innerHTML = !L.length ? '<div class="empty">Esta estaca todavía no tiene clases.</div>'
+      : !F.length ? `<div class="empty-hint"><p>Ninguna clase con “${esc(q.value.trim())}”</p><small>Prueba solo con tu apellido.</small></div>`
+      : w.length ? `<section class="section">${A.concat(antes).map(item).join('')}</section>`
+      : grupo(mias.length === 1 ? 'Tu clase' : 'Tus clases', mias) + grupo('Seminarios', resto.filter(c => c.programa === 'S')) + grupo('Institutos', resto.filter(c => c.programa === 'I'))
+        + (antes.length ? `<details class="bo-mas mae-antes"><summary>De un periodo anterior (${antes.length})</summary>${antes.map(item).join('')}</details>` : '');
+    famGo();
+  };
+  // Algunos teclados de celular no avisan cada letra: también se busca al soltar la tecla.
+  if(q){ const b = debounce(pinta, 150); ['input', 'keyup', 'search'].forEach(ev => q.addEventListener(ev, b)); }
+  pinta();
+}
+function famMaeClase(r, lista){
+  const c = r.clase, e = r.enlace, I = c.programa === 'I', m = { program:c.programa, teacher:c.maestro, horario:c.horario }, link = e.clave ? bolLink(m, e.clave) : '', con = +r.con || 0, t = +r.alumnos || 0;
+  famPon(`${famCab(c)}${link ? `<section class="card mae-env"><h2>Envíalo al grupo de tu clase</h2>
+      <p class="hint">${I ? 'Cada alumno abre el enlace, busca su nombre' : 'Cada familia abre el enlace, busca al alumno'}, crea un PIN y ve <b>solo su boletín</b>, siempre al día. ${e.aprobar ? 'En esta clase apruebas a cada persona: cuando se registren, entra a tu clase y apruébalas.' : 'Entran solos: no hace falta que los apruebes.'}</p>
+      <button class="btn primary lg block" id="fmWa">${ICON.chat} Enviar por WhatsApp</button>
+      <div class="btn-row"><button class="btn" id="fmCp">${ICON.copy} Copiar enlace</button><button class="btn" id="fmQr">${ICON.grid} QR</button></div>
+      <p class="bo-enl">${esc(link.replace(/^https?:\/\//, ''))}</p>
+      ${con ? `<p class="mae-n">${ICON.check}<span>${con === t ? 'Todos tus alumnos ya tienen' : `${con} de ${t} alumnos ya ${con === 1 ? 'tiene' : 'tienen'}`} a alguien que ve su boletín.</span></p>` : ''}</section>`
+    : `<div class="pend-box"><div><b>${ic('lock')} El enlace de esta clase está apagado</b><small>Lo apagó el maestro o el administrador. Se vuelve a encender en la clase, en Compartir, o pídeselo al administrador.</small></div></div>`}
+    <button class="manual-cta" data-go="${lista}"><span class="mc-ico">${ICON.users}</span><span><b>Elegir otra clase</b><small>Si tienes más de una o esta no es la tuya</small></span>${ICON.next}</button>
+    <p class="who mae-ir">¿Quieres ver los boletines de toda tu clase? <button data-go="#/entrar">Entrar a mi clase</button></p>${famMaePie}`);
+  if(!link) return;
+  $('#fmWa').onclick = () => waOpen(bolInvita(m, link, e.aprobar));
+  $('#fmCp').onclick = () => copyText(link, 'Enlace copiado');
+  $('#fmQr').onclick = ev => openBolQr(bolTextos(m), link, ev.currentTarget);
+}
+
 /* ---------- Mis boletines ---------- */
 async function famMios(acceso, vale){
   let L = [];
@@ -19504,6 +19669,7 @@ const RUTAS_NOMBRE = {
   coordinador: (n, c) => '#/informecoordinador/' + c,
   inscripcion: (n, c) => '#/insc/' + c,
   boletin:     (n, c) => '#/bol/' + c,               // boletín de una clase: el alumno o su familia
+  'boletines-maestros': (n, c) => '#/bolm/' + c,     // las clases de una estaca: cada maestro comparte la suya
 };
 (() => {
   if(!tuWeb()) return;

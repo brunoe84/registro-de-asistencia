@@ -118,12 +118,23 @@ Cada clase en línea tiene la pestaña **Boletín**, con el boletín de clase y 
 En **Compartir → Boletín para alumnos y padres** el maestro titular o el administrador crea el enlace de su clase: `/boletin/<programa-maestro-horario>/<clave>`. La clave es larga y al azar, distinta en cada clase; se puede cambiar (el enlace anterior deja de abrir) o apagar.
 
 - Con el enlace se elige si es el alumno o su padre, madre o tutor, se busca el nombre **solo entre los alumnos de esa clase** y se crea un PIN de 4 números para entrar desde otro celular.
-- El maestro aprueba a cada persona antes de que vea el boletín. Si prefiere que entren solos, por alumno entran 1 alumno y 2 tutores; los demás esperan. En Institutos el padre o tutor siempre espera.
+- **Entran solos** viene marcado: por alumno entran 1 alumno y 2 padres o tutores, y los demás esperan al maestro. En Institutos el padre o tutor siempre espera. Si el maestro lo prefiere, aprueba a cada persona antes de que vea el boletín.
 - Cada persona ve solo el boletín de su alumno, al día. No recibe nombres ni datos de sus compañeros.
 - Con 8 PIN equivocados en un día se bloquea el ingreso por PIN de ese alumno.
 - Desde el inicio (**Seminarista o Padre - tutor / Alumno de Instituto**) quien no tiene el enlace deja una solicitud, sin buscar en la base. La atiende el maestro o el administrador en `#/boletines`.
 
-Las tablas y funciones están en las migraciones `0065_boletines.sql` y `0066_director_de_campus.sql` (la firma). Nadie lee las tablas directamente, solo por sus funciones. Sin la migración, la pestaña muestra el boletín con la asistencia y avisa que falta aplicarla.
+### Enlace para maestros
+
+En `#/boletines` → **Enlace para maestros** el administrador tiene un enlace por estaca, siempre el mismo: `/boletines-maestros/<estaca>/<clave>`. Lo envía al grupo de maestros de esa estaca para que cada uno comparta su clase.
+
+- El maestro lo abre sin registrarse, toca su clase y le sale el enlace de esa clase, listo para el grupo de WhatsApp de sus alumnos y padres. Si la clase todavía no tenía enlace, se crea ahí, con **Entran solos**. Si alguien lo apagó, no se vuelve a encender.
+- Muestra el maestro, el horario, el curso y cuántos alumnos tiene cada clase, nunca los nombres de los alumnos. Salen las clases que siguen y las que terminaron hace menos de 120 días.
+- Con este enlace se abre el de cualquier clase de la estaca, así que va solo a maestros. Se puede cambiar (el anterior deja de abrir) o apagar, y los enlaces de las clases siguen igual.
+- **Que entren solos** sale cuando en alguna clase de la estaca el maestro aprueba a cada persona: pasa todas a **Entran solos** y deja entrar a quienes ya esperaban.
+
+### Base de datos de los boletines
+
+Las tablas y funciones están en las migraciones `0065_boletines.sql`, `0066_director_de_campus.sql` (la firma) y `0067_enlace_para_maestros.sql`. Nadie lee las tablas directamente, solo por sus funciones. Sin la migración, la pestaña muestra el boletín con la asistencia y avisa que falta aplicarla.
 
 ## Progreso de maestro
 
@@ -151,6 +162,7 @@ Los enlaces que se envían a líderes y maestros llevan el nombre de lo que se c
 | Modelo Coordinador | `/coordinador/<programa>/<clave>` |
 | Inscripción | `/inscripcion/seminario/<token>` |
 | Boletín de una clase | `/boletin/seminario-<maestro>-<horario>/<clave>` |
+| Boletines, para los maestros de una estaca | `/boletines-maestros/pisco/<clave>` |
 | Maestros y Supervisores de un programa | `/maestros/<programa>/<código>` y `/maestros/omse/<programa>/<código>` (ver «Enlaces de cada programa») |
 
 Lo que abre el enlace es la clave; el nombre solo orienta a quien lo recibe, así que nadie entra cambiando el nombre. Las rutas están en `vercel.json` y la app las convierte en `/#/…` al abrir. Los enlaces anteriores (`?ip=`, `?gr=`, `?ec=`, `?i=`, `#/informecoordinador/…`) siguen funcionando. Si la app se abre como archivo, sin servidor, arma los enlaces del modo anterior.
