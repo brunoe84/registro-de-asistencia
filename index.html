@@ -2645,6 +2645,11 @@ button.bo-f:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .bo-modo input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--blue)}
 .bo-modo b{display:block;font-size:14.5px;color:var(--ink)}
 .bo-modo small{display:block;margin-top:2px;font-size:13px;line-height:1.42;color:var(--muted)}
+/* Registro de un campus: todas sus estacas son de Institutos, no hay casillas que marcar */
+.est-ed.solo-i .est-row{grid-template-columns:minmax(0,1fr) auto}
+.est-ed.solo-i .est-row .inp{grid-column:auto}
+.est-ed.solo-i .est-chk{display:none}
+.bo-modo input:focus-visible{outline:0}
 .bo-enl{margin:0 0 12px;padding:11px 14px;border:1px dashed #B4C6DE;border-radius:12px;background:#F5F9FE;font:600 13.5px/1.5 ui-monospace,Consolas,monospace;color:var(--blue-2);overflow-wrap:anywhere;user-select:all}
 .item.bo-gente{margin:14px 0 0}
 .bo-conf{margin-top:12px}
@@ -3704,8 +3709,13 @@ const ENT = {
   },
   estacasDe(e){ return [...new Set(((e && e.estacas) || []).map(x => x.estaca))].sort((a, b) => a.localeCompare(b, 'es')); },
   todas(){ const s = [...new Set(this.lista.flatMap(e => this.estacasDe(e)))].sort((a, b) => a.localeCompare(b, 'es')); return s.length ? s : ESTACAS_BASE.slice(); },
-  // Entorno de una estaca y programa (el más antiguo que la tiene, como en la base).
-  dePar(estaca, programa){ const n = nucleoEstaca(estaca); if(!n) return null; return this.lista.find(e => (e.estacas || []).some(x => nucleoEstaca(x.estaca) === n && (!programa || x.programa === programa))) || null; },
+  // Entorno que atiende una estaca y programa, como en la base: en Institutos, primero el campus; si no, el
+  // programa del coordinador más antiguo.
+  dePar(estaca, programa){
+    const n = nucleoEstaca(estaca); if(!n) return null;
+    const L = this.lista.filter(e => (e.estacas || []).some(x => nucleoEstaca(x.estaca) === n && (!programa || x.programa === programa)));
+    return (programa === 'I' ? L.find(esCampus) : L.find(e => !esCampus(e))) || L[0] || null;
+  },
   porId(id){ return this.lista.find(e => e.id === id) || null; },
   // Periodos y feriados de un entorno (si los tiene configurados).
   usarCalendario(e){
@@ -3720,6 +3730,11 @@ const ENT = {
   }
 };
 if(ENT.lista.length) ENT.usarEstacas(null);
+// Un entorno es el programa de un Coordinador (Seminarios e Institutos) o un campus: solo Institutos, en un edificio, a
+// cargo de un Director de Campus (migración 0066).
+const esCampus = e => !!e && e.tipo === 'campus';
+// Programas que lleva el administrador en su entorno: el de un campus no tiene Seminarios que mostrar.
+const PROGS = () => SB.admin && esCampus(SB.entorno) ? ['I'] : ['S', 'I'];
 const ATT_OK = v => v === 'P' || v === 'T' || v === 'M';
 const ATT_TXT = { P:'✓', F:'✗', T:'T', M:'M' };
 const attNote = v => v === 'T' ? ' · Tarde' : v === 'M' ? ' · M' : '';
@@ -4359,7 +4374,7 @@ function nuevoAviso(){
   sheet(`${sheetHead('Mensaje a todos los maestros', esc(SB.entorno ? SB.entorno.programa : ''))}
     <div class="chips" style="margin-bottom:12px">${Object.entries(MSG_TIPOS).map(([k, t]) => `<button type="button" class="chip${k === tipo ? ' on' : ''}" data-t="${k}">${msgIco(k)} ${esc(t.label)}</button>`).join('')}</div>
     <div class="field"><label>Mensaje</label><textarea id="avT" rows="5" maxlength="2000" placeholder="Escribe el mensaje para los maestros…"></textarea></div>
-    <div class="row2"><div class="field"><label>Para</label><select id="avP"><option value="">Seminarios e Institutos</option><option value="S">Solo Seminarios</option><option value="I">Solo Institutos</option></select></div>
+    <div class="row2">${PROGS().length > 1 ? '<div class="field"><label>Para</label><select id="avP"><option value="">Seminarios e Institutos</option><option value="S">Solo Seminarios</option><option value="I">Solo Institutos</option></select></div>' : '<input type="hidden" id="avP" value="I">'}
       <div class="field"><label>Estaca</label><select id="avK"><option value="">Todas</option>${PROG_STAKES.map(k => `<option value="${esc(k)}">${esc(stakeShort(k))}</option>`).join('')}</select></div></div>
     <p class="hint">Lo verán en la campanita ${ic('bell')} al abrir la app los maestros y colaboradores de las clases de tu entorno (del programa y la estaca que elijas). Verás cuántos lo leyeron.</p>
     <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="avOk">Enviar</button></div>`, {
@@ -4391,7 +4406,7 @@ const ROLES = {
   lider:{ ico:'home', t:'Soy Líder', s:'Presidente de Estaca, Obispo o Presidente de Rama',
     intro:`<p>En tu <b>panel principal</b> vas a encontrar, cuando el administrador apruebe tu solicitud:</p><ul class="steps"><li><b>Los informes de Seminarios e Institutos</b> de tu estaca (presidente de estaca) o de tu barrio o rama (obispo o presidente de rama): candidatos a graduación, el informe para presidentes y más.</li><li><b>Check-in de evento</b> para devocionales y actividades.</li></ul><p class="hint">Ahora escribe tus datos, tu llamamiento y tu número de celular, y si puedes, los de tus consejeros y tu secretario para el directorio.</p>`, ok:'Continuar' },
   familia:{ ico:'grad', t:'Seminarista o Padre -⁠ tutor / Alumno de Instituto', s:'Quiero ver el boletín de clase',
-    intro:`<p>Vas a ver <b>solo tu boletín</b> (o el del alumno a tu cargo), siempre al día:</p><ul class="steps"><li><b>Asistencia</b> y las fechas que faltaste o que están sin marcar.</li><li><b>Clases por compensar</b> para llegar al 75 %.</li><li><b>Lectura y evaluación</b>.</li></ul><p class="hint">Ten a la mano el <b>enlace del boletín</b> que envía el maestro de la clase. Si no lo tienes, puedes dejar tus datos para que te den acceso.</p>`, ok:'Continuar' },
+    intro:`<p>Vas a ver <b>solo tu boletín</b> (o el del alumno a tu cargo), siempre al día:</p><ul class="steps"><li><b>Asistencia</b> del periodo.</li><li><b>Clases por compensar</b> para llegar al 75 %, con las fechas que faltaste.</li><li><b>Lectura y evaluación</b>.</li></ul><p class="hint">Ten a la mano el <b>enlace del boletín</b> que envía el maestro de la clase. Si no lo tienes, puedes dejar tus datos para que te den acceso.</p>`, ok:'Continuar' },
   otro:{ ico:'users', t:'Otro', s:'Colaborador de evento o clase',
     intro:`<p>En tu <b>panel principal</b> vas a encontrar:</p><ul class="steps"><li><b>¿Te enviaron un código?</b> Pega ahí el código o el enlace (EV-… de un evento o CL-… de una clase) para ayudar a marcar.</li><li><b>Crear evento</b> si tú organizas la actividad.</li><li>Los eventos y clases en los que colaboras, para volver a entrar.</li></ul>`, ok:'Ir a ingresar el código' }
 };
@@ -5131,7 +5146,7 @@ function adminMenuHTML(){
     ],
     inf: [
       it('#/informes', 'download', 't', 'Informes', 'Centros JAS, Progreso de maestro, Graduados, Directorio, Reembolsos y más', 'comentarios', 'Comentarios de líderes sin atender'),
-      it('#/boletines', 'grad', 'g', 'Boletines' + bolNuevo(), 'De clase e individual, con las fechas que faltó cada alumno · enlace para alumnos y padres', 'boletines', 'Personas por aprobar'),
+      it('#/boletines', 'grad', 'g', 'Boletines' + bolNuevo(), 'De clase e individual, con las fechas por compensar · enlace para alumnos y padres', 'boletines', 'Personas por aprobar'),
       SB.entorno ? it('#/formatos', 'list', 'g', 'Formatos recibidos', 'OMSE y solicitudes de reembolso que firmaron los maestros · descarga el PDF', 'formatos', 'Sin ver') : ''
     ],
     aj: [
@@ -5139,7 +5154,7 @@ function adminMenuHTML(){
       it('#/wiseroll', 'grid', 't', 'Class Roll de Wise', 'Lee la carpeta DEL DÍA · crea las clases de Wise · compara la asistencia'),
       it('#/accesos', 'lock', 'g', 'Accesos e informes', 'Aprobar líderes · qué informe ve cada acceso (maestro, supervisor, líderes)', 'lideres', 'Líderes por aprobar'),
       it('#/herramientas', 'gear', 't', 'Herramientas', 'Botones de favoritos para Wise2 · creador de horarios de institutos y de boletines'),
-      SB.entorno && SB.entorno.general ? it('#/administradores', 'userPlus', 'g', 'Administradores', 'Entornos de cada programa · aprobar solicitudes de nuevos administradores', 'entornos') : ''
+      SB.entorno && SB.entorno.general ? it('#/administradores', 'userPlus', 'g', 'Administradores', 'Entornos de cada programa y campus · aprobar solicitudes de nuevos administradores', 'entornos') : ''
     ]
   };
   const on = ADM_TABS.some(x => x.k === LS.get('ca_adm_tab', '')) ? LS.get('ca_adm_tab', '') : 'asis';
@@ -5294,7 +5309,7 @@ async function guardarSesionDispositivo(){
 }
 function askAdminOnline(){
   sheet(`${sheetHead('Acceso de administrador')}<form id="alf"><div class="field"><label>Correo</label><input id="aEm" type="email" autocomplete="username"></div><div class="field"><label>Contraseña</label><input id="aPw" type="password" autocomplete="current-password"></div></form><div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="ok">Entrar</button></div>
-    <div class="adm-nuevo"><span>¿Eres asistente administrativo de un programa?</span><button class="btn" id="aNuevo">${ICON.userPlus} Crear nuevo administrador</button></div>`, {
+    <div class="adm-nuevo"><span>¿Eres asistente administrativo de un programa o de un campus?</span><button class="btn" id="aNuevo">${ICON.userPlus} Crear nuevo administrador</button></div>`, {
     onMount(el, close){
       setTimeout(() => $('#aEm', el).focus(), 250);
       $('#aNuevo', el).onclick = () => { close(); setTimeout(() => openRegistroAdmin(), 250); };
@@ -5324,7 +5339,8 @@ function askAdminOnline(){
 }
 
 /* ---------- Entornos: "Crear nuevo administrador" y aprobación del administrador general ----------
-   Cada programa (asistente administrativo + coordinador) pide su entorno con su correo de la Iglesia.
+   Cada programa (asistente administrativo + coordinador) o campus (asistente + director) pide su entorno con su correo
+   de la Iglesia.
    El administrador general lo aprueba; recién ahí la cuenta pasa a ser administradora de ese entorno. */
 const DOMINIO_IGLESIA = /@churchofjesuschrist\.org$/i;
 // Estacas del formulario: filas { estaca, S, I }. Los pares del servidor ({ estaca, programa }) se agrupan por estaca.
@@ -5346,24 +5362,50 @@ function bindEstacasEditor(el){
   $('[data-agregar-estaca]', el).onclick = () => { ed.insertAdjacentHTML('beforeend', ed.dataset.fila); const ins = $$('.est-row input.inp', ed); ins[ins.length - 1].focus(); };
   ed.onclick = e => { const b = e.target.closest('[data-quitar]'); if(b){ b.closest('.est-row').remove(); if(!$('.est-row', ed)) $('[data-agregar-estaca]', el).click(); } };
 }
-const leerEstacas = el => $$('.est-row', el).map(r => ({ estaca:$('input.inp', r).value.trim().replace(/\s+/g, ' '), S:$('[data-p="S"]', r).checked, I:$('[data-p="I"]', r).checked }))
+// campus: todas sus estacas son de Institutos.
+const leerEstacas = (el, campus) => $$('.est-row', el).map(r => ({ estaca:$('input.inp', r).value.trim().replace(/\s+/g, ' '), S:!campus && $('[data-p="S"]', r).checked, I:!!campus || $('[data-p="I"]', r).checked }))
   .filter(x => x.estaca && (x.S || x.I));
 const estacasTxt = filas => filas.map(f => `${f.estaca} (${[f.S && 'Seminario', f.I && 'Instituto'].filter(Boolean).join(' e ')})`).join(' · ');
+
+// Quién está a cargo del entorno. Lo que se elige cambia los nombres de los campos ([data-ent]) y las estacas.
+const ENT_TIPOS = {
+  coordinador:{ t:'Coordinador', s:'Lleva Seminarios e Institutos en sus estacas', cargo:'coordinador', lugar:'programa', nombre:'Nombre del programa', ph:'Ej.: Programa Arequipa',
+    est:'Estacas a cargo', estH:'Escríbelas como aparecen en Wise (por ejemplo «Ica Perú Stake») y marca si llevas Seminario, Instituto o los dos.' },
+  campus:{ t:'Director de Campus', s:'Lleva solo Institutos, en un edificio', cargo:'director de campus', lugar:'campus', nombre:'Nombre del campus', ph:'Ej.: Campus Arequipa',
+    est:'Estacas que atiende el campus', estH:'Escríbelas como aparecen en Wise (por ejemplo «Ica Perú Stake»). Todas quedan solo con Institutos.' }
+};
+const tipoEntorno = e => esCampus(e) ? 'campus' : 'coordinador';
+const tipoEntornoHTML = v => `<fieldset class="bo-modos" id="entTipo"><legend>¿Quién está a cargo?</legend>${Object.entries(ENT_TIPOS).map(([k, x]) => `<label class="bo-modo"><input type="radio" name="entTipo" value="${k}"${k === v ? ' checked' : ''}><span><b>${x.t}</b><small>${x.s}</small></span></label>`).join('')}</fieldset>`;
+// Devuelve la función que dice qué está elegido. fijo: el tipo, cuando no se puede elegir.
+function bindTipoEntorno(el, fijo){
+  const tipo = () => { const r = $('#entTipo input:checked', el); return r ? r.value : fijo; };
+  const pinta = () => {
+    const T = ENT_TIPOS[tipo()];
+    $$('[data-ent]', el).forEach(x => { x.textContent = T[x.dataset.ent]; });
+    $$('[data-ent-ph]', el).forEach(x => { x.placeholder = T.ph; });
+    $('.est-ed', el).classList.toggle('solo-i', tipo() === 'campus');
+    $$('.solo-campus', el).forEach(x => x.classList.toggle('hide', tipo() !== 'campus'));
+  };
+  $$('#entTipo input', el).forEach(r => r.onchange = pinta);
+  pinta();
+  return tipo;
+}
 
 // Formulario. sesion: la cuenta ya existe y entró con su contraseña (se envía con esa sesión).
 function openRegistroAdmin({ sesion=false, correo='' }={}){
   let enviado = false;
-  const campo = (id, label, ph='', tipo='text', extra='') => `<div class="field"><label>${label}</label><input id="${id}" type="${tipo}" placeholder="${esc(ph)}" ${extra}></div>`;
-  sheet(`${sheetHead('Crear nuevo administrador', 'Para el asistente administrativo de un programa de Seminarios e Institutos')}
-    <p class="hint" style="margin-top:0">Completa los datos de tu programa. El administrador general revisará tu solicitud; cuando la apruebe tendrás tu propio entorno para sincronizar tus Class Roll, tu base de personas, Programados, Potenciales, el Audit y tus informes.</p>
+  const campo = (id, label, ph='', tipo='text', extra='') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${tipo}" placeholder="${esc(ph)}" ${extra}></div>`;
+  sheet(`${sheetHead('Crear nuevo administrador', 'Para el asistente administrativo de un programa o de un campus')}
+    <p class="hint" style="margin-top:0">Completa los datos de tu programa o campus. El administrador general revisará tu solicitud; cuando la apruebe tendrás tu propio entorno para sincronizar tus Class Roll, tu base de personas, Programados, Potenciales, el Audit y tus informes.</p>
     <form id="rgf" autocomplete="on">
-      ${campo('rgProg', 'Nombre del programa', 'Ej.: Programa Arequipa')}
+      ${tipoEntornoHTML('coordinador')}
+      <div class="row2">${campo('rgCoN', 'Nombre y apellidos', '', 'text', 'autocomplete="off"')}${campo('rgCoC', 'Celular', '9XX XXX XXX', 'tel', 'inputmode="tel" autocomplete="off"')}</div>
+      <p class="hint" style="margin:-4px 0 14px">Su nombre y su celular salen en la firma de los boletines, como <b data-ent="t"></b>.</p>
+      ${campo('rgProg', '<span data-ent="nombre"></span>', '', 'text', 'data-ent-ph autocomplete="off"')}
       <h3 class="rg-h">Asistente administrativo</h3>
       <div class="row2">${campo('rgAsN', 'Nombre y apellidos', '', 'text', 'autocomplete="name"')}${campo('rgAsC', 'Celular', '9XX XXX XXX', 'tel', 'inputmode="tel"')}</div>
-      <h3 class="rg-h">Coordinador</h3>
-      <div class="row2">${campo('rgCoN', 'Nombre y apellidos')}${campo('rgCoC', 'Celular', '9XX XXX XXX', 'tel', 'inputmode="tel"')}</div>
-      <h3 class="rg-h">Estacas a cargo</h3>
-      <p class="hint" style="margin:0 0 8px">Escríbelas como aparecen en Wise (por ejemplo «Ica Perú Stake») y marca si llevas Seminario, Instituto o los dos.</p>
+      <h3 class="rg-h" data-ent="est"></h3>
+      <p class="hint" style="margin:0 0 8px" data-ent="estH"></p>
       ${estacasEditorHTML([])}
       <h3 class="rg-h">Tu cuenta</h3>
       ${sesion ? `<p class="hint" style="margin:0">Se enviará con tu cuenta <b>${esc(correo)}</b>.</p>` : `
@@ -5376,15 +5418,20 @@ function openRegistroAdmin({ sesion=false, correo='' }={}){
     onClose(){ if(sesion && !enviado) SB.signOut().catch(() => {}); },
     onMount(el, close){
       bindEstacasEditor(el);
-      setTimeout(() => $('#rgProg', el).focus(), 250);
+      const tipo = bindTipoEntorno(el);
+      setTimeout(() => $('#entTipo input:checked', el).focus(), 250);
       const btn = $('#rgOk', el);
       const enviar = async () => {
         const v = id => ($('#' + id, el) ? $('#' + id, el).value.trim() : '');
         const tel = s => s.replace(/[^0-9+]/g, '');
-        const datos = { programa:v('rgProg'), asistente_nombre:v('rgAsN'), asistente_celular:tel(v('rgAsC')), coordinador_nombre:v('rgCoN'), coordinador_celular:tel(v('rgCoC')), estacas:leerEstacas(el) };
-        const falta = !datos.programa ? 'el nombre del programa' : !datos.asistente_nombre ? 'el nombre del asistente administrativo' : datos.asistente_celular.replace('+', '').length < 9 ? 'el celular del asistente administrativo'
-          : !datos.coordinador_nombre ? 'el nombre del coordinador' : datos.coordinador_celular.replace('+', '').length < 9 ? 'el celular del coordinador' : !datos.estacas.length ? 'al menos una estaca (con Seminario o Instituto)' : '';
-        if(falta) return toast('Falta ' + falta + '.', 'warn');
+        const campus = tipo() === 'campus', T = ENT_TIPOS[tipo()], corto = s => s.replace('+', '').length < 9;
+        const datos = { tipo:tipo(), programa:v('rgProg'), asistente_nombre:v('rgAsN'), asistente_celular:tel(v('rgAsC')), coordinador_nombre:v('rgCoN'), coordinador_celular:tel(v('rgCoC')), estacas:leerEstacas(el, campus) };
+        const falta = [
+          [!datos.coordinador_nombre, 'el nombre del ' + T.cargo, '#rgCoN'], [corto(datos.coordinador_celular), 'el celular del ' + T.cargo, '#rgCoC'], [!datos.programa, 'el nombre del ' + T.lugar, '#rgProg'],
+          [!datos.asistente_nombre, 'el nombre del asistente administrativo', '#rgAsN'], [corto(datos.asistente_celular), 'el celular del asistente administrativo', '#rgAsC'],
+          [!datos.estacas.length, 'al menos una estaca' + (campus ? '' : ' (con Seminario o Instituto)'), '.est-row input.inp']
+        ].find(x => x[0]);
+        if(falta){ toast('Falta ' + falta[1] + '.', 'warn'); $(falta[2], el).focus(); return; }
         const email = sesion ? correo : v('rgMail').toLowerCase(), pw = sesion ? '' : $('#rgPw1', el).value;
         if(!sesion){
           if(!DOMINIO_IGLESIA.test(email)) return toast('Usa tu correo @churchofjesuschrist.org.', 'warn');
@@ -5438,7 +5485,7 @@ function mostrarSolicitudEntorno(sol, { nueva=false }={}){
 /* ---------- Administradores y entornos (solo el administrador general) ---------- */
 async function renderAdministradores(){
   CUR = { type:'administradores', code:null };
-  app.innerHTML = topbar({ back:'#/', title:'Administradores', sub:'Entornos de cada programa' }) + `<main class="wrap wide"><div id="admBody">${loadingHTML()}</div></main>`;
+  app.innerHTML = topbar({ back:'#/', title:'Administradores', sub:'Entornos de cada programa y campus' }) + `<main class="wrap wide"><div id="admBody">${loadingHTML()}</div></main>`;
   bindTop();
   const body = $('#admBody');
   let lista;
@@ -5450,14 +5497,14 @@ async function renderAdministradores(){
     const est = paresAFilas(x.estacas);
     return `<section class="card adm-card" data-id="${x.id}">
       <div class="adm-top"><div style="min-width:0"><h3>${esc(x.programa || 'Sin nombre')}</h3>
-        <p class="meta">${x.actual ? '<b>Aquí estás</b> · ' : ''}${x.principal ? 'Entorno principal · ' : ''}${x.estado === 'pendiente' ? 'Solicitado el ' + esc(fmtDMY(String(x.creado_en).slice(0, 10))) : x.aprobado_en ? 'Activo desde el ' + esc(fmtDMY(String(x.aprobado_en).slice(0, 10))) : ''}${x.estado === 'activo' ? ` · ${x.clases} clase${x.clases === 1 ? '' : 's'}` : ''}</p></div>
+        <p class="meta">${x.actual ? '<b>Aquí estás</b> · ' : ''}${esCampus(x) ? 'Campus, solo Institutos · ' : ''}${x.principal ? 'Entorno principal · ' : ''}${x.estado === 'pendiente' ? 'Solicitado el ' + esc(fmtDMY(String(x.creado_en).slice(0, 10))) : x.aprobado_en ? 'Activo desde el ' + esc(fmtDMY(String(x.aprobado_en).slice(0, 10))) : ''}${x.estado === 'activo' ? ` · ${x.clases} clase${x.clases === 1 ? '' : 's'}` : ''}</p></div>
         <span class="badge ${ESTADO[x.estado][1]}">${ESTADO[x.estado][0]}</span></div>
       <dl class="kv adm-kv">
         <dt>Asistente administrativo</dt><dd>${tel(x.asistente_nombre, x.asistente_celular)}</dd>
-        <dt>Coordinador</dt><dd>${tel(x.coordinador_nombre, x.coordinador_celular)}</dd>
+        <dt>${ENT_TIPOS[tipoEntorno(x)].t}</dt><dd>${tel(x.coordinador_nombre, x.coordinador_celular)}</dd>
         ${x.correo ? `<dt>Correo</dt><dd>${esc(x.correo)}</dd>` : ''}
         ${x.admins.length ? `<dt>Administran</dt><dd>${x.admins.map(a => esc(a.nombre || a.correo) + (a.general ? ' (general)' : '')).join(' · ')}</dd>` : ''}
-        <dt>Estacas</dt><dd>${est.length ? est.map(f => `<span class="est-tag">${esc(f.estaca)}<small>${[f.S && 'S', f.I && 'I'].filter(Boolean).join(' · ')}</small></span>`).join('') : '<i class="muted">Ninguna</i>'}</dd>
+        <dt>Estacas</dt><dd>${est.length ? est.map(f => `<span class="est-tag">${esc(f.estaca)}${esCampus(x) ? '' : `<small>${[f.S && 'S', f.I && 'I'].filter(Boolean).join(' · ')}</small>`}</span>`).join('') : '<i class="muted">Ninguna</i>'}</dd>
       </dl>
       <div class="btn-row adm-acc">
         ${x.estado === 'pendiente' ? `<button class="btn primary" data-acc="aprobar">${ICON.check} Aprobar</button><button class="btn" data-acc="editar">${ICON.edit} Editar</button><button class="btn" data-acc="rechazar">Rechazar</button>`
@@ -5466,7 +5513,13 @@ async function renderAdministradores(){
       </div></section>`;
   };
   const pend = lista.filter(x => x.estado === 'pendiente'), act = lista.filter(x => x.estado === 'activo'), otros = lista.filter(x => x.estado !== 'pendiente' && x.estado !== 'activo');
-  body.innerHTML = `<p class="hint" style="margin:0 2px 12px">Cada programa trabaja en su propio entorno con sus estacas. Las solicitudes llegan desde «Soy administrador → Crear nuevo administrador» (solo correos @churchofjesuschrist.org). Al aprobar, el entorno empieza con tus periodos.</p>
+  /* Institutos que tienen a la vez un programa y un campus: los dos ven esas clases, pero las atiende el campus. */
+  const institutos = y => new Map((y.estacas || []).filter(p => p.programa === 'I').map(p => [nucleoEstaca(p.estaca), stakeShort(p.estaca)]));
+  const cruces = x => { const m = institutos(x); return act.filter(y => y.id !== x.id && esCampus(y) !== esCampus(x)).map(y => ({ y, k:[...institutos(y)].filter(([n]) => m.has(n)).map(([, t]) => t) })).filter(c => c.k.length); };
+  const crucesHTML = x => cruces(x).map(({ y, k }) => `<div class="info-box" style="margin-top:10px">${esCampus(x)
+    ? `<b>${esc(y.programa)}</b> también lleva Institutos en ${esc(k.join(', '))}. Al aprobar, esas clases las atiende el campus: firma de los boletines, inscripciones nuevas y periodos. ${esc(y.programa)} las seguirá viendo.`
+    : `Los Institutos de ${esc(k.join(', '))} los atiende <b>${esc(y.programa)}</b>. Este programa verá esas clases, pero sus boletines los firma el Director de Campus.`}</div>`).join('');
+  body.innerHTML = `${lista.length && !lista[0].tipo ? '<div class="warn-box" style="margin-bottom:12px">Falta actualizar la base de datos (migración 0066): sin ella no se guarda quién es Director de Campus ni sale el celular en los boletines.</div>' : ''}<p class="hint" style="margin:0 2px 12px">Cada programa o campus trabaja en su propio entorno con sus estacas. Las solicitudes llegan desde «Soy administrador → Crear nuevo administrador» (solo correos @churchofjesuschrist.org). Al aprobar, el entorno empieza con tus periodos.</p>
     <div class="section-h"><h2>Por aprobar</h2></div>${pend.length ? pend.map(tarjeta).join('') : '<div class="empty">No hay solicitudes pendientes.</div>'}
     <div class="section-h" style="margin-top:22px"><h2>Activos</h2></div>${act.map(tarjeta).join('')}
     ${otros.length ? `<details class="section" style="margin-top:22px"><summary class="hint"><b>Rechazados y suspendidos (${otros.length})</b></summary>${otros.map(tarjeta).join('')}</details>` : ''}`;
@@ -5482,7 +5535,7 @@ async function renderAdministradores(){
         .catch(e => { b.disabled = false; console.error(e); toast(errMsg(e), 'error'); });
     }
     const est = paresAFilas(x.estacas);
-    const msg = acc === 'aprobar' ? `<p>Se activará el entorno <b>${esc(x.programa)}</b>${x.correo ? ` y <b>${esc(x.correo)}</b> será su administrador` : ''}.</p><p class="hint">Estacas: ${esc(estacasTxt(est) || 'ninguna')}. Puedes corregirlas antes con «Editar».</p>`
+    const msg = acc === 'aprobar' ? `<p>Se activará el entorno <b>${esc(x.programa)}</b>${x.correo ? ` y <b>${esc(x.correo)}</b> será su administrador` : ''}.</p><p class="hint">Estacas: ${esc(estacasTxt(est) || 'ninguna')}. Puedes corregirlas antes con «Editar».</p>${crucesHTML(x)}`
       : acc === 'rechazar' ? `<p>La solicitud de <b>${esc(x.programa)}</b> quedará rechazada. Podrás aprobarla después si fue un error.</p>`
       : `<p>Los administradores de <b>${esc(x.programa)}</b> dejarán de entrar a su entorno hasta que lo reactives. Sus datos no se borran.</p>`;
     sheet(`${sheetHead(acc === 'aprobar' ? (x.estado === 'suspendido' ? 'Reactivar entorno' : 'Aprobar entorno') : acc === 'rechazar' ? 'Rechazar solicitud' : 'Suspender entorno')}${msg}
@@ -5497,21 +5550,25 @@ async function renderAdministradores(){
   });
 }
 function editarEntorno(x, despues){
-  const campo = (id, label, v, tipo='text') => `<div class="field"><label>${label}</label><input id="${id}" type="${tipo}" value="${esc(v || '')}"></div>`;
+  const campo = (id, label, v, tipo='text') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${tipo}" value="${esc(v || '')}"></div>`;
+  // El entorno principal es siempre de un coordinador.
+  const elige = !!x.tipo && !x.principal, conS = (x.estacas || []).some(p => p.programa === 'S');
   sheet(`${sheetHead('Editar entorno', esc(x.programa || ''))}
-    ${campo('edProg', 'Nombre del programa', x.programa)}
+    ${elige ? tipoEntornoHTML(tipoEntorno(x)) : `<h3 class="rg-h">${ENT_TIPOS[tipoEntorno(x)].t}</h3>`}<div class="row2">${campo('edCoN', 'Nombre y apellidos', x.coordinador_nombre)}${campo('edCoC', 'Celular', x.coordinador_celular, 'tel')}</div>
+    ${campo('edProg', '<span data-ent="nombre"></span>', x.programa)}
     <h3 class="rg-h">Asistente administrativo</h3><div class="row2">${campo('edAsN', 'Nombre y apellidos', x.asistente_nombre)}${campo('edAsC', 'Celular', x.asistente_celular, 'tel')}</div>
-    <h3 class="rg-h">Coordinador</h3><div class="row2">${campo('edCoN', 'Nombre y apellidos', x.coordinador_nombre)}${campo('edCoC', 'Celular', x.coordinador_celular, 'tel')}</div>
-    <h3 class="rg-h">Estacas</h3><p class="hint" style="margin:0 0 8px">Deben coincidir con el nombre de la estaca en Wise y en las clases (por ejemplo «Ica Perú Stake»).</p>
+    <h3 class="rg-h" data-ent="est"></h3><p class="hint" style="margin:0 0 8px">Deben coincidir con el nombre de la estaca en Wise y en las clases (por ejemplo «Ica Perú Stake»).<span class="solo-campus"> Un campus solo lleva Institutos${conS ? ': al guardar, este entorno deja de tener Seminarios' : ''}.</span></p>
     ${estacasEditorHTML(paresAFilas(x.estacas))}
     <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="edOk">${ICON.save} Guardar</button></div>`, {
     wide:true,
     onMount(el, close){
       bindEstacasEditor(el);
+      const tipo = bindTipoEntorno(el, tipoEntorno(x));
       $('#edOk', el).onclick = async () => {
         const v = id => $('#' + id, el).value.trim();
-        const datos = { programa:v('edProg'), asistente_nombre:v('edAsN'), asistente_celular:v('edAsC'), coordinador_nombre:v('edCoN'), coordinador_celular:v('edCoC'), estacas:leerEstacas(el) };
-        if(!datos.programa) return toast('Falta el nombre del programa.', 'warn');
+        const datos = { programa:v('edProg'), asistente_nombre:v('edAsN'), asistente_celular:v('edAsC'), coordinador_nombre:v('edCoN'), coordinador_celular:v('edCoC'), estacas:leerEstacas(el, tipo() === 'campus') };
+        if(elige) datos.tipo = tipo();
+        if(!datos.programa){ toast('Falta el nombre del ' + ENT_TIPOS[tipo()].lugar + '.', 'warn'); $('#edProg', el).focus(); return; }
         try{ await SB.rpc('guardar_entorno', { entorno:x.id, datos }); close(); toast('Guardado', 'ok'); despues && despues(); }
         catch(e){ console.error(e); toast(errMsg(e), 'error', { ms:6000 }); }
       };
@@ -5724,7 +5781,7 @@ function paintTodas(body, nivel, prog, stakeIdx){
   const line = s => `${s.clases} clase${s.clases===1?'':'s'} · ${s.alumnos} alumno${s.alumnos===1?'':'s'}`;
   const alert = n => n ? `<span class="num-badge alert-badge">${n} alerta${n===1?'':'s'}</span>` : '';
   if(nivel === 0){
-    body.innerHTML = `<p class="hint" style="margin:0 2px 10px">Escoge el programa.</p><div class="grid2" style="margin-top:0">${['S','I'].map(g => { const s = sum(all.filter(c => c.programa === g)); return `<button class="action-card ${g==='S'?'ev':'cl'}" style="text-align:left" data-go="#/todas/${g}"><div class="ac-ico">${ICON.book}</div><h2>${progPlural(g)}</h2><p>${line(s)}</p>${alert(s.alertas)}</button>`; }).join('')}</div>
+    body.innerHTML = `${PROGS().length > 1 ? '<p class="hint" style="margin:0 2px 10px">Escoge el programa.</p>' : ''}<div class="grid2" style="margin-top:0">${PROGS().map(g => { const s = sum(all.filter(c => c.programa === g)); return `<button class="action-card ${g==='S'?'ev':'cl'}" style="text-align:left" data-go="#/todas/${g}"><div class="ac-ico">${ICON.book}</div><h2>${progPlural(g)}</h2><p>${line(s)}</p>${alert(s.alertas)}</button>`; }).join('')}</div>
       <section class="section"><button class="item" data-go="#/seguimiento"><span class="ico t">${ICON.eye}</span><span class="ii"><b>Seguimiento de clases</b><small>${all.filter(c => c.titular).length} de ${all.length} adoptadas · ${all.filter(c => c.ultimo_cambio).length} con cambios · ${all.filter(c => retrasoDe(c)).length} atrasadas</small></span>${ICON.next}</button><button class="item" data-go="#/solicitudes"><span class="ico g">${ICON.lock}</span><span class="ii"><b>Solicitudes de acceso</b></span><span class="num-badge alert-badge hide" data-badge="solicitudes"></span>${ICON.next}</button><button class="item" data-go="#/alertas"><span class="ico g">${ICON.users}</span><span class="ii"><b>Alertas de base</b></span><span class="num-badge alert-badge hide" data-badge="alertas"></span>${ICON.next}</button></section>`;
     paintBadges();
   } else if(nivel === 1){
@@ -7400,6 +7457,7 @@ async function dirAplicarFuentes(rows){
 async function renderInformeDirectorio(tab){
   const YO = CUR = { type:'informe-dir', code:null };
   if(tab === 'lideres') DIR.tab = 'lid'; else if(tab === 'maestros') DIR.tab = 'mae';
+  if(PROGS().length < 2) DIR.prog = 'I';
   app.innerHTML = topbar({ back:'#/informes', title:'Directorio', sub:'Informes · maestros y líderes' }) + `<main class="wrap wide">
     <div class="tabs adm-tabs dir-tabs" role="tablist">${[['mae', 'book', 'Maestros'], ['lid', 'home', 'Líderes']].map(([k, ico, t]) => `<button type="button" role="tab" data-dt="${k}" class="${DIR.tab === k ? 'on' : ''}" aria-selected="${DIR.tab === k}">${ICON[ico]}<span>${t}</span></button>`).join('')}</div>
     <div id="dirBody">${loadingHTML('Cargando el directorio…')}</div></main>`;
@@ -9288,6 +9346,7 @@ async function renderInformeGraduados(){
     const g = LS.get(GR_LS, null);
     if(g && typeof g === 'object'){ if(+g.anio >= 2000 && +g.anio <= 2100){ GR.anio = +g.anio; GR.fijo = true; } if(g.prog === 'S' || g.prog === 'I') GR.prog = g.prog; GR.k = g.k || ''; GR.b = g.b || ''; }
   }
+  if(PROGS().length < 2) GR.prog = 'I';
   if(!GR.anio) GR.anio = hoyA;
   if(GR.k && !ESTS.includes(GR.k)) GR.k = '';
   let D = null, sync = { modo:'cargando', t:null };
@@ -11780,10 +11839,10 @@ async function cifrarPendientesEnClaro(lista){
 
 async function renderInscripciones(atendidas){
   CUR = { type:'inscripciones', code:null };
-  const prog = ST.insProg === 'I' ? 'I' : 'S';
+  const prog = ST.insProg === 'I' || PROGS().length < 2 ? 'I' : 'S';
   const nomProg = prog === 'S' ? 'Seminario' : 'Instituto';
   app.innerHTML = topbar({ back:'#/', title:'Inscritos para Wise', sub:'Administración' }) + `<main class="wrap">
-    <div class="seg big" id="insProg" style="margin-bottom:14px">${[['S', 'Seminarios'], ['I', 'Institutos']].map(([k, l]) => { const n = (SB.counts || {})['inscripciones_' + k]; return `<button data-p="${k}" class="${prog === k ? 'on' : ''}">${l}${n ? ` · ${n} por inscribir` : ''}</button>`; }).join('')}</div>
+    <div class="seg big${PROGS().length > 1 ? '' : ' hide'}" id="insProg" style="margin-bottom:14px">${[['S', 'Seminarios'], ['I', 'Institutos']].map(([k, l]) => { const n = (SB.counts || {})['inscripciones_' + k]; return `<button data-p="${k}" class="${prog === k ? 'on' : ''}">${l}${n ? ` · ${n} por inscribir` : ''}</button>`; }).join('')}</div>
     <section class="card" id="insEnlace">${loadingHTML('Preparando el enlace…', true)}</section>
     <div id="insBody">${loadingHTML()}</div></main>`;
   bindTop();
@@ -17698,7 +17757,7 @@ function renderAdmin(){
       <p class="hint">Los días sin clase se marcan abajo, en <b>Feriados y días sin clase</b>. Con <b>Crear año en Wise2</b> (junto a cada año) revisas el año como en Wise2 y lo copias una sola vez: en Wise2, el botón de favoritos <b>Crear año en Wise</b> llena <i>Crear curso académico</i> en cada estaca. <button type="button" class="link-btn" id="wyAyuda">¿Cómo se usa?</button></p>
       </div>
       <div class="per-progs">
-      ${['S','I'].map(pg => { const Y = new Date().getFullYear(); let antes = ''; return `<div class="per-prog"><b class="per-prog-t">${pg === 'S' ? 'Seminario' : 'Instituto'}</b>
+      ${PROGS().map(pg => { const Y = new Date().getFullYear(); let antes = ''; return `<div class="per-prog"><b class="per-prog-t">${pg === 'S' ? 'Seminario' : 'Instituto'}</b>
         ${(SETTINGS.periods[pg] || []).map((p, i) => { const anio = perAnio(pg, p, i, Y), nW = anio !== antes ? diasPorPeriodo(SETTINGS, pg, anio).reduce((a, x) => a + x.w.length, 0) : 0;
           const cab = anio !== antes ? `<div class="per-anio"><span>${anio}</span><button type="button" class="btn sm ghost" data-wiseanio="${pg}${anio}" title="Revisa el año como en Wise2 y cópialo para crearlo en cada estaca">${ICON.cal} Crear año en Wise2${nW ? ` · ${nW} día${nW > 1 ? 's' : ''} sin clase` : ''}</button></div>` : ''; antes = anio; return `${cab}<div class="per-row" data-pg="${pg}" data-i="${i}"><input class="inp per-n" value="${esc(p.n)}" placeholder="Nombre"><label>Inicio<input class="inp per-s" type="date" value="${esc(p.s)}"></label><label>Fin<input class="inp per-e" type="date" value="${esc(p.e)}"></label>
           ${p.s && p.e && (p.c || p.s <= todayISO()) ? `<div class="per-cerr">${p.c ? `<span class="badge b-cerr">${ICON.lock}Cerrado el ${esc(fmtDMY(String(p.c).slice(0, 10)))}</span><button class="btn sm ghost" data-reabrir="${pg}${i}">Reabrir</button>` : `<button class="btn sm" data-cerrar="${pg}${i}">${ICON.lock} Cerrar periodo</button>`}</div>` : ''}${i >= PERIOD_DEFS[pg].length && !(p.s && p.s <= todayISO()) ? `<div class="per-cerr"><button class="btn sm ghost danger" data-quitar="${pg}${i}">${ICON.trash} Quitar</button></div>` : ''}</div>`; }).join('')}
@@ -18143,9 +18202,11 @@ const BOL_NUEVO = true;   // marca «Nuevo» en la pestaña, en Herramientas y e
 const bolNuevo = () => BOL_NUEVO ? '<span class="num-badge tu-new">Nuevo</span>' : '';
 // Lo del servidor de cada clase abierta (lectura, ajustes, enlace) y el periodo elegido: solo en memoria, no queda en el celular.
 const BOL = { r:new Map(), per:{}, pend:0 };
-const BOL_OPC = { min:75, comp:'app', vacios:true, fechas:'todos', curso:'', nota:'' };
+const BOL_OPC = { min:75, comp:'app', vacios:true, fechas:'deben', curso:'', nota:'' };
 const bolOpc = o => { const x = Object.assign({}, BOL_OPC); Object.keys(BOL_OPC).forEach(k => { const v = (o || {})[k]; if(v != null && v !== '') x[k] = v; }); return x; };
 const bolSinMig = e => /PGRST202|schema cache|could not find the function/i.test(String(e && ((e.code || '') + ' ' + (e.message || ''))));
+// Cargo de quien firma, según el entorno (igual que firma_de_entorno en la base).
+const BOL_CARGO = { coordinador:'Coordinador Seminarios e Institutos', campus:'Director de Campus' };
 const bolErr = e => bolSinMig(e) ? 'Falta actualizar la base de datos (migración 0065).' : errMsg(e);
 // Textos del boletín: los de siempre. El administrador puede cambiarlos en «Datos del programa».
 const BOL_TXT = g => ({
@@ -18283,8 +18344,10 @@ function bolClaseHTML(M){
   const det = [bolMaestro(M) && 'Nombre del maestro: ' + bolMaestro(M), bolCurso(M) && 'Curso: ' + bolCurso(M)].filter(Boolean).join(' · ');
   return `<div class="bo-clase"><div class="bo-clase-t">Boletín de Clase - ${progPlural(M.g)} de Religión</div>${det ? `<div class="bo-clase-d">${esc(det)}</div>` : ''}
     <div class="bo-clase-s">${M.L.length} registro${M.L.length === 1 ? '' : 's'} · ${M.per.k ? esc(M.per.n) + ' · ' : ''}${esc(new Date().toLocaleString('es-PE'))}</div>${bolTablaHTML(M)}
-    ${M.L.some(x => bolVerFechas(M, x)) ? bolLeyendaHTML(M.L.some(x => x.F.length), M.L.some(x => x.V.length)) : ''}</div>`;
+    ${bolLeyenda(M)}</div>`;
 }
+// Al pie de la tabla: solo las marcas que se ven en ella. com: también las compensadas (en la pantalla del maestro).
+const bolLeyenda = (M, com) => { const L = M.L.filter(x => bolVerFechas(M, x)), m = !!com && M.L.some(x => x.C.length); return L.length || m ? bolLeyendaHTML(L.some(x => x.F.length), L.some(x => x.V.length), m) : ''; };
 const bolLeyendaHTML = (f, v, m) => `<div class="bo-ley">${f ? '<span><i></i>Faltó</span>' : ''}${v ? '<span><i class="v"></i>Sin marcar: no se registró su asistencia</span>' : ''}${m ? '<span><i class="m"></i>Ya la compensó</span>' : ''}</div>`;
 
 /* ---------- Boletín individual ---------- */
@@ -18315,7 +18378,7 @@ function bolIndividualHTML(M, x){
   const casillas = [...(conAnio ? [[rot, x.d.anio || '—']] : []), ...extra], curso = `<div class="bulletin-course">Curso: ${esc(bolCurso(M))}</div>`;
   const meta = extra.length ? `<table class="bulletin-meta"><thead><tr>${casillas.map(([h]) => `<th>${h}</th>`).join('')}</tr></thead><tbody><tr>${casillas.map(([, v]) => `<td>${esc(v)}</td>`).join('')}</tr></tbody></table>${curso}`
     : conAnio ? `<div class="bulletin-course-row">${curso}<div class="bulletin-year"><span>${rot}</span><b>${esc(x.d.anio || '—')}</b></div></div>` : curso;
-  const f = M.prog.firma, firma = f && f.nombre ? { n:f.nombre, c:f.cargo || 'Coordinador Seminarios e Institutos', t:f.celular } : { n:bolMaestro(M), c:g === 'S' ? 'Maestro de Seminario' : 'Maestro de Instituto' };
+  const f = M.prog.firma, firma = f && f.nombre ? { n:f.nombre, c:f.cargo || BOL_CARGO[tipoEntorno(M.prog)], t:f.celular } : { n:bolMaestro(M), c:g === 'S' ? 'Maestro de Seminario' : 'Maestro de Instituto' };
   const alDia = [M.per.k && M.per.n, `${limpio(t.datePrefix) ? t.datePrefix + ' ' : ''}${bolFechaLarga()}`].filter(Boolean).join(' · ');
   return `<article class="student-bulletin"><div class="bulletin-brand">${esc(t.brand)}</div><div class="bulletin-program">${esc(prog)}</div><div class="bulletin-org">${esc(t.org)}</div><div class="bulletin-title">${esc(t.title)}</div><div class="bulletin-date">${esc(alDia)}</div><div class="bulletin-student">${esc(x.s.n)}</div>${meta}<table class="bulletin-stats"><thead><tr><th>Asistencias</th><th>Faltas</th><th>% Asistencia</th><th>Lectura al día</th><th>Tareas por recuperar</th></tr></thead><tbody><tr><td>${x.ses ? x.as : ''}</td><td>${x.ses ? x.fal : ''}</td><td>${x.pct == null ? '' : x.pct + '%'}</td><td>${esc(x.d.lec || '—')}</td><td>${x.ses || x.deWise ? x.debe : ''}</td></tr></tbody></table>${bolFechasHTML(M, x)}<div class="bulletin-message">${limpio(t.intro) ? `<p>${bolLineas(t.intro)}</p>` : ''}<p><b><u>Asistencia actual:</u></b> ${asis}${parte(t.readingLabel, t.readingText)}${parte(t.evalLabel, t.evalText)}</p>${M.o.nota ? `<p><b><u>Mensaje de su maestro:</u></b> ${bolLineas(M.o.nota)}</p>` : ''}</div><div class="bulletin-signature">Cordialmente,<br><b>${esc(firma.n)}</b><br>${esc(firma.c)}<br>${esc(prog)}${firma.t ? ' | Celular: ' + esc(firma.t) : ''}</div></article>`;
 }
@@ -18441,7 +18504,7 @@ function renderBoletin(cls, body){
     ${M.vacias.length && M.o.vacios ? `<div class="pend-box"><div><b>${M.vacias.length === 1 ? '1 clase sin marcar' : M.vacias.length + ' clases sin marcar'} a nadie</b><small>${esc(M.vacias.slice(0, 8).map(d => +d.slice(8) + ' ' + MES[+d.slice(5, 7) - 1]).join(' · '))}${M.vacias.length > 8 ? '…' : ''} · cuenta${M.vacias.length === 1 ? '' : 'n'} como falta para todos</small></div>${ed.marcas ? `<div class="pend-act"><button class="btn sm" id="bolNo">No hubo clase</button><button class="btn sm gold" id="bolMarca">Marcar asistencia ${ICON.next}</button></div>` : ''}</div>` : ''}
     ${ed.datos && sinDatos ? `<p class="hint bo-falta">${ic('info')} ${sinDatos === M.L.length ? 'Falta la lectura de todos' : `Falta la lectura de ${sinDatos} alumno${sinDatos === 1 ? '' : 's'}`}: pégala de WISE2 o elígela en la tabla. Sin ese dato no se sabe si aprueba${sinDatos === 1 ? '' : 'n'}.</p>` : ''}
     <div class="bo-tabla">${bolTablaHTML(M, ed)}</div>
-    <div class="bo-pie">${M.L.some(x => bolVerFechas(M, x) || x.C.length) ? bolLeyendaHTML(M.L.some(x => x.F.length), M.L.some(x => x.V.length), M.L.some(x => x.C.length)) : ''}
+    <div class="bo-pie">${bolLeyenda(M, true)}
       <p class="hint">${ed.marcas ? 'Toca una fecha para anotar que la compensó o corregir la asistencia. ' : ''}Mínimo: ${M.o.min} % · ${M.o.comp === 'wise2' ? 'las compensaciones son las que indica WISE2' : 'las compensaciones se calculan con las faltas hasta hoy'}.</p></div>`;
   const al1 = (id, fn) => { const b = $('#' + id, body); if(b) b.onclick = () => fn(b); };
   const ps = $('#bolPer', body); if(ps) ps.onchange = () => { BOL.per[cls.code] = ps.value; renderBoletin(cls, body); const n = $('#bolPer', body); if(n) n.focus(); };
@@ -18941,11 +19004,11 @@ async function renderBoletines(){
   if(!adm && ab.length === 1 && L.length === 1) return bolAbre(ab[0].codigo, true);
   const comp = ab.filter(c => c.compartido).length, ven = L.reduce((a, c) => a + (+c.personas || 0), 0);
   const estacas = [...new Set(L.map(c => c.estaca))].sort((a, b) => stakeShort(a).localeCompare(stakeShort(b), 'es'));
-  body.innerHTML = `<section class="card bo-intro"><div class="bo-cab"><div><h2>Boletín de clase e individual</h2><p class="hint">Se arman solos con la asistencia, el Class Roll y lo que pegues de WISE2. Abre una clase para verlos, descargarlos o compartirlos con ${L.some(c => c.programa === 'S') ? 'los alumnos y padres' : 'los alumnos'}.</p></div>${adm ? `<button class="btn" id="bosPd">${ICON.edit} Datos del programa</button>` : ''}</div>
+  body.innerHTML = `<section class="card bo-intro"><div class="bo-cab"><div><h2>Boletín de clase e individual</h2><p class="hint">Se arman solos con la asistencia, el Class Roll y lo que pegues de WISE2. Abre una clase para verlos, descargarlos o compartirlos con ${L.some(c => c.programa === 'S') ? 'los alumnos y padres' : 'los alumnos'}.</p></div>${adm ? `<button class="btn" id="bosPd">${ICON.edit} Datos del ${ENT_TIPOS[tipoEntorno(SB.entorno)].lugar}</button>` : ''}</div>
       ${adm ? `<div class="cal-stats bo-kpi"><div><b>${ab.length}</b><span>${ab.length === 1 ? 'Clase' : 'Clases'} del periodo</span></div><div><b>${comp}</b><span>${comp === 1 ? 'Comparte' : 'Comparten'} su boletín</span></div><div><b>${ven}</b><span>${ven === 1 ? 'Persona lo ve' : 'Personas lo ven'}</span></div></div>` : ''}</section>
     <div id="bosS"></div>
     ${L.length > 6 ? `<div class="bo-filtros"><div class="search-box"><span class="si">${ICON.search}</span><input id="bosQ" type="search" placeholder="Maestro, curso u horario" value="${esc(BOS.q)}" autocomplete="off" aria-label="Buscar clase"></div>
-      <select class="inp" id="bosG" aria-label="Programa"><option value="">Seminarios e Institutos</option><option value="S"${BOS.g === 'S' ? ' selected' : ''}>Seminarios</option><option value="I"${BOS.g === 'I' ? ' selected' : ''}>Institutos</option></select>
+      ${PROGS().length > 1 ? `<select class="inp" id="bosG" aria-label="Programa"><option value="">Seminarios e Institutos</option><option value="S"${BOS.g === 'S' ? ' selected' : ''}>Seminarios</option><option value="I"${BOS.g === 'I' ? ' selected' : ''}>Institutos</option></select>` : ''}
       ${estacas.length > 1 ? `<select class="inp" id="bosK" aria-label="Estaca"><option value="">Todas las estacas</option>${estacas.map(k => `<option value="${esc(k)}"${BOS.k === k ? ' selected' : ''}>${esc(stakeShort(k))}</option>`).join('')}</select>` : ''}
       <select class="inp" id="bosF" aria-label="Estado"><option value="">Todas las clases</option><option value="pend"${BOS.f === 'pend' ? ' selected' : ''}>Con personas por aprobar</option><option value="sin"${BOS.f === 'sin' ? ' selected' : ''}>Sin compartir</option><option value="wise"${BOS.f === 'wise' ? ' selected' : ''}>Sin datos de WISE2</option></select></div>` : ''}
     <div id="bosL"></div>`;
@@ -18966,6 +19029,7 @@ async function renderBoletines(){
   // Con pocas clases no hay filtros a la vista: no se aplica uno que quedó de antes.
   if(L.length <= 6) Object.assign(BOS, { q:'', g:'', k:'', f:'' });
   if(BOS.k && !estacas.includes(BOS.k)) BOS.k = '';
+  if(PROGS().length < 2) BOS.g = '';
   lista();
   const q = $('#bosQ', body); if(q) q.oninput = debounce(() => { BOS.q = q.value; max = 60; lista(); }, 180);
   [['bosG', 'g'], ['bosK', 'k'], ['bosF', 'f']].forEach(([id, k]) => { const s = $('#' + id, body); if(s) s.onchange = () => { BOS[k] = s.value; max = 60; lista(); }; });
@@ -19029,17 +19093,20 @@ function bolMuestra(g, prog){
   return bolIndividualHTML({ cls, g, per:{ k:'', n:'' }, o:bolOpc({}), prog, txt:Object.assign(BOL_TXT(g), prog.textos || {}), fechas:F, L:[x] }, x);
 }
 async function openProgramaDatos(){
-  const P = await bolRpc('programa_datos'), D = P.datos || {}, sg = P.sugerido || {}, nueva = !(D.S && D.S.firma) && !(D.I && D.I.firma);
-  const firma0 = { nombre:nueva ? sg.nombre || '' : '', cargo:'Coordinador Seminarios e Institutos', celular:nueva ? sg.celular || '' : '' };
-  const st = { S:{ firma:Object.assign({}, firma0, (D.S || {}).firma), txt:Object.assign({ programa:P.programa || '' }, BOL_TXT('S'), (D.S || {}).textos) }, I:{ firma:Object.assign({}, firma0, (D.I || {}).firma), txt:Object.assign({ programa:P.programa || '' }, BOL_TXT('I'), (D.I || {}).textos) } };
+  const P = await bolRpc('programa_datos'), D = P.datos || {}, sg = P.sugerido || {}, campus = esCampus(P), lugar = ENT_TIPOS[tipoEntorno(P)].lugar;
+  const de = { nombre:sg.nombre || '', cargo:BOL_CARGO[tipoEntorno(P)], celular:sg.celular || '' };
+  // Sin nada guardado: los datos del entorno. Guardado sin nombre: firma el maestro. El cargo sigue al tipo de
+  // entorno; si lo escribieron a mano, se respeta. Un campus tiene una sola firma.
+  const firmaDe = k => { const f = Object.assign({}, de, D[k] && !(D[k].firma || {}).nombre ? { nombre:'' } : (D[k] || {}).firma); return Object.values(BOL_CARGO).includes(f.cargo) ? Object.assign(f, { cargo:de.cargo }) : f; };
+  const st = { S:{ firma:firmaDe(campus ? 'I' : 'S'), txt:Object.assign({ programa:P.programa || '' }, BOL_TXT('S'), (D.S || {}).textos) }, I:{ firma:firmaDe('I'), txt:Object.assign({ programa:P.programa || '' }, BOL_TXT('I'), (D.I || {}).textos) } };
   const igual = (a, b) => ['nombre', 'cargo', 'celular'].every(k => (a[k] || '') === (b[k] || ''));
-  let g = 'S', dos = !igual(st.S.firma, st.I.firma);
+  let g = campus ? 'I' : 'S', dos = !igual(st.S.firma, st.I.firma);
   const campo = (id, l, v, n, max) => `<div class="field"><label for="${id}">${l}</label>${n > 1 ? `<textarea id="${id}" rows="${n}" maxlength="${max}">${esc(v)}</textarea>` : `<input id="${id}" maxlength="${max}" value="${esc(v)}" autocomplete="off">`}</div>`;
   const firmaHTML = (k, f) => `${campo('pdN' + k, 'Quién firma', f.nombre, 1, 80)}<div class="row2">${campo('pdC' + k, 'Cargo', f.cargo, 1, 60)}<div class="field"><label for="pdT${k}">Celular</label><input id="pdT${k}" type="tel" inputmode="tel" maxlength="20" value="${esc(f.celular)}" autocomplete="off"></div></div>`;
-  sheet(`${sheetHead('Datos del programa', 'Salen en todos los boletines y quedan guardados: no se vuelven a pedir')}
+  sheet(`${sheetHead('Datos del ' + lugar, 'Salen en todos los boletines y quedan guardados: no se vuelven a pedir')}
     <h3 class="bo-h3">Firma</h3><p class="hint" style="margin:0 0 10px">El nombre y el celular los ven los alumnos y padres al final del boletín. Si dejas vacío el nombre, firma el maestro de cada clase.</p>
-    <div id="pdF1"></div><label class="check-row"><input type="checkbox" id="pdDos"${dos ? ' checked' : ''}><span>Institutos lleva otra firma</span></label><div id="pdF2"></div>
-    <details class="bo-mas"><summary>Textos del boletín</summary><div class="seg" id="pdG"><button type="button" data-v="S">Seminarios</button><button type="button" data-v="I">Institutos</button></div><div id="pdT"></div><button class="btn sm" id="pdOrig" type="button">${ICON.undo} Volver a los textos originales</button></details>
+    <div id="pdF1"></div><label class="check-row${campus ? ' hide' : ''}"><input type="checkbox" id="pdDos"${dos ? ' checked' : ''}><span>Institutos lleva otra firma</span></label><div id="pdF2"></div>
+    <details class="bo-mas"><summary>Textos del boletín</summary><div class="seg${campus ? ' hide' : ''}" id="pdG"><button type="button" data-v="S">Seminarios</button><button type="button" data-v="I">Institutos</button></div><div id="pdT"></div><button class="btn sm" id="pdOrig" type="button">${ICON.undo} Volver a los textos originales</button></details>
     <details class="bo-mas" id="pdV"><summary>Ver cómo queda</summary><div class="bo-ver"></div></details>
     <div class="sh-foot"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="pdOk">${ICON.check} Guardar</button></div>`, {
     wide:true, onMount(el, close){
@@ -19049,9 +19116,9 @@ async function openProgramaDatos(){
         if(!dos) st.I.firma = Object.assign({}, st.S.firma);
         if($('#pd_intro', el)) PD_CAMPOS.forEach(([k]) => { st[g].txt[k] = $('#pd_' + k, el).value; });
       };
-      const ver = () => { if($('#pdV', el).open){ lee(); $('#pdV .bo-ver', el).innerHTML = bolMuestra(g, { nombre:st[g].txt.programa, firma:st[g].firma, textos:st[g].txt }); } };
+      const ver = () => { if($('#pdV', el).open){ lee(); $('#pdV .bo-ver', el).innerHTML = bolMuestra(g, { nombre:st[g].txt.programa, tipo:P.tipo, firma:st[g].firma, textos:st[g].txt }); } };
       const firmas = () => { $('#pdF1', el).innerHTML = firmaHTML('S', st.S.firma); $('#pdF2', el).innerHTML = dos ? `<h3 class="bo-h3">Firma en Institutos</h3>${firmaHTML('I', st.I.firma)}` : ''; };
-      const textos = () => { $$('#pdG button', el).forEach(b => { b.classList.toggle('on', b.dataset.v === g); b.setAttribute('aria-pressed', b.dataset.v === g); }); $('#pdT', el).innerHTML = PD_CAMPOS.map(([k, l, n]) => campo('pd_' + k, l, st[g].txt[k] || '', n, 1200)).join(''); };
+      const textos = () => { $$('#pdG button', el).forEach(b => { b.classList.toggle('on', b.dataset.v === g); b.setAttribute('aria-pressed', b.dataset.v === g); }); $('#pdT', el).innerHTML = PD_CAMPOS.map(([k, l, n]) => campo('pd_' + k, k === 'programa' ? 'Nombre del ' + lugar : l, st[g].txt[k] || '', n, 1200)).join(''); };
       firmas(); textos();
       el.addEventListener('input', debounce(ver, 250)); $('#pdV', el).ontoggle = ver;
       $('#pdDos', el).onchange = e => { lee(); dos = e.target.checked; if(dos && !st.I.firma.nombre) st.I.firma = Object.assign({}, st.S.firma); firmas(); ver(); };
@@ -19062,7 +19129,7 @@ async function openProgramaDatos(){
         if(cel){ const i = $('#pdT' + cel, el) || $('#pdTS', el); i.closest('.field').classList.add('err'); i.focus(); toast('El celular debe tener 9 dígitos', 'error'); return; }
         // Solo se guardan los textos que cambiaron: los demás siguen a los originales.
         const datos = {}; ['S', 'I'].forEach(k => { const O = Object.assign({ programa:P.programa || '' }, BOL_TXT(k)), t = {}; PD_CAMPOS.forEach(([c]) => { if((st[k].txt[c] || '').trim() !== (O[c] || '').trim()) t[c] = (st[k].txt[c] || '').trim(); }); datos[k] = { firma:st[k].firma, textos:t }; });
-        bolOcupa(e.currentTarget, async () => { await bolRpc('guardar_programa_datos', { datos }); BOL.r.clear(); close(); toast('✓ Datos del programa guardados', 'ok'); }, 'Guardando…');
+        bolOcupa(e.currentTarget, async () => { await bolRpc('guardar_programa_datos', { datos }); BOL.r.clear(); close(); toast(`✓ Datos del ${lugar} guardados`, 'ok'); }, 'Guardando…');
       };
     }
   });
@@ -19302,7 +19369,7 @@ async function famMios(acceso, vale){
 }
 // Sin boletines todavía, o para agregar otro: con el enlace de la clase o, si no lo tiene, dejando un pedido.
 function famAgregar(primera){
-  famPon(`${primera ? `<section class="card qr-ev"><small>Seminarios e Institutos</small><h1>Mira tu boletín</h1><p class="meta">Asistencia, fechas que faltaste, clases por compensar y lectura. Siempre al día.</p></section>` : ''}
+  famPon(`${primera ? `<section class="card qr-ev"><small>Seminarios e Institutos</small><h1>Mira tu boletín</h1><p class="meta">Asistencia, clases por compensar con sus fechas y lectura. Siempre al día.</p></section>` : ''}
     <section class="card"><h2>${ICON.link} Tengo el enlace de la clase</h2><p class="hint" style="margin-top:0">Lo envía el maestro por WhatsApp. Ábrelo desde ahí o pégalo aquí. Si tienes el QR de la clase, escanéalo con la cámara.</p>
       <form class="join" id="fgF" autocomplete="off"><input id="fgL" placeholder="Pega aquí el enlace" spellcheck="false" aria-label="Enlace de la clase"><button class="btn gold" type="submit">Abrir</button></form></section>
     <button class="manual-cta" data-go="#/familia/pedir"><span class="mc-ico">${ICON.edit}</span><span><b>No tengo el enlace</b><small>Deja tus datos y te damos acceso cuando los confirmen</small></span>${ICON.next}</button>${famPie()}`);

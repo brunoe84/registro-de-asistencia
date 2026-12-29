@@ -87,16 +87,29 @@ Las aplicaciones se abren en otra pestaña.
 
 Junto al Creador de boletines está **Boletines** (marcado «Nuevo»), la versión integrada en esta app. Cuando reemplace del todo a la externa, se quita la ficha de `boletinessei.vercel.app` en `APPS_HERRAMIENTAS` y se pone `BOL_NUEVO` en `false`.
 
+## Coordinador y Director de Campus
+
+Cada administrador trabaja en su propio entorno, con sus estacas. Lo pide en **Soy administrador → Crear nuevo administrador** y lo aprueba el administrador general en **Administradores**. Al registrarse elige quién está a cargo:
+
+| | Coordinador | Director de Campus |
+|---|---|---|
+| Lleva | Seminarios e Institutos | Solo Institutos, en un edificio |
+| Se pide | Nombre del programa y sus estacas, con Seminario, Instituto o los dos | Nombre del campus y las estacas que atiende |
+| Firma del boletín | Coordinador Seminarios e Institutos | Director de Campus |
+
+Si un programa y un campus comparten una estaca, los dos ven sus clases de Instituto, pero las atiende el campus: firma del boletín, inscripciones nuevas y periodos. Al aprobar, la app lo avisa. El entorno principal no puede ser un campus. El tipo está en `entornos.tipo` (migración `0066_director_de_campus.sql`).
+
 ## Boletines
 
 Cada clase en línea tiene la pestaña **Boletín**, con el boletín de clase y el individual de cada alumno en el formato del Creador de boletines. Se arma con lo que la app ya tiene:
 
 | Dato | De dónde sale |
 |---|---|
-| Asistencia y fechas que faltó | La app y el Class Roll. Una falta marcada y un día sin marcar se ven distinto; los dos cuentan como falta (en **Ajustes** se puede no contar los días sin marcar) |
+| Asistencia y fechas que faltó | La app y el Class Roll. Una falta marcada y un día sin marcar se ven distinto; los dos cuentan como falta (en **Ajustes** se puede no contar los días sin marcar). Las fechas salen solo a quien debe compensar; en **Ajustes** se puede mostrarlas a todos o a nadie |
 | % y crédito oficiales | Programados, cada vez que el administrador lee la carpeta del día |
 | Año, lectura y evaluación | Lo copiado de WISE2 (**Pegar de WISE2**) o lo que el maestro elige en la tabla |
-| Quién firma y los textos | **Datos del programa** (tabla `entorno_datos`): se escriben una vez y sirven para todas las clases |
+| Quién firma | El coordinador o director de campus, con el nombre y celular de su entorno (**Administradores**). Si cambian ahí, cambian en los boletines |
+| Otra firma y los textos | **Datos del programa** o **Datos del campus** (tabla `entorno_datos`): se escriben una vez y sirven para todas las clases. Ahí también se quita el celular o se deja que firme el maestro |
 
 **Debe compensar** es lo que falta para llegar al mínimo (75 %, se cambia en **Ajustes**) según las clases del periodo hasta hoy. Se puede elegir que salga el número copiado de WISE2. Con el crédito ya dado en Wise, el alumno aprueba y no debe nada. Al tocar una fecha, el maestro anota que la compensó o corrige la asistencia. Todo se descarga en imagen, PDF o ZIP.
 
@@ -110,7 +123,7 @@ En **Compartir → Boletín para alumnos y padres** el maestro titular o el admi
 - Con 8 PIN equivocados en un día se bloquea el ingreso por PIN de ese alumno.
 - Desde el inicio (**Seminarista o Padre - tutor / Alumno de Instituto**) quien no tiene el enlace deja una solicitud, sin buscar en la base. La atiende el maestro o el administrador en `#/boletines`.
 
-Las tablas y funciones están en la migración `0065_boletines.sql`. Nadie lee las tablas directamente, solo por sus funciones. Sin la migración, la pestaña muestra el boletín con la asistencia y avisa que falta aplicarla.
+Las tablas y funciones están en las migraciones `0065_boletines.sql` y `0066_director_de_campus.sql` (la firma). Nadie lee las tablas directamente, solo por sus funciones. Sin la migración, la pestaña muestra el boletín con la asistencia y avisa que falta aplicarla.
 
 ## Progreso de maestro
 
